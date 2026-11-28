@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>TWOW Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+/* One place for prototypes, trials and the shared GitHub key of the Witcher campaign project.
+   Same look as the GitHub Kanban: pale ground, dark ink, Witcher red accent. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ece7,#161b19);--surface:light-dark(#f8f9f6,#1e2522);--raise:light-dark(#fff,#26302c);--ink:light-dark(#1d2320,#e3e8e4);--muted:light-dark(#5f6a64,#9aa59f);--line:light-dark(#cfd5cf,#34403b);--accent:light-dark(#8c2f2a,#d0675e);--ok:light-dark(#2f7a3a,#6cc47a);--warn:light-dark(#b07a17,#d9a548);--bad:light-dark(#a3322b,#e07068)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Condensed",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+h1{font:600 30px/1.1 Cinzel,Georgia,serif;letter-spacing:.04em;margin:0 0 6px}
+h2{font:600 15px/1.2 "IBM Plex Sans Condensed";text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:28px 0 10px}
+.sub{color:var(--muted);max-width:70ch}
+.key{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:18px}
+.key .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.key input{flex:1 1 280px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:16px ui-monospace,Menlo,monospace;background:var(--raise);color:var(--ink)}
+button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:600 15px "IBM Plex Sans Condensed";cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px}
+.chk{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--raise);font-size:14px}
+.chk b{display:block;font-size:15px}
+.chk.ok b::before{content:"✓ ";color:var(--ok)}.chk.no b::before{content:"✗ ";color:var(--bad)}.chk.unk b::before{content:"… ";color:var(--muted)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--accent);font-weight:600}
+ol{padding-left:20px}li{margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit}
+.card:hover{border-color:var(--accent)}
+.card .t{font-weight:600;font-size:17px}
+.card .m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}
+.tag.st{border-color:var(--accent);color:var(--accent)}
+.tag.need.no{border-color:var(--bad);color:var(--bad)}
+.note{font-size:13px;color:var(--muted)}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--surface);padding:1px 4px;border-radius:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style></head><body><main>
+<h1>TWOW Lab</h1>
+<p class="sub">Prototypes, trials and tools of the Witcher: Old World campaign project. Set your GitHub key here once – every page on this site uses the same key in this browser.</p>
+
+<section class="key" id="key" aria-label="GitHub key">
+ <div class="row"><input id="tok" type="password" autocomplete="current-password" name="password" placeholder="github_pat_…" aria-label="GitHub key"><input type="text" name="username" autocomplete="username" value="twow-github-kanban" hidden readonly>
+ <button class="primary" id="save" type="button">Save and check</button><button id="forget" type="button">Forget</button></div>
+ <div class="checks" id="checks"></div>
+ <details><summary>Which key do I need? (one key for everything)</summary>
+ <ol>
+  <li>github.com → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token (or edit the one you have).</li>
+  <li>Repository access: <b>Only select repositories</b> → <code>twow-campaign-app</code> and <code>twow-playtest-data</code>.</li>
+  <li>Repository permissions: <b>Issues: Read and write</b> (board), <b>Contents: Read and write</b> (Story Explorer notes; also read access to the private card pack). Metadata: read is added automatically.</li>
+  <li>Expiry: as long as you like (up to a year). Paste it above. Let your password manager save it – on another device it fills it in with one tap.</li>
+ </ol>
+ <p class="note">Editing an existing token keeps its value: you don't need to paste it again. The key stays in this browser only; the pages talk to GitHub directly.</p>
+ </details>
+</section>
+
+<h2>Prototypes and trials</h2>
+<div class="grid" id="protos"></div>
+<h2>Tools</h2>
+<div class="grid" id="tools"></div>
+<p class="note" style="margin-top:20px">New prototype: a folder <code>twow-lab/&lt;id&gt;/</code> in Board-Game-Tools that includes <code>../lab.js</code>, plus one entry in <code>twow-lab/lab.json</code>. The App's digital play keeps its own copy of the key for now.</p>
+</main>
+<script src="lab.js"></script>
+<script>
+{
+const NEED={login:'Key works',issues:'Board (issues)',contents:'Explorer notes (repo files)',pack:'Private card pack (digital play)'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let res={};
+function drawChecks(){const box=document.getElementById('checks');
+ if(!Lab.key()){box.innerHTML='<div class="chk no"><b>No key in this browser</b>Paste it above.</div>';return}
+ box.innerHTML=Object.entries(NEED).map(([k,l])=>{const v=res[k];const c=v===true?'ok':v===false?'no':'unk';return `<div class="chk ${c}"><b>${esc(l)}</b>${v===true?'works':v===false?'not allowed – see “Which key do I need?”':v?esc(v):'checking…'}</div>`}).join('')}
+async function check(){res={};drawChecks();if(!Lab.key())return;res=await Lab.checks();drawChecks();drawItems()}
+let items=[];
+function drawItems(){
+ const card=i=>`<a class="card" href="${esc(i.href)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m"><span class="tag st">${esc(i.status||'')}</span>${i.campaign?`<span class="tag">${esc(i.campaign)}</span>`:''}${(i.needs||[]).map(n=>`<span class="tag need ${res[n]===false?'no':''}">needs: ${esc(NEED[n]||n)}</span>`).join('')}</span></a>`;
+ document.getElementById('protos').innerHTML=items.filter(i=>i.kind!=='tool').map(card).join('')||'<p class="note">None yet.</p>';
+ document.getElementById('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('')}
+document.getElementById('save').onclick=()=>{const v=document.getElementById('tok').value.trim();if(v){Lab.setKey(v);document.getElementById('tok').value=''}check()};
+document.getElementById('forget').onclick=()=>{Lab.setKey(null);res={};drawChecks();drawItems()};
+fetch('lab.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{items=j.items||[];drawItems()}).catch(()=>{});
+check();
+}
+</script>
+</body></html>

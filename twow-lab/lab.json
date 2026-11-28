@@ -1,0 +1,9 @@
+{
+  "note": "Catalogue of the TWOW Lab page. Add one entry per prototype or trial; folder = Board-Game-Tools/twow-lab/<id>/ for prototypes, or a link to another tool.",
+  "items": [
+    {"id": "github-kanban", "title": "GitHub Kanban", "kind": "tool", "status": "in use", "href": "../github-kanban/", "needs": ["issues"], "about": "The board: tickets, packages and the mailbox of the campaign project (GitHub issues)."},
+    {"id": "explorer", "title": "Story Explorer", "kind": "tool", "status": "in use", "href": "../explorer/", "needs": ["contents"], "about": "Every campaign's story to read, walk through and review; notes and reviews are saved in the repo."},
+    {"id": "long-night-table", "title": "The Long Night – test table", "kind": "prototype", "campaign": "Before Dawn", "status": "moving here", "href": "long-night-table/", "needs": ["pack"], "about": "Digital test table for Before Dawn's final fight: two fronts, the Hall, defenders, Breaches, the dawn clock. Bot runs and a session report."},
+    {"id": "twow-campaign", "title": "Campaign App – development build", "kind": "tool", "status": "in use", "href": "../twow-campaign/", "needs": ["pack"], "about": "The App with digital play (unlock in the App; it keeps its own copy of the key for now)."}
+  ]
+}
