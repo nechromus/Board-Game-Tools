@@ -1,6 +1,8 @@
 /* TWOW Lab – shared helper for every prototype and tool on nechromus.github.io/Board-Game-Tools.
    One GitHub key per browser, stored once (localStorage, same site = shared by every page here:
-   GitHub Kanban, Story Explorer, Lab prototypes). Include with <script src="../twow-lab/lab.js"></script>.
+   GitHub Kanban, Story Explorer, Lab prototypes). Prototypes are NOT on this public site: they live in the private
+   repo (twow-campaign-app/lab/<id>/index.html) and the Lab page loads them with the key into a frame. Inside a
+   prototype use `const Lab = parent.Lab;`.
    API: Lab.key(), Lab.setKey(k), Lab.gh(path, opts), Lab.ghRaw(repo, path, ref), Lab.pack(), Lab.need(), Lab.checks() */
 (function(){
   const KEY='twow-gh-kanban-token';            // the one shared key (name kept from the Kanban so nothing breaks)
