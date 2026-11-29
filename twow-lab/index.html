@@ -86,8 +86,9 @@ async function route(){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id&&!x.href);
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';return}
  $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
- try{const html=await Lab.ghRaw(Lab.APP,`lab/${i.id}/${i.file||'index.html'}`);$('frame').srcdoc=html;$('vstate').textContent=''}
- catch(e){$('vstate').textContent='Could not load: '+e.message}
+ const f=`lab/${i.id}/${i.file||'index.html'}`;
+ try{const html=await Lab.ghRaw(Lab.APP,f);$('frame').srcdoc=html;$('vstate').textContent=''}
+ catch(e){$('vstate').textContent=`Could not load ${f} from ${Lab.APP} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Your key cannot read this file: check that the key includes this repo with Contents: read, and that the file is on main.':'')}
 }
 addEventListener('hashchange',()=>{if(Lab.key()&&items.length)route()});
 $('back').onclick=()=>{location.hash=''};
