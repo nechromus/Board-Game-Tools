@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Wiener Schmäh Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+/* A locked door: without a working key this page shows only the key field.
+   Catalogue, prototypes and decision pages live in the private repo and load with the key. */
+:root{color-scheme:light dark;--bg:light-dark(#efe7d6,#17140f);--surface:light-dark(#f8f3e8,#211c15);--raise:light-dark(#fffdf7,#2a241b);--ink:light-dark(#2b2118,#ece3d3);--muted:light-dark(#6b5d4c,#a99a84);--line:light-dark(#d6c9b1,#3d3428);--accent:light-dark(#8b2a1c,#d97a62);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068);--warn:light-dark(#9a6a12,#e0b25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Condensed",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+h1{font:400 30px/1.1 "IM Fell English SC",Georgia,serif;letter-spacing:.02em;margin:0 0 14px}
+h2{font:600 15px/1.2 "IBM Plex Sans Condensed";text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+.lock{max-width:520px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,textarea{flex:1 1 260px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:16px "IBM Plex Sans Condensed",system-ui,sans-serif;background:var(--raise);color:var(--ink)}
+input#tok{font:16px ui-monospace,Menlo,monospace}
+button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:600 15px "IBM Plex Sans Condensed";cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.msg{margin-top:10px;font-size:14px;color:var(--bad);min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.checks{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.chk{border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--raise)}
+.chk.ok::before{content:"✓ ";color:var(--ok)}.chk.no::before{content:"✗ ";color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;cursor:pointer;text-align:left;font:inherit}
+.card:hover{border-color:var(--accent)}
+.card .t{font-weight:600;font-size:17px}
+.m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}.tag.st{border-color:var(--accent);color:var(--accent)}
+.tag.open{border-color:var(--warn);color:var(--warn)}.tag.accepted{border-color:var(--ok);color:var(--ok)}.tag.declined{border-color:var(--bad);color:var(--bad)}.tag.refine{border-color:var(--warn);color:var(--warn)}
+.note{font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
+ol{padding-left:20px;font-size:14px}
+code{font:13px ui-monospace,Menlo,monospace}
+#viewer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+#viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
+#viewer iframe{flex:1;border:0;width:100%;background:#fff}
+#decide{border-top:2px solid var(--accent);background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#decide textarea{min-height:64px;resize:vertical}
+#decide .verdicts{display:flex;flex-wrap:wrap;gap:8px}
+#decide .verdicts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#decide .state{font-size:14px}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style></head><body>
+
+<section class="lock" id="lock" hidden aria-label="Key">
+ <h1>Wiener Schmäh Lab</h1>
+ <div class="row"><input id="tok" type="password" autocomplete="current-password" name="password" placeholder="GitHub key" aria-label="GitHub key"><input type="text" name="username" autocomplete="username" value="wienerschmaeh-lab" hidden readonly><button class="primary" id="save" type="button">Open</button></div>
+ <div class="msg" id="msg"></div>
+ <details><summary>Which key?</summary><ol>
+  <li>github.com → Settings → Developer settings → Fine-grained tokens.</li>
+  <li>Repository: <code>WienerSchmaeh</code>.</li>
+  <li>Permissions: Issues – Read and write; Contents – Read-only is enough for the Lab.</li>
+ </ol><p class="note">The key stays in this browser only and is sent only to api.github.com. It is never stored in the public repo.</p></details>
+</section>
+
+<main id="lab" hidden>
+ <div class="bar"><h1>Wiener Schmäh Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
+ <h2>Decisions waiting for you</h2><div class="grid" id="decisions"></div>
+ <h2>Prototypes and trials</h2><div class="grid" id="protos"></div>
+ <h2>Tools</h2><div class="grid" id="tools"></div>
+ <h2>Decided</h2><div class="grid" id="decided"></div>
+ <p class="note" style="margin-top:20px">Catalogue, prototypes and decision pages live in the private repo (<code>lab/</code> in WienerSchmaeh) and load with your key. Every decision is an issue there: your verdict and comment are posted to it.</p>
+</main>
+
+<div id="viewer" hidden>
+ <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span></header>
+ <iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+ <section id="decide" hidden aria-label="Your decision">
+  <div class="row" style="justify-content:space-between"><b>Your decision</b><span class="state" id="dstate"></span></div>
+  <div class="verdicts" role="group" aria-label="Verdict">
+   <button type="button" data-v="accept" aria-pressed="false">✓ Accept</button>
+   <button type="button" data-v="refine" aria-pressed="false">↻ Refine</button>
+   <button type="button" data-v="decline" aria-pressed="false">✗ Decline</button>
+  </div>
+  <label class="note" for="dcomment">Comment (required): it is read in the context of this decision.</label>
+  <textarea id="dcomment" placeholder="What do you think? What should change?"></textarea>
+  <div class="row"><button class="primary" id="dsend" type="button" disabled>Send decision</button><span class="msg" id="dmsg" style="margin:0"></span></div>
+ </section>
+</div>
+
+<script src="lab.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NEED={issues:'Decisions (issues)',contents:'Repo files'};
+let items=[],states={},verdict=null,current=null;
+function locked(msg){$('lab').hidden=true;$('viewer').hidden=true;$('lock').hidden=false;$('msg').textContent=msg||''}
+function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
+ const l=(s.labels||[]).map(x=>x.name);
+ if(l.includes('decision: accepted'))return{cls:'accepted',txt:'accepted'};
+ if(l.includes('decision: declined'))return{cls:'declined',txt:'declined'};
+ if(l.includes('decision: refine'))return{cls:'refine',txt:'refinement requested'};
+ return s.state==='closed'?{cls:'accepted',txt:'closed'}:{cls:'open',txt:'waiting for you'}}
+async function open(){
+ if(!Lab.key()){locked('');return}
+ try{const t=await Lab.ghRaw('lab/lab.json');items=(JSON.parse(t).items)||[]}
+ catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
+ $('lock').hidden=true;$('lab').hidden=false;
+ await loadStates();draw();route();
+ const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
+}
+async function loadStates(){
+ await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{try{states[i.issue]=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`)}catch(e){}}));
+}
+function draw(){
+ const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
+  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span><span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
+ const dec=items.filter(i=>i.kind==='decision');
+ const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
+ $('decisions').innerHTML=dec.filter(isOpen).map(card).join('')||'<p class="note">Nothing waiting.</p>';
+ $('decided').innerHTML=dec.filter(i=>!isOpen(i)).map(card).join('')||'<p class="note">None yet.</p>';
+ $('protos').innerHTML=items.filter(i=>i.kind==='prototype').map(card).join('')||'<p class="note">None yet.</p>';
+ $('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('')||'<p class="note">None yet.</p>';
+ document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
+}
+async function route(){
+ const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
+ if(!i){$('viewer').hidden=true;$('frame').srcdoc='';return}
+ $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
+ $('decide').hidden=i.kind!=='decision';resetDecision(i);
+ const f=`lab/${i.id}/${i.file||'index.html'}`;
+ try{const html=await Lab.ghRaw(f);$('frame').srcdoc=html;$('vstate').textContent=''}
+ catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
+}
+function resetDecision(i){
+ verdict=null;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
+ document.querySelectorAll('#decide [data-v]').forEach(b=>b.setAttribute('aria-pressed','false'));
+ if(i&&i.kind==='decision'){const st=stateOf(i);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">issue #${esc(i.issue)}</a>`}
+ updateSend();
+}
+function updateSend(){$('dsend').disabled=!(verdict&&$('dcomment').value.trim())}
+document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));updateSend()});
+$('dcomment').addEventListener('input',updateSend);
+$('dsend').onclick=async()=>{
+ if(!current)return;const c=$('dcomment').value.trim();
+ if(!verdict){$('dmsg').textContent='Choose Accept, Refine or Decline first.';return}
+ if(!c){$('dmsg').textContent='Add a comment first.';return}
+ $('dsend').disabled=true;$('dmsg').style.color='';$('dmsg').textContent='Sending…';
+ try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Your comment is on issue #${current.issue}.`;
+  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+ catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
+};
+addEventListener('hashchange',()=>{if(Lab.key()&&items.length)route()});
+$('back').onclick=()=>{location.hash=''};
+$('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
+$('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
+$('forget').onclick=()=>{Lab.setKey(null);items=[];states={};['decisions','protos','tools','decided'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
+open();
+}
+</script>
+</body></html>
