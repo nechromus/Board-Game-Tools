@@ -35,8 +35,7 @@
                  refine:{label:'decision: refine',word:'Refine',close:false}};
   async function decide(issue,verdict,comment){
     const v=VERDICT[verdict]; if(!v) throw new Error('Unknown verdict');
-    if(!comment||!comment.trim()) throw new Error('A comment is required');
-    await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${comment.trim()}\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`})});
+    await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`})});
     const cur=await gh(`/repos/${APP}/issues/${issue}`);
     const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
     await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});

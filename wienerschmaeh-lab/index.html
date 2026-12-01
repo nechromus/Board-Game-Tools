@@ -87,7 +87,7 @@ code{font:13px ui-monospace,Menlo,monospace}
    <button type="button" data-v="decline" aria-pressed="false">✗ Decline</button>
   </div>
   <div class="ctext" id="ctext" style="display:flex;flex-direction:column;gap:8px">
-  <label class="note" for="dcomment">Comment (required): it is read in the context of this decision.</label>
+  <label class="note" for="dcomment">Comment (optional): it is read in the context of this decision.</label>
   <textarea id="dcomment" placeholder="What do you think? What should change?"></textarea>
   <div class="row"><button class="primary" id="dsend" type="button" disabled>Send decision</button><span class="msg" id="dmsg" style="margin:0"></span></div>
   </div>
@@ -148,15 +148,14 @@ function resetDecision(i){
  if(i&&i.kind==='decision'){const st=stateOf(i);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">issue #${esc(i.issue)}</a>`}
  updateSend();
 }
-function updateSend(){$('dsend').disabled=!(verdict&&$('dcomment').value.trim())}
+function updateSend(){$('dsend').disabled=!verdict}
 document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('dcomment').focus();updateSend()});
 $('dcomment').addEventListener('input',updateSend);
 $('dsend').onclick=async()=>{
  if(!current)return;const c=$('dcomment').value.trim();
  if(!verdict){$('dmsg').textContent='Choose Accept, Refine or Decline first.';return}
- if(!c){$('dmsg').textContent='Add a comment first.';return}
  $('dsend').disabled=true;$('dmsg').style.color='';$('dmsg').textContent='Sending…';
- try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Your comment is on issue #${current.issue}.`;
+ try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Posted to issue #${current.issue}.`;
   await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
  catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
 };
