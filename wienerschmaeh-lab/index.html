@@ -50,6 +50,8 @@ code{font:13px ui-monospace,Menlo,monospace}
 #decide .verdicts{display:flex;flex-wrap:wrap;gap:8px}
 #decide .verdicts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 #decide .state{font-size:14px}
+#update{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#update button.later{border:0;background:none;color:var(--muted)}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head><body>
@@ -92,6 +94,8 @@ code{font:13px ui-monospace,Menlo,monospace}
  </section></div>
 </div>
 
+<div id="update" hidden role="status"><span id="utext"></span><button class="primary" id="ugo" type="button">Reload</button><button class="later" id="ulater" type="button">Later</button></div>
+
 <script src="lab.js"></script>
 <script>
 {
@@ -108,7 +112,7 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  return s.state==='closed'?{cls:'accepted',txt:'closed'}:{cls:'open',txt:'waiting for you'}}
 async function open(){
  if(!Lab.key()){locked('');return}
- try{const t=await Lab.ghRaw('lab/lab.json');items=(JSON.parse(t).items)||[]}
+ try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[]}
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
  await loadStates();draw();route();
@@ -128,13 +132,14 @@ function draw(){
  $('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('')||'<p class="note">None yet.</p>';
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
 }
-async function route(){
+function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
+async function route(keepDecision){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';return}
  $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
- $('decide').hidden=i.kind!=='decision';resetDecision(i);
- const f=`lab/${i.id}/${i.file||'index.html'}`;
- try{const html=await Lab.ghRaw(f);$('frame').srcdoc=html;$('vstate').textContent=''}
+ $('decide').hidden=i.kind!=='decision';if(!keepDecision)resetDecision(i);
+ const f=pageFile(i);
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function resetDecision(i){
@@ -155,7 +160,29 @@ $('dsend').onclick=async()=>{
   await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;$('ctext').hidden=true;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
  catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
 };
-addEventListener('hashchange',()=>{if(Lab.key()&&items.length)route()});
+/* ---- version checks: the Lab itself (GitHub Pages) and the content from WienerSchmaeh (blob SHAs) ---- */
+const enc=new TextEncoder();
+async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
+ const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const SELF=['index.html','lab.js'];let selfSig=null;const seen={};let snoozed='';
+async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
+async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
+function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;
+ $('ugo').onclick=async()=>{$('update').hidden=true;await act()};$('ulater').onclick=()=>{snoozed=kind+text;$('update').hidden=true}}
+async function checkUpdates(){
+ if(document.hidden)return;
+ try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){offer('self','A new version of the Lab is available.',async()=>location.reload());return}selfSig=selfSig||sig}catch(e){}
+ if(!Lab.key()||!items.length)return;
+ const cat=await remoteSha('lab/lab.json');
+ if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[];await loadStates();draw();route()});return}
+ if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
+  if(sh&&seen[f]&&sh!==seen[f])offer('page:'+f,'A new version of this page is available. Your comment is kept.',async()=>{const keep=$('dcomment').value,v=verdict;await route(true);if(v&&current&&current.kind==='decision'){document.querySelector(`#decide [data-v=${v}]`).click();$('dcomment').value=keep;updateSend()}})}
+}
+setInterval(checkUpdates,120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()});
+selfSignature().then(s=>{selfSig=s}).catch(()=>{});
+addEventListener('hashchange'
+,()=>{if(Lab.key()&&items.length)route()});
 $('back').onclick=()=>{location.hash=''};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
