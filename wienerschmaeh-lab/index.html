@@ -86,7 +86,7 @@ code{font:13px ui-monospace,Menlo,monospace}
    <button type="button" data-v="refine" aria-pressed="false">↻ Refine</button>
    <button type="button" data-v="decline" aria-pressed="false">✗ Decline</button>
   </div>
-  <div class="ctext" id="ctext" hidden style="display:flex;flex-direction:column;gap:8px">
+  <div class="ctext" id="ctext" style="display:flex;flex-direction:column;gap:8px">
   <label class="note" for="dcomment">Comment (required): it is read in the context of this decision.</label>
   <textarea id="dcomment" placeholder="What do you think? What should change?"></textarea>
   <div class="row"><button class="primary" id="dsend" type="button" disabled>Send decision</button><span class="msg" id="dmsg" style="margin:0"></span></div>
@@ -143,13 +143,13 @@ async function route(keepDecision){
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function resetDecision(i){
- verdict=null;$('ctext').hidden=true;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
+ verdict=null;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
  document.querySelectorAll('#decide [data-v]').forEach(b=>b.setAttribute('aria-pressed','false'));
  if(i&&i.kind==='decision'){const st=stateOf(i);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">issue #${esc(i.issue)}</a>`}
  updateSend();
 }
 function updateSend(){$('dsend').disabled=!(verdict&&$('dcomment').value.trim())}
-document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('ctext').hidden=false;$('dcomment').focus();updateSend()});
+document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('dcomment').focus();updateSend()});
 $('dcomment').addEventListener('input',updateSend);
 $('dsend').onclick=async()=>{
  if(!current)return;const c=$('dcomment').value.trim();
@@ -157,7 +157,7 @@ $('dsend').onclick=async()=>{
  if(!c){$('dmsg').textContent='Add a comment first.';return}
  $('dsend').disabled=true;$('dmsg').style.color='';$('dmsg').textContent='Sending…';
  try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Your comment is on issue #${current.issue}.`;
-  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;$('ctext').hidden=true;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
  catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
 };
 /* ---- version checks: the Lab itself (GitHub Pages) and the content from WienerSchmaeh (blob SHAs) ---- */
