@@ -41,15 +41,9 @@ code{font:13px ui-monospace,Menlo,monospace}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .vbody{flex:1;display:flex;min-height:0}
 #viewer iframe{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
-#decide{background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
-#decide textarea{flex:0 0 auto;height:96px;min-height:64px;resize:vertical}
-#decide .verdicts button{flex:1 1 0}
-#decide .ctext[hidden]{display:none}
-@media(min-width:900px){#decide{width:340px;flex:0 0 340px;border-left:2px solid var(--accent)}#decide textarea{height:180px}}
-@media(max-width:899px){.vbody{flex-direction:column}#decide{border-top:2px solid var(--accent);max-height:50vh;padding:8px 10px}}
-#decide .verdicts{display:flex;flex-wrap:wrap;gap:8px}
-#decide .verdicts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-#decide .state{font-size:14px}
+#dbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+#dbar button{min-height:40px;padding:0 12px}
+#dstate{font-size:13px;color:var(--muted)}
 #update{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #update button.later{border:0;background:none;color:var(--muted)}
 [hidden]{display:none!important}
@@ -77,32 +71,22 @@ code{font:13px ui-monospace,Menlo,monospace}
 </main>
 
 <div id="viewer" hidden>
- <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span></header>
+ <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span>
+  <span id="dbar" hidden><span id="dstate"></span><button id="dsave" type="button">Save draft</button><button class="primary" id="djump" type="button">Your decision ↓</button></span></header>
  <div class="vbody"><iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
- <section id="decide" hidden aria-label="Your decision">
-  <div class="row" style="justify-content:space-between"><b>Your decision</b><span class="state" id="dstate"></span></div>
-  <div class="verdicts" role="group" aria-label="Verdict">
-   <button type="button" data-v="accept" aria-pressed="false">✓ Accept</button>
-   <button type="button" data-v="refine" aria-pressed="false">↻ Refine</button>
-   <button type="button" data-v="decline" aria-pressed="false">✗ Decline</button>
-  </div>
-  <div class="ctext" id="ctext" style="display:flex;flex-direction:column;gap:8px">
-  <label class="note" for="dcomment">Comment (optional): it is read in the context of this decision.</label>
-  <textarea id="dcomment" placeholder="What do you think? What should change?"></textarea>
-  <div class="row"><button class="primary" id="dsend" type="button" disabled>Send decision</button><span class="msg" id="dmsg" style="margin:0"></span></div>
-  </div>
- </section></div>
+ </div>
 </div>
 
 <div id="update" hidden role="status"><span id="utext"></span><button class="primary" id="ugo" type="button">Reload</button><button class="later" id="ulater" type="button">Later</button></div>
 
 <script src="lab.js"></script>
+<script src="decide.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NEED={issues:'Decisions (issues)',contents:'Repo files'};
-let items=[],states={},verdict=null,current=null;
+let items=[],states={},current=null;
 function locked(msg){$('lab').hidden=true;$('viewer').hidden=true;$('lock').hidden=false;$('msg').textContent=msg||''}
 function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  const l=(s.labels||[]).map(x=>x.name);
@@ -133,37 +117,30 @@ function draw(){
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
 }
 function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
-async function route(keepDecision){
+async function route(keep){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
- if(!i){$('viewer').hidden=true;$('frame').srcdoc='';return}
+ if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();return}
  $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
- $('decide').hidden=i.kind!=='decision';if(!keepDecision)resetDecision(i);
+ const dec=i.kind==='decision';$('dbar').hidden=!dec;
+ if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async()=>{await loadStates();draw();$('dstate').innerHTML=stateTag(i)+' · sent'}})}else LabDecide.close();
  const f=pageFile(i);
- try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);$('frame').srcdoc=html;$('vstate').textContent=''}
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);$('frame').onload=dec?()=>{if(current===i)LabDecide.attach($('frame').contentDocument)}:null;$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
-function resetDecision(i){
- verdict=null;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
- document.querySelectorAll('#decide [data-v]').forEach(b=>b.setAttribute('aria-pressed','false'));
- if(i&&i.kind==='decision'){const st=stateOf(i);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">issue #${esc(i.issue)}</a>`}
- updateSend();
-}
-function updateSend(){$('dsend').disabled=!verdict}
-document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('dcomment').focus();updateSend()});
-$('dcomment').addEventListener('input',updateSend);
-$('dsend').onclick=async()=>{
- if(!current)return;const c=$('dcomment').value.trim();
- if(!verdict){$('dmsg').textContent='Choose Accept, Refine or Decline first.';return}
- $('dsend').disabled=true;$('dmsg').style.color='';$('dmsg').textContent='Sending…';
- try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Posted to issue #${current.issue}.`;
-  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
- catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
-};
+function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
+/* Deciding happens inside the page (decide.js): a verdict and comment per point, one "Decision made" at the end. */
+$('djump').onclick=()=>LabDecide.jump();
+$('dsave').onclick=()=>{LabDecide.jump();LabDecide.save()};
+/* older pages post {type:'lab:pick',group,value} when an option is tapped */
+window.addEventListener('message',e=>{
+ if(e.source!==$('frame').contentWindow)return;const d=e.data;
+ if(!d||d.type!=='lab:pick'||typeof d.group!=='string'||typeof d.value!=='string')return;LabDecide.pick(d.group,d.value);
+});
 /* ---- version checks: the Lab itself (GitHub Pages) and the content from WienerSchmaeh (blob SHAs) ---- */
 const enc=new TextEncoder();
 async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
  const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const SELF=['index.html','lab.js'];let selfSig=null;const seen={};let snoozed='';
+const SELF=['index.html','lab.js','decide.js'];let selfSig=null;const seen={};let snoozed='';
 async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
 async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
 function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;
@@ -175,7 +152,7 @@ async function checkUpdates(){
  const cat=await remoteSha('lab/lab.json');
  if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[];await loadStates();draw();route()});return}
  if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
-  if(sh&&seen[f]&&sh!==seen[f])offer('page:'+f,'A new version of this page is available. Your comment is kept.',async()=>{const keep=$('dcomment').value,v=verdict;await route(true);if(v&&current&&current.kind==='decision'){document.querySelector(`#decide [data-v=${v}]`).click();$('dcomment').value=keep;updateSend()}})}
+  if(sh&&seen[f]&&sh!==seen[f])offer('page:'+f,'A new version of this page is available. Your verdicts and comments are kept.',async()=>{await route(true)})}
 }
 setInterval(checkUpdates,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()});
