@@ -87,6 +87,7 @@ code{font:13px ui-monospace,Menlo,monospace}
    <button type="button" data-v="decline" aria-pressed="false">✗ Decline</button>
   </div>
   <div class="ctext" id="ctext" style="display:flex;flex-direction:column;gap:8px">
+  <p class="note" id="dpicks" hidden></p>
   <label class="note" for="dcomment">Comment (optional): it is read in the context of this decision.</label>
   <textarea id="dcomment" placeholder="What do you think? What should change?"></textarea>
   <div class="row"><button class="primary" id="dsend" type="button" disabled>Send decision</button><span class="msg" id="dmsg" style="margin:0"></span></div>
@@ -102,7 +103,7 @@ code{font:13px ui-monospace,Menlo,monospace}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NEED={issues:'Decisions (issues)',contents:'Repo files'};
-let items=[],states={},verdict=null,current=null;
+let items=[],states={},verdict=null,current=null,picks={};
 function locked(msg){$('lab').hidden=true;$('viewer').hidden=true;$('lock').hidden=false;$('msg').textContent=msg||''}
 function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  const l=(s.labels||[]).map(x=>x.name);
@@ -143,20 +144,29 @@ async function route(keepDecision){
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function resetDecision(i){
- verdict=null;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
+ verdict=null;picks={};showPicks();$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
  document.querySelectorAll('#decide [data-v]').forEach(b=>b.setAttribute('aria-pressed','false'));
  if(i&&i.kind==='decision'){const st=stateOf(i);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">issue #${esc(i.issue)}</a>`}
  updateSend();
 }
+/* Picks: a decision page can make its options clickable; it posts {type:'lab:pick',group,value} and the pick
+   is shown here and sent with the decision. One pick per group (question); the last tap wins. */
+function showPicks(){const e=Object.entries(picks);$('dpicks').hidden=!e.length;$('dpicks').innerHTML=e.map(([g,v])=>`Your pick · ${esc(g)}: <strong>${esc(v)}</strong>`).join('<br>')}
+function picksText(){return Object.entries(picks).map(([g,v])=>`**Pick (${g}):** ${v}`).join('\n')}
+window.addEventListener('message',e=>{
+ if(e.source!==$('frame').contentWindow)return;const d=e.data;
+ if(!d||d.type!=='lab:pick'||typeof d.group!=='string'||typeof d.value!=='string')return;
+ picks[d.group.trim().slice(0,80)||'Option']=d.value.trim().slice(0,200);showPicks();
+});
 function updateSend(){$('dsend').disabled=!verdict}
 document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('dcomment').focus();updateSend()});
 $('dcomment').addEventListener('input',updateSend);
 $('dsend').onclick=async()=>{
- if(!current)return;const c=$('dcomment').value.trim();
+ if(!current)return;const c=[picksText(),$('dcomment').value.trim()].filter(Boolean).join('\n\n');
  if(!verdict){$('dmsg').textContent='Choose Accept, Refine or Decline first.';return}
  $('dsend').disabled=true;$('dmsg').style.color='';$('dmsg').textContent='Sending…';
  try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Posted to issue #${current.issue}.`;
-  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;picks={};showPicks();document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
  catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
 };
 /* ---- version checks: the Lab itself (GitHub Pages) and the content from WienerSchmaeh (blob SHAs) ---- */
