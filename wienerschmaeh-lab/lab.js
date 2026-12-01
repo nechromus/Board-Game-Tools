@@ -3,7 +3,8 @@
    Prototypes, tools and decision pages are NOT on this public site: they live in the private repo
    nechromus/WienerSchmaeh (lab/<id>/index.html) and this page loads them with the key into a frame.
    Inside a prototype use `const Lab = parent.Lab;`.
-   API: Lab.key(), Lab.setKey(k), Lab.gh(path, opts), Lab.ghRaw(path, ref), Lab.checks(), Lab.decide(issue, verdict, comment) */
+   API: Lab.key(), Lab.setKey(k), Lab.gh(path, opts), Lab.ghRaw(path, ref), Lab.checks(), Lab.decide(issue, verdict, comment)
+   Deciding point by point (verdict + comment per data-point, drafts, "Decision made"): decide.js */
 (function(){
   const KEY='wienerschmaeh-gh-token';
   const API='https://api.github.com';
