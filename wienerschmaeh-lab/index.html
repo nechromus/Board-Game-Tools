@@ -39,9 +39,14 @@ ol{padding-left:20px;font-size:14px}
 code{font:13px ui-monospace,Menlo,monospace}
 #viewer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
-#viewer iframe{flex:1;border:0;width:100%;background:#fff}
-#decide{border-top:2px solid var(--accent);background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-#decide textarea{min-height:64px;resize:vertical}
+.vbody{flex:1;display:flex;min-height:0}
+#viewer iframe{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
+#decide{background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+#decide textarea{flex:0 0 auto;height:96px;min-height:64px;resize:vertical}
+#decide .verdicts button{flex:1 1 0}
+#decide .ctext[hidden]{display:none}
+@media(min-width:900px){#decide{width:340px;flex:0 0 340px;border-left:2px solid var(--accent)}#decide textarea{height:180px}}
+@media(max-width:899px){.vbody{flex-direction:column}#decide{border-top:2px solid var(--accent);max-height:50vh;padding:8px 10px}}
 #decide .verdicts{display:flex;flex-wrap:wrap;gap:8px}
 #decide .verdicts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 #decide .state{font-size:14px}
@@ -71,7 +76,7 @@ code{font:13px ui-monospace,Menlo,monospace}
 
 <div id="viewer" hidden>
  <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span></header>
- <iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+ <div class="vbody"><iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
  <section id="decide" hidden aria-label="Your decision">
   <div class="row" style="justify-content:space-between"><b>Your decision</b><span class="state" id="dstate"></span></div>
   <div class="verdicts" role="group" aria-label="Verdict">
@@ -79,10 +84,12 @@ code{font:13px ui-monospace,Menlo,monospace}
    <button type="button" data-v="refine" aria-pressed="false">↻ Refine</button>
    <button type="button" data-v="decline" aria-pressed="false">✗ Decline</button>
   </div>
+  <div class="ctext" id="ctext" hidden style="display:flex;flex-direction:column;gap:8px">
   <label class="note" for="dcomment">Comment (required): it is read in the context of this decision.</label>
   <textarea id="dcomment" placeholder="What do you think? What should change?"></textarea>
   <div class="row"><button class="primary" id="dsend" type="button" disabled>Send decision</button><span class="msg" id="dmsg" style="margin:0"></span></div>
- </section>
+  </div>
+ </section></div>
 </div>
 
 <script src="lab.js"></script>
@@ -131,13 +138,13 @@ async function route(){
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function resetDecision(i){
- verdict=null;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
+ verdict=null;$('ctext').hidden=true;$('dcomment').value='';$('dmsg').textContent='';$('dmsg').style.color='';
  document.querySelectorAll('#decide [data-v]').forEach(b=>b.setAttribute('aria-pressed','false'));
  if(i&&i.kind==='decision'){const st=stateOf(i);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">issue #${esc(i.issue)}</a>`}
  updateSend();
 }
 function updateSend(){$('dsend').disabled=!(verdict&&$('dcomment').value.trim())}
-document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));updateSend()});
+document.querySelectorAll('#decide [data-v]').forEach(b=>b.onclick=()=>{verdict=b.dataset.v;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('ctext').hidden=false;$('dcomment').focus();updateSend()});
 $('dcomment').addEventListener('input',updateSend);
 $('dsend').onclick=async()=>{
  if(!current)return;const c=$('dcomment').value.trim();
@@ -145,7 +152,7 @@ $('dsend').onclick=async()=>{
  if(!c){$('dmsg').textContent='Add a comment first.';return}
  $('dsend').disabled=true;$('dmsg').style.color='';$('dmsg').textContent='Sending…';
  try{const v=await Lab.decide(current.issue,verdict,c);$('dmsg').style.color='var(--ok)';$('dmsg').textContent=`Sent: ${v.word}. Your comment is on issue #${current.issue}.`;
-  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+  await loadStates();draw();const st=stateOf(current);$('dstate').innerHTML=`<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(current.issue)}" target="_blank" rel="noopener">issue #${esc(current.issue)}</a>`;$('dcomment').value='';verdict=null;$('ctext').hidden=true;document.querySelectorAll('#decide [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'))}
  catch(e){$('dmsg').style.color='';$('dmsg').textContent='Could not send ('+e.message+').'+(e.code===403||e.code===404?' Your key needs Issues: read and write.':'');updateSend()}
 };
 addEventListener('hashchange',()=>{if(Lab.key()&&items.length)route()});
