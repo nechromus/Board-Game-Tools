@@ -280,7 +280,7 @@ function roomOf(pk){
  const mine=u=>pkgOf(u)[0]===pk[0];
  const age=u=>Date.now()-new Date(u.at);
  const working=Object.values(lastBy).filter(u=>mine(u)&&(['start','note'].includes(u.kind)&&age(u)<BUSY_MS||u.kind==='review'&&!/\b(pass|passed|changes)\b/i.test(u.line||'')&&age(u)<REVIEW_MS));
- const waits=Object.values(lastBy).filter(u=>mine(u)&&u.kind==='wait'&&!waitCleared(u));
+ const waits=openWaits().filter(mine);
  const iss=openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='package: '+pk[0]));
  const lab=n=>i=>(i.labels||[]).some(l=>l.name===n);
  const decs=iss.filter(lab('decision')).filter(i=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===i.number);return it&&stateOf(it).cls==='open'});
@@ -327,14 +327,14 @@ $('room').onclick=async e=>{const m=e.target.closest('button[data-rmore]');if(m)
 function waitGo(u){
  const dec=(u.issues||[]).map(n=>items.find(x=>x.kind==='decision'&&+x.issue===+n)).find(i=>i&&stateOf(i).cls==='open');
  if(dec)return `href="#${esc(dec.id)}"`;
- const prs=new Set(u.prs||[]);for(const m of String(u.line||'').matchAll(/\bPRs?\s+((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);
+ const prs=waitPRs(u);
  const pr=[...prs].find(n=>openNums&&openNums.has(n));if(pr)return `href="https://github.com/${Lab.APP}/pull/${pr}" target="_blank" rel="noopener"`;
  const th=u.link||threadLink[u.thread];if(th)return `href="${esc(th)}" target="_blank" rel="noopener"`;
  const n=(u.issues||[])[0];return n?`href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener"`:'';
 }
 function waitCleared(u){
  if(u.kind!=='wait'||!openNums)return null;
- const prs=new Set(u.prs||[]);for(const m of String(u.line||'').matchAll(/\bPRs?\s+((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);
+ const prs=waitPRs(u);
  const ws=[];prs.forEach(n=>ws.push({done:!openNums.has(n),txt:`PR #${n} done`}));
  (u.issues||[]).forEach(n=>{const i=items.find(x=>x.kind==='decision'&&+x.issue===+n);if(!i)return;const s=states[i.issue]||{};
   const fresh=s.decidedAt&&s.decidedAt>u.at;ws.push({done:!!fresh||!openNums.has(+n),txt:fresh?`you decided ${String(i.title||i.id).split(':')[0]}`:`${String(i.title||i.id).split(':')[0]} closed`})});
@@ -375,14 +375,18 @@ async function loadFeed(){
   if(!iss||!iss.length)return;
   try{const m=String(iss[0].body||'').match(/```json\s*([\s\S]*?)```/);threadLink={};
    const j=m?JSON.parse(m[1]):{};threadLink={...(j.links||{})};(j.threads||[]).forEach(t=>{if(t.title&&t.link)threadLink[t.title]=t.link})}catch(e){}
-  const since=new Date(Date.now()-2*864e5).toISOString(),out=[];   // the last 48 hours
+  const out=[];
   const side=Promise.all([
    (async()=>{try{const op=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100&page=${pg}`);op.push(...r);if(r.length<100)break}return op}catch(e){return null}})(),
    Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`).catch(()=>null)]);
+  // reach back to the oldest open PR or open decision, so an older wait for it still shows (at least 48 h, at most 21 days)
+  const [op0,prs0]=await side;
+  const oldest=[...(prs0||[]).map(p=>p.created_at),...(op0||[]).filter(i=>!i.pull_request&&(i.labels||[]).some(l=>l.name==='decision')).map(i=>i.created_at)].sort()[0];
+  const floor=Date.now()-21*864e5,since=new Date(Math.max(floor,Math.min(Date.now()-2*864e5,oldest?new Date(oldest).getTime():Infinity))).toISOString();
   // a busy day fills several pages: read the first three side by side, more only if they are all full
   const pageOf=pg=>Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
   const first=await Promise.all([1,2,3].map(pageOf));
-  for(let pg=1;pg<=6;pg++){
+  for(let pg=1;pg<=30;pg++){
    const cs=pg<=3?first[pg-1]:await pageOf(pg);
    cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*work-status\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;
     try{const u=JSON.parse(m[1]);if(u&&u.thread)out.push({...u,at:c.created_at})}catch(e){}});
@@ -411,10 +415,9 @@ function needRows(){
  const dec=items.filter(i=>i.kind==='decision'),rows=[];
  dec.filter(i=>stateOf(i).cls==='open').forEach(i=>{const s=states[i.issue]||{};const [code,...rest]=String(i.title||i.id).split(':');
   rows.push({k:'decide',at:s.created_at||'',html:`<a class="nr" href="#${esc(i.id)}"><span class="k">Decide</span><span class="tt"><b>${esc(rest.length?code:'')}</b>${esc(rest.length?rest.join(':').trim():code)}${decFlag(i)}<small>${esc(pkgName(i.issue)||'Lab')}</small></span><span class="go">›</span></a>`})});
- const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});
- Object.values(lastBy).filter(u=>u.kind==='wait'&&!waitCleared(u)).forEach(u=>{
+ openWaits().forEach(u=>{
   if((u.issues||[]).some(n=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===+n);return it&&stateOf(it).cls==='open'}))return;   // already a Decide row
-  const ok=/\bPRs?\s+#\d+/i.test(u.line||''),g=waitGo(u);
+  const ok=waitPRs(u).size>0,g=waitGo(u);
   rows.push({k:ok?'ok':'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ${ok?'ok':'ask'}">${ok?'Your OK':'Answer'}</span><span class="tt">${esc(u.line||'')}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
  return rows.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
 }
@@ -427,6 +430,14 @@ function drawNeed(){
  $('hsum').innerHTML=(n?`<b>${dec?dec+' to decide':''}</b>${dec&&n>dec?' · ':''}${n>dec?(n-dec)+(n-dec>1?' asks':' ask'):''}`:'Nothing needs you')+` · updated ${esc(t)}`;
 }
 $('moreNeed').onclick=()=>{needAll=!needAll;drawNeed()};
+/* every wait that is still open, not just each thread's latest update: a thread that moves on to a review keeps its
+   wait for an open PR. Deduplicated by the PRs and tickets it names (the oldest copy keeps its time); a wait that names
+   nothing clears once its thread posts anything newer (waitCleared) */
+function waitPRs(u){const prs=new Set((u.prs||[]).map(Number));if(!prs.size)for(const m of String(u.line||'').matchAll(/\bPRs?\s+((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);return prs}
+function openWaits(){const by=new Map();
+ feed.filter(u=>u.kind==='wait'&&!waitCleared(u)).forEach(u=>{const ids=[...waitPRs(u)].map(n=>'p'+n).concat((u.issues||[]).map(n=>'i'+n)).sort().join(',');
+  const k=ids||'t:'+u.thread+':'+u.line;const o=by.get(k);if(!o)by.set(k,u);else if(u.at<o.at)by.set(k,{...o,at:u.at})});
+ return [...by.values()]}
 /* one "Latest" line; the full feed is the Work status page */
 function drawFeed(){
  const u=feed.find(x=>x.kind!=='next');$('latest').hidden=!u;if(!u)return;
