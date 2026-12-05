@@ -224,7 +224,9 @@ function roomOf(pk){
  const iss=openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='package: '+pk[0]));
  const lab=n=>i=>(i.labels||[]).some(l=>l.name===n);
  const decs=iss.filter(lab('decision')).filter(i=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===i.number);return it&&stateOf(it).cls==='open'});
- const next=feed.find(u=>u.kind==='next'&&mine(u));
+ // a Next line whose tickets are all closed is done: skip it and show the package's previous one, or none
+ const stale=u=>openNums&&(u.issues||[]).length&&u.issues.every(n=>!openNums.has(+n));
+ const next=feed.find(u=>u.kind==='next'&&mine(u)&&!stale(u));
  const pri=new Set((next&&next.issues)||[]);
  const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)).sort((a,b)=>(pri.has(b.number)-pri.has(a.number))||b.number-a.number);
  return {pk,working,waits,decs,next,ready,requested:iss.filter(lab('start: requested'))};
@@ -530,6 +532,8 @@ async function checkUpdates(){
 }
 setInterval(checkUpdates,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()});
+// back on the tab (an iPad keeps old tabs for hours): reload tickets and updates at once, at most once a minute
+let lastBack=0;document.addEventListener('visibilitychange',async()=>{if(document.hidden||!Lab.key()||$('lab').hidden||Date.now()-lastBack<60e3)return;lastBack=Date.now();await loadStates();loadFeed()});
 selfSignature().then(s=>{selfSig=s}).catch(()=>{});
 addEventListener('hashchange'
 ,()=>{if(Lab.key()&&items.length)route()});
