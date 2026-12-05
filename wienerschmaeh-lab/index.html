@@ -113,6 +113,7 @@ a.tag.up{text-decoration:none;cursor:pointer}
    <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
    <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"></div></div></section>
  <h2>Decisions waiting for you</h2><div class="grid" id="decisions"></div>
+ <section id="refiningSec" hidden><h2>Being refined</h2><p class="note" style="margin:-4px 0 10px">You asked for a refinement; the team is working on the next version. The card moves back up when it lands.</p><div class="grid" id="refining"></div></section>
  <h2>Prototypes and trials</h2><div class="grid" id="protos"></div>
  <h2>Tools</h2><div class="grid" id="tools"></div>
  <h2>Decided</h2><div class="grid" id="decided"></div>
@@ -141,7 +142,7 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  const l=(s.labels||[]).map(x=>x.name);
  if(l.includes('decision: accepted'))return{cls:'accepted',txt:'accepted'};
  if(l.includes('decision: declined'))return{cls:'declined',txt:'declined'};
- if(l.includes('decision: refine'))return{cls:'refine',txt:'refinement requested'};
+ if(l.includes('decision: refine'))return s.newVersion?{cls:'open',txt:'new version for you'}:{cls:'refine',txt:'being refined'};
  return s.state==='closed'?{cls:'accepted',txt:'closed'}:{cls:'open',txt:'waiting for you'}}
 async function open(){
  if(!Lab.key()){locked('');return}
@@ -153,7 +154,11 @@ async function open(){
 }
 async function loadStates(){
  await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`);
-  s.decidedAt=await decidedAt(s);states[i.issue]=s}catch(e){}}));
+  s.decidedAt=await decidedAt(s);
+  if(s.decidedAt&&(s.labels||[]).some(x=>x.name==='decision: refine')){
+   try{const c=await Lab.gh(`/repos/${Lab.APP}/commits?path=${encodeURIComponent(pageFile(i))}&per_page=1`);
+    const d=c&&c[0]&&c[0].commit&&c[0].commit.committer&&c[0].commit.committer.date;s.newVersion=!!(d&&d>s.decidedAt)}catch(e){}}
+  states[i.issue]=s}catch(e){}}));
 }
 /* when you made the decision: your latest "**Decision: …**" comment on the issue (drafts don't count) */
 async function decidedAt(s){
@@ -328,8 +333,10 @@ function draw(){
  const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
   return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)}${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
  const dec=items.filter(i=>i.kind==='decision');
+ const refining=i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion;
  const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
- $('decisions').innerHTML=dec.filter(isOpen).map(card).join('')||'<p class="note">Nothing waiting.</p>';
+ $('decisions').innerHTML=dec.filter(i=>isOpen(i)&&!refining(i)).map(card).join('')||'<p class="note">Nothing waiting.</p>';
+ const rf=dec.filter(refining);$('refiningSec').hidden=!rf.length;$('refining').innerHTML=rf.map(card).join('');
  $('decided').innerHTML=dec.filter(i=>!isOpen(i)).map(card).join('')||'<p class="note">None yet.</p>';
  $('protos').innerHTML=items.filter(i=>i.kind==='prototype').map(card).join('')||'<p class="note">None yet.</p>';
  $('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('')||'<p class="note">None yet.</p>';
