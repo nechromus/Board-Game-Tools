@@ -68,6 +68,16 @@ code{font:13px ui-monospace,Menlo,monospace}
 .more .plus{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--accent);font-size:17px;line-height:1}
 .fbar a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none}
 /* idea board: one issue per idea in the private repo (label `idea`), loaded and written with the key */
+.room{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+.rp{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.rp.free{border-color:var(--ok)}
+.rp .rh{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.rp .rh .m{display:flex;flex-wrap:wrap;gap:4px}
+.tag.rfree{border-color:var(--ok);color:var(--ok);font-weight:600}.tag.rbusy{border-color:var(--warn);color:var(--warn)}
+.rp .rw,.rp .rn{color:var(--muted);margin:4px 0;overflow-wrap:anywhere}.rp .rn b{color:var(--ink)}
+.rp .rt{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
+.rp .rt a{color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.rp .rt a:hover{text-decoration:underline}
+.rp .rt button{flex:none;min-height:36px;padding:0 12px;font-size:14px}
 .ideas{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:12px}
 .iadd{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .iadd textarea{flex:1 1 300px;min-height:48px;max-height:40vh;resize:vertical;line-height:1.4}
@@ -112,6 +122,9 @@ a.tag.up{text-decoration:none;cursor:pointer}
 <main id="lab" hidden>
  <div class="bar"><h1>Wiener Schmäh Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
  <section id="activity" hidden><div class="fbar"><h2>Recent activity</h2><span class="fbar"><button class="more" id="moreFeed" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreTxt"></span></button><a href="#work-status" id="toStatus">Work status →</a></span></div><div class="feed" id="feed"></div></section>
+ <section id="roomSec" hidden><div class="fbar"><h2>Room for work</h2><span class="note" id="roomSum"></span></div>
+  <p class="note" style="margin:-4px 0 10px">A package has room when no thread is working on it. Its next ready tickets are suggested below; ▶ Start asks the team to pick one up.</p>
+  <div class="room" id="room"></div><div class="imsg" id="rmsg"></div></section>
  <section id="ideasSec" hidden><div class="fbar"><h2>Ideas</h2><span class="fbar"><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></span></div>
   <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
    <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
@@ -177,7 +190,54 @@ const when=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,{da
 const decTag=i=>{const s=states[i.issue];return s&&s.decidedAt?`<span class="tag when" title="${esc(new Date(s.decidedAt).toLocaleString())}">decided ${esc(when(s.decidedAt))}</span>`:''};
 /* ---- recent activity: same data as the Work status page (CLAUDE.md → Work status updates) ---- */
 const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished',next:'next decision'};
-let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null;
+let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null,openIssues=[];
+/* ---- room for work: per package, is a thread working on it, does it wait on you, and what is ready next ----
+   Working = a thread whose latest update (start, note, review or hand-off) is under 3 hours old and not followed by done or wait.
+   ▶ Start = label `start: requested` + a `**Start requested**` comment on the ticket; the verdict watcher routes it (CLAUDE.md). */
+const BUSY_MS=3*3600e3;let rbusy=false;
+function roomOf(pk){
+ const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});   // feed is newest first
+ const mine=u=>pkgOf(u)[0]===pk[0];
+ const working=Object.values(lastBy).filter(u=>mine(u)&&['start','note','review','handoff'].includes(u.kind)&&Date.now()-new Date(u.at)<BUSY_MS);
+ const waits=Object.values(lastBy).filter(u=>mine(u)&&u.kind==='wait'&&!waitCleared(u));
+ const iss=openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='package: '+pk[0]));
+ const lab=n=>i=>(i.labels||[]).some(l=>l.name===n);
+ const decs=iss.filter(lab('decision')).filter(i=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===i.number);return it&&stateOf(it).cls==='open'});
+ const next=feed.find(u=>u.kind==='next'&&mine(u));
+ const pri=new Set((next&&next.issues)||[]);
+ const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)).sort((a,b)=>(pri.has(b.number)-pri.has(a.number))||b.number-a.number);
+ return {pk,working,waits,decs,next,ready,requested:iss.filter(lab('start: requested'))};
+}
+function drawRoom(){
+ if(!openNums){return}
+ const rs=PKGS.map(roomOf),free=rs.filter(r=>!r.working.length);
+ $('roomSec').hidden=false;
+ $('roomSum').textContent=free.length?`${free.length} of ${rs.length} packages have room`:'Every package is busy';
+ const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<60?m+' min ago':Math.round(m/60)+' h ago'};
+ const tk=(i,r)=>{const req=(i.labels||[]).some(l=>l.name==='start: requested');
+  return `<div class="rt"><a href="https://github.com/${Lab.APP}/issues/${i.number}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a>${req?'<span class="tag when">start requested</span>':`<button type="button" data-start="${i.number}" data-pk="${esc(r.pk[0])}">▶ Start</button>`}</div>`};
+ // packages with room first, then the ones waiting on you, then busy ones
+ const order=r=>r.working.length?2:r.waits.length||r.decs.length?1:0;
+ $('room').innerHTML=rs.slice().sort((a,b)=>order(a)-order(b)).map(r=>{
+  const busy=r.working.length,you=r.waits.length+r.decs.length;
+  const chips=(busy?`<span class="tag rbusy">busy · ${busy} thread${busy>1?'s':''}</span>`:'<span class="tag rfree">room for work</span>')+(you?`<span class="tag st">waiting on you: ${you}</span>`:'');
+  const who=busy?`<div class="rw">${r.working.map(u=>`${esc(u.role||u.thread)}: ${esc(u.line)} <span class="note">· ${esc(ago(u.at))}</span>`).join('<br>')}</div>`:'';
+  const nx=r.next?`<div class="rn"><b>Next:</b> ${esc(r.next.line)}</div>`:'';
+  const req=r.requested.length?`<div class="rn">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
+  const show=busy?[]:r.ready.slice(0,2);
+  const rest=r.ready.length-show.length;
+  const list=busy?(r.ready.length?`<div class="note">${r.ready.length} ready ticket${r.ready.length>1?'s':''} queued</div>`:'')
+   :show.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<div class="note">+${rest} more ready</div>`:''):'<div class="note">Nothing ready. The producer can prepare tickets or propose what comes next.</div>';
+  return `<div class="rp${busy?'':' free'}"><div class="rh"><b>${esc(r.pk[1])}</b><span class="m">${chips}</span></div>${who}${nx}${req}${list}</div>`}).join('');
+}
+$('room').onclick=async e=>{const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
+ rbusy=true;b.disabled=true;$('rmsg').textContent='';
+ try{const l=[...new Set([...(i.labels||[]).map(x=>x.name),'start: requested'])];
+  Object.assign(i,await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify({labels:l})}));
+  await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:`**Start requested** from the Lab: please pick this up (package: ${b.dataset.pk}).\n\n<!-- lab-start ${JSON.stringify({kind:'start',package:b.dataset.pk})} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`})});
+  drawRoom();toast(`Start requested for #${n}. The team is told and picks it up.`)}
+ catch(err){b.disabled=false;$('rmsg').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
+ finally{rbusy=false}};
 /* "needs you" only while you still have something to do (same rule as the Work status page): a wait clears once every PR it
    names is merged or closed and every decision it names has your verdict or is closed; a wait that names nothing clears once
    its thread posts anything newer */
@@ -228,10 +288,10 @@ async function loadFeed(){
    cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*work-status\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;
     try{const u=JSON.parse(m[1]);if(u&&u.thread)out.push({...u,at:c.created_at})}catch(e){}});
    if(cs.length<100)break}
-  try{const op=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100&page=${pg}`);op.push(...r);if(r.length<100)break}pkgOfNum={};openNums=new Set(op.map(i=>i.number));
+  try{const op=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100&page=${pg}`);op.push(...r);if(r.length<100)break}pkgOfNum={};openIssues=op.filter(i=>!i.pull_request);openNums=new Set(op.map(i=>i.number));
    op.forEach(i=>{const l=(i.labels||[]).map(x=>x.name).find(n=>n.startsWith('package: '));const p=l&&PKGS.find(x=>x[0]===l.slice(9));if(p)pkgOfNum[i.number]=p})}catch(e){}
   try{openPRs=await Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`)||[]}catch(e){}
-  feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();draw();
+  feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();draw();drawRoom();
  }catch(e){/* no access or no data: keep the Lab as it was */}
 }
 function drawFeed(){
