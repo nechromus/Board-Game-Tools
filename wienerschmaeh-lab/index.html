@@ -46,6 +46,20 @@ code{font:13px ui-monospace,Menlo,monospace}
 #dstate{font-size:13px;color:var(--muted)}
 #update{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #update button.later{border:0;background:none;color:var(--muted)}
+/* recent activity: threads' updates from the private repo (comments on the open work-status issue), loaded with the key */
+.feed{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+.ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.ev:last-child{border-bottom:0}
+.ev time{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;padding-top:1px}
+.ev .k{display:inline-block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;border-radius:9px;padding:0 6px;margin-right:6px;border:1px solid var(--line);color:var(--muted)}
+.ev .k.handoff,.ev .k.review{color:var(--warn);border-color:var(--warn)}
+.ev .k.wait{color:var(--bad);border-color:var(--bad)}
+.ev .k.done{color:var(--ok);border-color:var(--ok)}
+.ev .w{display:block;color:var(--muted);font-size:12.5px}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:6px}
+.more{min-height:36px;padding:0 4px;border:0;background:none;color:var(--accent);gap:8px}
+.more .plus{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--accent);font-size:17px;line-height:1}
+.fbar a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head><body>
@@ -63,6 +77,8 @@ code{font:13px ui-monospace,Menlo,monospace}
 
 <main id="lab" hidden>
  <div class="bar"><h1>Wiener Schmäh Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
+ <section id="activity" hidden><h2>Recent activity</h2><div class="feed" id="feed"></div>
+  <div class="fbar"><button class="more" id="moreFeed" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreTxt"></span></button><a href="#work-status" id="toStatus">Work status →</a></div></section>
  <h2>Decisions waiting for you</h2><div class="grid" id="decisions"></div>
  <h2>Prototypes and trials</h2><div class="grid" id="protos"></div>
  <h2>Tools</h2><div class="grid" id="tools"></div>
@@ -99,12 +115,38 @@ async function open(){
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[]}
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
- await loadStates();draw();route();
+ await loadStates();draw();route();loadFeed();
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
 }
 async function loadStates(){
  await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{try{states[i.issue]=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`)}catch(e){}}));
 }
+/* ---- recent activity: same data as the Work status page (CLAUDE.md → Work status updates) ---- */
+const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished'};
+let feed=[],feedAll=false;
+async function loadFeed(){
+ try{
+  const iss=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&labels=work-status&per_page=5`);
+  if(!iss||!iss.length){$('activity').hidden=true;return}
+  const since=new Date(Date.now()-3*864e5).toISOString(),out=[];
+  for(let pg=1;pg<=5;pg++){
+   const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
+   cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*work-status\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;
+    try{const u=JSON.parse(m[1]);if(u&&u.thread)out.push({...u,at:c.created_at})}catch(e){}});
+   if(cs.length<100)break}
+  feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();
+ }catch(e){/* no access or no data: keep the Lab as it was */}
+}
+function drawFeed(){
+ $('activity').hidden=!feed.length;if(!feed.length)return;
+ const clock=iso=>{const t=new Date(iso),today=new Date().toDateString()===t.toDateString();
+  return (today?'':t.toLocaleDateString([],{weekday:'short'})+' ')+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+ $('feed').innerHTML=(feedAll?feed:feed.slice(0,3)).map(u=>`<div class="ev"><time datetime="${esc(u.at)}">${esc(clock(u.at))}</time><div><span class="k ${esc(u.kind)}">${esc(KIND[u.kind]||u.kind||'update')}</span>${esc(u.line||'')}<span class="w">${esc(u.thread)}${u.role?' · '+esc(u.role):''}${u.kind==='handoff'&&u.to&&u.to.length?' → '+u.to.map(esc).join(' + '):''}</span></div></div>`).join('');
+ const b=$('moreFeed');b.hidden=feed.length<=3;b.setAttribute('aria-expanded',feedAll);
+ b.querySelector('.plus').textContent=feedAll?'−':'+';$('moreTxt').textContent=feedAll?'Show only the last 3':`${feed.length-3} more`;
+}
+$('moreFeed').onclick=()=>{feedAll=!feedAll;drawFeed()};
+setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden)loadFeed()},3*60000);
 function draw(){
  const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
   return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span><span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
