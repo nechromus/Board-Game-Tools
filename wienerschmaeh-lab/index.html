@@ -32,6 +32,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .card .t{font-weight:600;font-size:17px}
 .m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}.tag.st{border-color:var(--accent);color:var(--accent)}
+.tag.ver{border-color:var(--ink);color:var(--ink);font-weight:600}.tag.new{border-color:var(--accent);color:var(--accent);font-weight:600}.tag.seen{color:var(--muted)}
 .tag.open{border-color:var(--warn);color:var(--warn)}.tag.accepted{border-color:var(--ok);color:var(--ok)}.tag.declined{border-color:var(--bad);color:var(--bad)}.tag.refine{border-color:var(--warn);color:var(--warn)}
 .note{font-size:13px;color:var(--muted)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
@@ -116,7 +117,7 @@ async function open(){
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[]}
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
- await loadStates();draw();route();loadFeed();
+ await loadStates();draw();route();loadFeed();loadVersions();
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
 }
 async function loadStates(){
@@ -161,9 +162,40 @@ function drawFeed(){
 }
 $('moreFeed').onclick=()=>{feedAll=!feedAll;drawFeed()};
 setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden)loadFeed()},3*60000);
+/* ---- versions on decision cards: the page's own "version N" (its kicker), and the version you last opened here ---- */
+const VKEY='wienerschmaeh-seen',VCACHE='wienerschmaeh-vcache';
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let vers={};                                     // id -> {v, sha}
+const verOf=html=>{const m=String(html).replace(/<!--[\s\S]*?-->/g,'').match(/\bversion\s+(\d+)\b/i);return m?+m[1]:null};
+async function loadVersions(){
+ try{
+  const tree=await Lab.gh(`/repos/${Lab.APP}/git/trees/main?recursive=1`);
+  const sha={};(tree.tree||[]).forEach(t=>sha[t.path]=t.sha);
+  const cache=jget(VCACHE);
+  await Promise.all(items.filter(i=>i.kind==='decision').map(async i=>{
+   const f=pageFile(i),h=sha[f];if(!h)return;
+   if(!(h in cache)){try{cache[h]=verOf(await Lab.ghRaw(f))}catch(e){return}}
+   vers[i.id]={v:cache[h],sha:h};
+  }));
+  jset(VCACHE,cache);draw();
+ }catch(e){}
+}
+function markSeen(i,html,sha){if(i.kind!=='decision')return;const all=jget(VKEY);all[i.id]={v:verOf(html),sha,at:new Date().toISOString()};jset(VKEY,all);
+ vers[i.id]=vers[i.id]||{v:verOf(html),sha}}
+function verTags(i){
+ const cur=vers[i.id],me=jget(VKEY)[i.id];if(!cur&&!me)return '';
+ const v=n=>n?'v'+n:'?';
+ let t=cur&&cur.v?`<span class="tag ver">${v(cur.v)}</span>`:'';
+ if(!me){const c=stateOf(i).cls;if(c==='open'||c==='refine')t+='<span class="tag new">not opened here yet</span>'}
+ else if(cur&&cur.v&&me.v&&cur.v>me.v)t+=`<span class="tag new">new · you saw ${v(me.v)}</span>`;
+ else if(cur&&me.sha&&cur.sha!==me.sha)t+=`<span class="tag new">changed since you looked</span>`;
+ else t+=`<span class="tag seen">you saw ${v(me.v)}</span>`;
+ return t;
+}
 function draw(){
  const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
-  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span><span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
+  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
  const dec=items.filter(i=>i.kind==='decision');
  const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
  $('decisions').innerHTML=dec.filter(isOpen).map(card).join('')||'<p class="note">Nothing waiting.</p>';
@@ -180,7 +212,7 @@ async function route(keep){
  const dec=i.kind==='decision';$('dbar').hidden=!dec;
  if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async()=>{await loadStates();draw();$('dstate').innerHTML=stateTag(i)+' · sent'}})}else LabDecide.close();
  const f=pageFile(i);
- try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);$('frame').onload=dec?()=>{if(current===i)LabDecide.attach($('frame').contentDocument)}:null;$('frame').srcdoc=html;$('vstate').textContent=''}
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);$('frame').onload=dec?()=>{if(current===i)LabDecide.attach($('frame').contentDocument)}:null;$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
@@ -215,7 +247,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
 selfSignature().then(s=>{selfSig=s}).catch(()=>{});
 addEventListener('hashchange'
 ,()=>{if(Lab.key()&&items.length)route()});
-$('back').onclick=()=>{location.hash=''};
+$('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
 $('forget').onclick=()=>{Lab.setKey(null);items=[];states={};['decisions','protos','tools','decided'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
