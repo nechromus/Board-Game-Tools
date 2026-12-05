@@ -9,7 +9,13 @@
    on the decision issue (marked <!-- lab-draft … -->), so the state survives a cleared browser or another device.
    "Decision made" posts one comment "**Decision: <word>**" with the points, sets one decision: label (Lab.decide),
    removes the draft comment and clears the browser draft. The comment ends with <!-- lab-decision {json} -->
-   for the role threads to parse. Format: see WienerSchmaeh team/decision-comments.md. */
+   for the role threads to parse. Format: see WienerSchmaeh team/decision-comments.md.
+
+   Discuss: every point also has "💬 Discuss". It copies a start prompt (the point, André's comment, everything
+   already judged on the page, the owning role from the issue's role: labels or data-owner) for the project chat,
+   where a role thread talks it through live. That thread ends with an agreed result and posts it on the issue as
+   a comment holding <!-- lab-discussion {json} -->. The page shows the newest one per point in place of the
+   comment field ("Interactive discussion held"), and it goes into "Decision made" with the rest. */
 (function(){
 const VERD={accept:{sym:'✓',word:'Accept'},refine:{sym:'↻',word:'Refine'},decline:{sym:'✗',word:'Decline'}};
 const ORDER=['accept','refine','decline'];
@@ -18,8 +24,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* JSON that is safe inside an HTML comment: < and > only occur inside strings, so escaping them rules out "-->" */
 const hidden=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
 const DRAFT=/<!-- lab-draft ([\s\S]*?) -->/;
+const DISC=/<!-- lab-discussion ([\s\S]*?) -->/;
+const KIND={decided:{word:'Decided in the discussion',short:'Decided',v:'accept'},iteration:{word:'Basis for the next iteration',short:'Next iteration',v:'refine'}};
+const ROLE={systems:'Systems designer',balancing:'Balancing analyst',level:'Level & scenario designer',narrative:'Narrative & world designer','ux-art':'UX/UI & art director',developer:'Developer/tech lead',playtester:'Critical playtester',producer:'Producer'};
 
 let item=null,S=null,doc=null,pts=[],hooks={};
+/* discussion results on the issue since the last decision, newest per point id; roles from the issue's role: labels */
+let disc={},roles=[];
 /* what the issue says: ready = checked once since the page opened; base = id of the newest "**Decision:" comment
    when this draft started (0 = none); decided = that comment; locked = issue accepted/declined and not reopened here */
 let sync={ready:false,decided:null,locked:false,unlocked:false};
@@ -94,6 +105,16 @@ const CSS=`
 .opts[data-pick] .opt[aria-pressed=true]::after{content:"✓ your pick";position:absolute;top:10px;right:12px;font:600 13px "IBM Plex Sans Condensed",system-ui,sans-serif;color:var(--accent,#8b2a1c)}
 .opts[data-pick] .opt[aria-pressed=true] b{padding-right:6.5em}
 .opts[data-pick] .opt[aria-pressed=true]{background:var(--accent-bg,#f3ddd5);border:2px solid var(--accent,#8b2a1c)}
+.labpt [hidden]{display:none!important}
+.labv button.labdbtn{flex:0 1 auto;min-width:0;border-style:dashed;color:var(--accent,#8b2a1c);background:var(--card,#fffdf7)}
+.labdisc{border-left:4px solid var(--accent,#8b2a1c);background:var(--accent-bg,#f3ddd5);border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45}
+.labdisc .labdk{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13px;color:var(--muted,#6b5d4c);margin-bottom:3px}
+.labdisc .labdk b{color:var(--ink,#2b2118);font-size:14px}
+.labdisc .labdr{white-space:pre-wrap}
+.labdisc details{margin-top:4px;font-size:13px;color:var(--muted,#6b5d4c)}
+.labask{font-size:14px;border:1px dashed var(--accent,#8b2a1c);border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+.labask textarea{font-size:13px;min-height:120px}
+.labask .labrow button{min-height:40px;font-size:14px;padding:0 12px}
 :root{--lab-refine:light-dark(#9a6a12,#b8862a);--lab-decline:light-dark(#a3322b,#c0504a)}
 `;
 function vButtons(){return ORDER.map(v=>`<button type="button" data-v="${v}" aria-pressed="false">${VERD[v].sym} ${VERD[v].word}</button>`).join('')}
@@ -105,10 +126,11 @@ function inject(d){
  d.querySelectorAll('.labpt,.labfinal').forEach(x=>x.remove());
  for(const p of pts){
   const w=d.createElement('div');w.className='labpt';w.id='lab-pt-'+p.id;w.dataset.for=p.id;
-  w.innerHTML=`<div class="labpt-h">Your verdict on <b>${esc(p.title)}</b></div><div class="labv" role="group" aria-label="Verdict on ${esc(p.title)}">${vButtons()}</div><textarea rows="2" aria-label="Comment on ${esc(p.title)}" placeholder="Comment on this point (optional)"></textarea>`;
+  w.innerHTML=`<div class="labpt-h">Your verdict on <b>${esc(p.title)}</b></div><div class="labv" role="group" aria-label="Verdict on ${esc(p.title)}">${vButtons()}<button type="button" class="labdbtn" title="Talk this point through live with the role that owns it">💬 Discuss</button></div><div class="labdisc" hidden></div><textarea rows="2" aria-label="Comment on ${esc(p.title)}" placeholder="Comment on this point (optional)"></textarea><div class="labask" hidden></div>`;
   const at=placeFor(p.el);at.parent.insertBefore(w,at.before);
   w.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{const e=S.points[p.id]||(S.points[p.id]={v:null,c:''});e.t=p.title;e.v=e.v===b.dataset.v?null:b.dataset.v;paintPoint(p);persist()}));
   const ta=w.querySelector('textarea');ta.addEventListener('input',()=>{const e=S.points[p.id]||(S.points[p.id]={v:null,c:''});e.t=p.title;e.c=ta.value;grow(ta);persist()});
+  w.querySelector('.labdbtn').addEventListener('click',()=>discuss(p));
  }
  const f=d.createElement('section');f.className='labfinal';f.id='lab-final';f.setAttribute('aria-label','Your decision');
  f.innerHTML=`<h2>Your decision</h2>
@@ -141,7 +163,21 @@ function optValue(o){return (o.getAttribute('data-value')||(o.querySelector('b')
 function paintPoint(p){if(!doc)return;const w=doc.getElementById('lab-pt-'+p.id);if(!w)return;const e=S.points[p.id]||{};
  if(e.v)w.dataset.v=e.v;else delete w.dataset.v;
  w.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===e.v)));
- const ta=w.querySelector('textarea');if(ta.value!==(e.c||'')){ta.value=e.c||'';grow(ta)}}
+ const ta=w.querySelector('textarea');if(ta.value!==(e.c||'')){ta.value=e.c||'';grow(ta)}
+ /* a discussion result replaces the comment field; the comment André wrote before it stays in the draft */
+ const r=disc[p.id],box=w.querySelector('.labdisc');ta.hidden=!!r;box.hidden=!r;
+ w.querySelector('.labdbtn').textContent=r?'💬 Discuss again':'💬 Discuss';
+ if(r){const k=KIND[r.kind]||KIND.iteration;
+  box.innerHTML=`<div class="labdk"><b>💬 Interactive discussion held</b><span>${esc(when(r.at))}${r.role?' · with '+esc(r.role):''}</span><span class="labchip ${k.v}">${esc(k.word)}</span></div><div class="labdr"><b>Agreed:</b> ${esc(r.result)}</div>`+
+   (e.v&&e.v!==k.v?`<div class="labdk" style="margin-top:4px">⚠ Your verdict says ${esc(VERD[e.v].word)}; the discussion points to ${esc(VERD[k.v].word)}. Check which you mean.</div>`:'')+
+   (r.thread?`<details><summary>The discussion</summary><a href="${esc(r.thread)}" target="_blank" rel="noopener">open the discussion thread</a></details>`:'')+
+   ((e.c||'').trim()?`<details><summary>Your comment before the discussion</summary>${esc(e.c.trim())}</details>`:'')+
+   (r.url?`<details><summary>Where it was posted</summary><a href="${esc(r.url)}" target="_blank" rel="noopener">comment on issue #${esc(item.issue)}</a></details>`:'')}
+ const ask=w.querySelector('.labask');if(!e.ask||r&&r.at>e.ask){ask.hidden=true;ask.innerHTML=''}
+ else if(ask.hidden){ask.hidden=false;ask.innerHTML=`<div>💬 <b>Discussion asked for</b> ${esc(when(e.ask))}. Paste the start prompt into the project chat; the agreed result appears here.</div><div class="labrow"><button type="button" class="labcopy">Copy the prompt again</button><button type="button" class="labshow">Show it</button><button type="button" class="labforget">Cancel</button></div><textarea readonly hidden aria-label="Start prompt"></textarea>`;
+  ask.querySelector('.labcopy').onclick=()=>discuss(p);
+  ask.querySelector('.labshow').onclick=()=>showPrompt(p);
+  ask.querySelector('.labforget').onclick=()=>{delete e.ask;paintPoint(p);persist()}}}
 function paintPicks(){if(!doc)return;
  doc.querySelectorAll('.opts[data-pick]').forEach(g=>{const grp=(g.getAttribute('data-pick')||'Option').trim().slice(0,80);g.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',String(S.picks[grp]===optValue(o))))});
  const pp=doc.querySelector('.labfinal .labpicks');if(!pp)return;const e=Object.entries(S.picks);pp.hidden=!e.length;
@@ -160,7 +196,7 @@ const openPoints=()=>pts.filter(p=>!(S.points[p.id]||{}).v);
 const overall=()=>S.overall.v||suggestion();
 function paintSummary(){if(!doc)return;const f=doc.querySelector('.labfinal');if(!f)return;
  const ol=f.querySelector('.labsum');
- if(ol){const row=(id,e,title,go)=>`<li>${go?`<a data-go="${esc(id)}" href="#">${esc(title)}</a>`:`<span style="flex:1 1 12em">${esc(title)} <i class="labh">(earlier version of the page)</i></span>`}<span class="labchip ${e.v||''}">${e.v?VERD[e.v].sym+' '+VERD[e.v].word:'no verdict yet'}</span>${(e.c||'').trim()?`<q>${esc(e.c.trim().slice(0,160))}${e.c.trim().length>160?'…':''}</q>`:''}</li>`;
+ if(ol){const row=(id,e,title,go)=>`<li>${go?`<a data-go="${esc(id)}" href="#">${esc(title)}</a>`:`<span style="flex:1 1 12em">${esc(title)} <i class="labh">(earlier version of the page)</i></span>`}<span class="labchip ${e.v||''}">${e.v?VERD[e.v].sym+' '+VERD[e.v].word:'no verdict yet'}</span>${disc[id]?`<q>💬 ${esc((KIND[disc[id].kind]||KIND.iteration).short)}: ${esc(disc[id].result.slice(0,160))}${disc[id].result.length>160?'…':''}</q>`:(e.c||'').trim()?`<q>${esc(e.c.trim().slice(0,160))}${e.c.trim().length>160?'…':''}</q>`:''}</li>`;
   ol.innerHTML=pts.map(p=>row(p.id,S.points[p.id]||{},p.title,true)).join('')+orphans().map(([id,e])=>row(id,e,e.t||id,false)).join('')}
  const sug=suggestion(),ov=overall();
  f.querySelectorAll('.labovr [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ov)));
@@ -195,8 +231,14 @@ async function readIssue(issue){
  const decided=dc?{id:dc.id,at:dc.created_at,word:(/^\*\*Decision: ([^*]+)\*\*/.exec(dc.body)||[])[1]||''}:null;
  const c=cs.filter(c=>DRAFT.test(c.body||'')).pop();let draft=null;
  if(c){draft={id:c.id,state:null};try{const s=JSON.parse(DRAFT.exec(c.body)[1]);if(valid(s))draft.state=s}catch(e){}}
- let closedBy=null;try{const is=await Lab.gh(`/repos/${Lab.APP}/issues/${issue}`);const l=(is.labels||[]).map(x=>x.name);closedBy=l.includes('decision: accepted')?'accepted':l.includes('decision: declined')?'declined':null}catch(e){}
- return {decided,base:decided?decided.id:0,draft,closedBy};
+ let closedBy=null,rl=[];try{const is=await Lab.gh(`/repos/${Lab.APP}/issues/${issue}`);const l=(is.labels||[]).map(x=>x.name);closedBy=l.includes('decision: accepted')?'accepted':l.includes('decision: declined')?'declined':null;
+  rl=l.filter(n=>n.startsWith('role: ')).map(n=>ROLE[n.slice(6)]||n.slice(6))}catch(e){}
+ const base=decided?decided.id:0;
+ /* discussion results posted after the newest decision: the newest per point counts */
+ const ds={};for(const c of cs){if(c.id<=base)continue;const m=DISC.exec(c.body||'');if(!m)continue;
+  try{const o=JSON.parse(m[1]);const pt=String(o.point||'').trim();if(!pt||typeof o.result!=='string'||!o.result.trim())continue;
+   ds[pt]={kind:o.kind==='decided'?'decided':'iteration',result:o.result.trim().slice(0,2000),role:String(o.role||'').slice(0,60),thread:/^https:\/\//.test(o.thread||'')?String(o.thread).slice(0,300):'',at:c.created_at,id:c.id,url:c.html_url}}catch(e){}}
+ return {decided,base,draft,closedBy,disc:ds,roles:rl};
 }
 /* Before writing to the issue: has a decision been sent since this draft started (e.g. from another device)?
    Then nothing is posted, the stale draft is dropped and the page locks. */
@@ -204,7 +246,7 @@ async function stillCurrent(it){
  const r=await readIssue(it.issue);if(item!==it)return false;
  if(S.base==null)S.base=r.base;
  if(r.base!==S.base){sync.decided=r.decided;sync.locked=!!r.closedBy;sync.unlocked=false;
-  ls.set(key(it),null);S=blank(it,r.base);
+  ls.set(key(it),null);S=blank(it,r.base);disc=r.disc;
   if(r.draft)try{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${r.draft.id}`,{method:'DELETE'})}catch(e){}
   paintAll();msg(`Nothing sent: a decision (${r.decided?r.decided.word+', '+when(r.decided.at):'?'}) was already made, probably on another device. Your old draft was cleared.`,'bad');return false}
  return r;
@@ -232,11 +274,14 @@ function compose(v){
  const rows=pts.map(p=>({id:p.id,title:p.title,...(S.points[p.id]||{})})).concat(orphans().map(([id,e])=>({id,title:(e.t||id)+' (earlier version of the page)',...e})));
  if(rows.length){lines.push('','**Per point**');
   for(const r of rows){const c=(r.c||'').trim();
-   lines.push(`- ${r.v?VERD[r.v].sym+' **'+VERD[r.v].word+'**':'– _no verdict_'} · ${md(r.title)}`+(c?':':''));
-   if(c)lines.push(quoteLines(c))}}
+   const dr=disc[r.id];
+   lines.push(`- ${r.v?VERD[r.v].sym+' **'+VERD[r.v].word+'**':'– _no verdict_'} · ${md(r.title)}`+(c||dr?':':''));
+   if(dr)lines.push(`  💬 _Interactive discussion held_ · ${(KIND[dr.kind]||KIND.iteration).word}:`,quoteLines(dr.result));
+   if(c){if(dr)lines.push('  _Comment before the discussion:_');lines.push(quoteLines(c))}}}
  const pk=Object.entries(S.picks);if(pk.length){lines.push('');pk.forEach(([g,val])=>lines.push(`**Pick (${md(g)}):** ${md(val)}`))}
  const data={v:1,page:item.id,issue:item.issue,verdict:v,suggested:suggestion(),comment:oc,
-  points:rows.map(r=>({id:r.id,title:r.title,verdict:r.v||null,comment:(r.c||'').trim()})),picks:S.picks};
+  points:rows.map(r=>{const o={id:r.id,title:r.title,verdict:r.v||null,comment:(r.c||'').trim()};const dr=disc[r.id];
+   if(dr)o.discussion={kind:dr.kind,result:dr.result,comment:dr.id};return o}),picks:S.picks};
  lines.push('',`<!-- lab-decision ${hidden(data)} -->`);
  return lines.join('\n');
 }
@@ -252,14 +297,63 @@ async function send(){
  ls.set(key(it),null);
  let after=null;try{after=await readIssue(it.issue)}catch(e){}
  sending=false;if(item!==it)return;
- S=blank(it,after?after.base:null);sync.decided=after&&after.decided;sync.locked=!!(after&&after.closedBy);sync.unlocked=false;paintAll();msg(`Sent: ${res.word}. Posted to issue #${it.issue}; the team picks it up from there.`,'ok');
+ S=blank(it,after?after.base:null);disc=after?after.disc:{};sync.decided=after&&after.decided;sync.locked=!!(after&&after.closedBy);sync.unlocked=false;paintAll();msg(`Sent: ${res.word}. Posted to issue #${it.issue}; the team picks it up from there.`,'ok');
  if(hooks.sent)hooks.sent(res);
 }
+
+/* ---------- discussing a point ---------- */
+/* keeps the newest discussion results; a point without a verdict takes the one the result implies
+   (decided → Accept, next iteration → Refine) once per result, so André can still change it */
+function takeDisc(r){disc=r.disc||{};roles=r.roles||[];let ch=false;
+ for(const p of pts.length?pts:Object.keys(disc).map(id=>({id}))){const d=disc[p.id];if(!d)continue;const e=S.points[p.id]||(S.points[p.id]={v:null,c:''});
+  if(p.title)e.t=p.title;if(e.dv!==d.id){e.dv=d.id;if(!e.v)e.v=(KIND[d.kind]||KIND.iteration).v;ch=true}}
+ if(ch){S.updated=new Date().toISOString();ls.set(key(item),JSON.stringify(S))}}
+function pointText(p){const at=placeFor(p.el);let out=[];
+ if(at.parent===p.el){out.push(p.el.innerText||p.el.textContent)}
+ else{let n=p.el.nextElementSibling;while(n&&n!==at.before){if(!n.matches('.labpt,.labfinal,script,style'))out.push(n.innerText||n.textContent);n=n.nextElementSibling}}
+ const t=out.join('\n').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();return t.length>3000?t.slice(0,3000)+' …':t}
+function ownerOf(p){const o=(p.el.closest('[data-owner]')||doc.querySelector('[data-owner]')||{getAttribute:()=>''}).getAttribute('data-owner');return o?[o.trim()]:roles}
+function prompt(p){const e=S.points[p.id]||{},own=ownerOf(p),L=[];
+ const head=(doc.querySelector('h1')||{}).textContent||item.title||item.id,lede=(doc.querySelector('.lede')||{}).textContent||'';
+ L.push(`💬 Discuss a point of ${item.id} (decision issue nechromus/WienerSchmaeh#${item.issue}) live with ${own.length?'the '+own[0]:'the role that owns it'}.`,'');
+ L.push(`Page: ${head.replace(/\s+/g,' ').trim()}`,lede?`What it is about: ${lede.replace(/\s+/g,' ').trim()}`:'',`Page file: lab/${item.id}/index.html`,`Point: "${p.title}" (data-point="${p.id}")`,`Owner: ${own.join(', ')||'unknown, please pick the fitting role'}`,'');
+ L.push('## The point on the page',pointText(p),'');
+ L.push('## My comment on it so far',(e.c||'').trim()||'(none yet)','');
+ const d=disc[p.id];if(d)L.push('## An earlier discussion on this point agreed',`${(KIND[d.kind]||KIND.iteration).word}: ${d.result}`,'');
+ const other=pts.filter(q=>q!==p).map(q=>{const x=S.points[q.id]||{},dq=disc[q.id];
+  return `- ${q.title}: ${x.v?VERD[x.v].word:'no verdict yet'}${dq?` · discussion agreed (${(KIND[dq.kind]||KIND.iteration).short}): ${dq.result}`:''}${(x.c||'').trim()?` · my comment: ${x.c.trim()}`:''}`});
+ const pk=Object.entries(S.picks).map(([g,v])=>`- Pick (${g}): ${v}`);
+ L.push('## Already judged on this page (my draft so far)',...(other.length?other:['- (no other points)']),...pk);
+ if((S.overall.c||'').trim())L.push(`- Overall comment so far: ${S.overall.c.trim()}`);
+ L.push('','## How this ends',
+  'Talk it through with me, back and forth, until we agree. Then state one **Agreed result** in a sentence or two and say which kind it is:',
+  '- **Decided**: this point is settled. It goes into my "Decision made" with the rest of the page and is logged then.',
+  '- **Next iteration**: an agreed basis for the next version of this page.',
+  `Read it back to me, then post it on nechromus/WienerSchmaeh#${item.issue} with tools/discussion.py (team/decision-comments.md → "Discuss a point live") for point "${p.id}", so it shows on the decision page under this point. Don't log it or change the page before my "Decision made".`);
+ return L.filter((x,i,a)=>!(x===''&&a[i-1]==='')).join('\n')}
+async function copyText(t){
+ const tries=[()=>doc.defaultView.navigator.clipboard.writeText(t),()=>navigator.clipboard.writeText(t)];
+ for(const f of tries){try{await f();return true}catch(e){}}
+ try{const x=doc.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0';doc.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);const ok=doc.execCommand('copy');x.remove();if(ok)return true}catch(e){}
+ return false}
+function showPrompt(p){const w=doc.getElementById('lab-pt-'+p.id);if(!w)return;const t=w.querySelector('.labask textarea');if(!t)return;t.hidden=false;t.value=prompt(p);grow(t);t.focus();t.select()}
+async function discuss(p){if(!S||!sync.ready||sync.locked)return;const text=prompt(p);
+ const e=S.points[p.id]||(S.points[p.id]={v:null,c:''});e.t=p.title;e.ask=new Date().toISOString();paintPoint(p);persist();
+ const ok=await copyText(text);const w=doc&&doc.getElementById('lab-pt-'+p.id);if(!w)return;
+ const ask=w.querySelector('.labask');let m=ask.querySelector('.labok');if(!m){m=doc.createElement('div');m.className='labok labmsg';ask.insertBefore(m,ask.querySelector('textarea'))}
+ if(ok){m.className='labok labmsg ok';m.textContent='✓ Start prompt copied. Paste it into the project chat.'}
+ else{m.className='labok labmsg bad';m.textContent='Could not copy by itself: select the text below and copy it.';showPrompt(p)}}
+/* when André comes back to the Lab (e.g. from the chat), look for new discussion results; at most every 20 s */
+let lastPoll=0;
+async function refreshDisc(){const it=item;if(!it||!sync.ready||sending||Date.now()-lastPoll<20000)return;lastPoll=Date.now();
+ try{const r=await readIssue(it.issue);if(item!==it||r.base!==S.base)return;
+  const before=JSON.stringify(disc);takeDisc(r);if(JSON.stringify(disc)!==before){paintAll();msg('New discussion result on the page.','ok')}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDisc()});
 
 /* ---------- the Lab calls these ---------- */
 window.LabDecide={
  /* a decision page was opened: load the browser draft, then check the issue for a newer one */
- open(i,h){item=i;hooks=h||{};S=loadLocal(i);doc=null;pts=[];sync={ready:false,decided:null,locked:false,unlocked:false};status();
+ open(i,h){item=i;hooks=h||{};S=loadLocal(i);doc=null;pts=[];disc={};roles=[];sync={ready:false,decided:null,locked:false,unlocked:false};status();
   readIssue(i.issue).then(async r=>{if(item!==i)return;let note='';
    if(S.base==null&&!S.updated)S.base=r.base;
    if(S.base!=null&&S.base!==r.base){if(hasContent(S))note=`a decision was sent on ${when(r.decided&&r.decided.at)}, so your older draft in this browser was cleared`;S=blank(i,r.base);ls.set(key(i),null)}
@@ -267,15 +361,17 @@ window.LabDecide={
    const ds=r.draft&&r.draft.state;
    if(ds&&(ds.base==null||ds.base===r.base)){if((ds.updated||'')>(S.updated||'')){S={...ds,base:r.base};ls.set(key(i),JSON.stringify(S));note=note||'draft loaded from the issue'}}
    else if(r.draft){try{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${r.draft.id}`,{method:'DELETE'})}catch(e){}}
+   takeDisc(r);
    sync={ready:true,decided:r.decided,locked:!!r.closedBy&&!hasContent(S),unlocked:false};
    if(item!==i)return;paintAll();if(note){status(note);msg(note[0].toUpperCase()+note.slice(1)+'.')}})
   .catch(e=>{if(item!==i)return;sync.ready=true;paintAll();msg(`Could not check the issue (${e.message}); working from this browser only.`,'bad')})},
  /* the page finished loading in the frame (again after a new version): add the controls */
  attach(d){if(!item||!d||!d.body)return;try{inject(d)}catch(e){console.error('LabDecide',e)}},
- close(){item=null;doc=null;pts=[];S=null},
+ close(){item=null;doc=null;pts=[];S=null;disc={};roles=[]},
  /* a page script may still post lab:pick (older pages); treat it like a tap */
  pick(g,v){if(!S)return;S.picks[String(g).trim().slice(0,80)||'Option']=String(v).trim().slice(0,200);paintPicks();persist()},
  jump(){if(!doc)return;const f=doc.getElementById('lab-final');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})},
  save:()=>saveToIssue(),
+ refresh:()=>{lastPoll=0;return refreshDisc()},
 };
 })();
