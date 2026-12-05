@@ -63,6 +63,31 @@ code{font:13px ui-monospace,Menlo,monospace}
 .more{min-height:36px;padding:0 4px;border:0;background:none;color:var(--accent);gap:8px}
 .more .plus{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--accent);font-size:17px;line-height:1}
 .fbar a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none}
+/* idea board: one issue per idea in the private repo (label `idea`), loaded and written with the key */
+.ideas{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:12px}
+.iadd{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.iadd textarea{flex:1 1 300px;min-height:48px;max-height:40vh;resize:vertical;line-height:1.4}
+.iadd .hint{flex-basis:100%;font-size:12.5px;color:var(--muted)}
+.ilist{margin-top:10px}
+.idea{border-top:1px solid var(--line);padding:9px 0}
+.idea .top{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.idea .tt{font-weight:600;cursor:pointer;flex:1 1 220px;overflow-wrap:anywhere}
+.idea .tx{color:var(--muted);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idea.open .tx{display:block}
+.idea .m{margin-top:4px;align-items:center}
+.idea .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.idea .acts button{min-height:38px;padding:0 12px;font-size:14px}
+.idea .acts button.quiet{border-color:transparent;background:none;color:var(--muted)}
+.idea .acts a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none;align-self:center;padding:0 4px}
+.tag.flag{border-color:var(--warn);color:var(--warn);font-weight:600}.tag.up{border-color:var(--ok);color:var(--ok);font-weight:600}.tag.gone{text-decoration:line-through}
+a.tag.up{text-decoration:none;cursor:pointer}
+.fpanel{margin-top:8px;border:1px dashed var(--warn);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.fpanel .q{font-weight:600;font-size:14px}
+.roles{display:flex;flex-wrap:wrap;gap:6px}
+.roles button{min-height:38px;padding:0 12px;font-size:14px;font-weight:500;border-radius:999px}
+.roles button[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
+.fpanel textarea,.idea .edit textarea{flex:none;min-height:44px;resize:vertical;width:100%}
+.imsg{font-size:13px;color:var(--bad);min-height:0}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head><body>
@@ -81,6 +106,10 @@ code{font:13px ui-monospace,Menlo,monospace}
 <main id="lab" hidden>
  <div class="bar"><h1>Wiener Schmäh Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
  <section id="activity" hidden><div class="fbar"><h2>Recent activity</h2><span class="fbar"><button class="more" id="moreFeed" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreTxt"></span></button><a href="#work-status" id="toStatus">Work status →</a></span></div><div class="feed" id="feed"></div></section>
+ <section id="ideasSec" hidden><div class="fbar"><h2>Ideas</h2><span class="fbar"><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></span></div>
+  <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
+   <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
+   <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"></div></div></section>
  <h2>Decisions waiting for you</h2><div class="grid" id="decisions"></div>
  <h2>Prototypes and trials</h2><div class="grid" id="protos"></div>
  <h2>Tools</h2><div class="grid" id="tools"></div>
@@ -117,7 +146,7 @@ async function open(){
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[]}
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
- await loadStates();draw();route();loadFeed();loadVersions();
+ await loadStates();draw();route();loadFeed();loadIdeas();loadVersions();
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
 }
 async function loadStates(){
@@ -173,6 +202,94 @@ function drawFeed(){
 }
 $('moreFeed').onclick=()=>{feedAll=!feedAll;drawFeed()};
 setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden)loadFeed()},3*60000);
+/* ---- idea board: one issue per idea (label `idea`) in the private repo.
+   Flag = label `idea: pick up` + one `role: …` label (none = the producer picks the role) + a comment
+   with <!-- lab-idea {"kind":"flag",…} -->; the verdict watcher routes it to the role thread.
+   The role's first reaction is a Lab decision page: it sets `idea: picked up` and comments
+   <!-- lab-idea {"kind":"reaction","decision":N} -->, so the idea links to that page here. ---- */
+const ROLES=[['producer','Producer decides'],['systems','Systems designer'],['balancing','Balancing analyst'],['level','Level & scenario'],
+ ['narrative','Narrative & world'],['ux-art','UX/UI & art'],['developer','Developer'],['playtester','Critical playtester']];
+const roleName=r=>(ROLES.find(x=>x[0]===r)||[r,r])[1];
+const IDRAFT='wienerschmaeh-idea-draft',FOOT='<sub>Noted on the Lab idea board</sub>';
+let ideas=[],ideasAll=false,ireact={},iflag=null,iedit=null,iopen=new Set(),ibusy=false;
+const ilabels=i=>(i.labels||[]).map(x=>x.name);
+const itext=i=>String(i.body||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<sub>[\s\S]*?<\/sub>/g,'').trim();
+function istate(i){const l=ilabels(i);
+ if(i.state==='closed')return 'gone';
+ if(l.includes('idea: picked up'))return 'up';
+ if(l.includes('idea: pick up'))return 'flag';
+ return 'new'}
+const irole=i=>{const r=ilabels(i).find(n=>n.startsWith('role: '));return r?r.slice(6):''};
+async function loadIdeas(){
+ try{
+  const out=[];
+  for(let pg=1;pg<=3;pg++){const a=await Lab.gh(`/repos/${Lab.APP}/issues?labels=idea&state=all&sort=created&direction=desc&per_page=100&page=${pg}`);out.push(...a.filter(x=>!x.pull_request));if(a.length<100)break}
+  ideas=out;$('ideasSec').hidden=false;
+  // reactions: only picked-up ideas need their comments
+  await Promise.all(ideas.filter(i=>istate(i)==='up'&&!ireact[i.number]).map(async i=>{try{
+   const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${i.number}/comments?per_page=100`);
+   cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*lab-idea\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;try{const j=JSON.parse(m[1]);if(j.kind==='reaction'&&j.decision)ireact[i.number]=+j.decision}catch(e){}})}catch(e){}}));
+  if(!iflag&&!iedit)drawIdeas();
+ }catch(e){$('ideasSec').hidden=true}
+}
+function ilink(n){const d=items.find(x=>x.kind==='decision'&&+x.issue===+n);
+ return d?`<a class="tag up" href="#${esc(d.id)}">reaction: ${esc(d.title.split(':')[0])} →</a>`:`<a class="tag up" href="https://github.com/${Lab.APP}/issues/${esc(n)}" target="_blank" rel="noopener">reaction: #${esc(n)} →</a>`}
+function drawIdeas(){
+ const live=ideas.filter(i=>i.state==='open'),gone=ideas.filter(i=>i.state!=='open');
+ const flagged=live.filter(i=>istate(i)==='flag').length;
+ $('icount').textContent=`${live.length} open${flagged?` · ${flagged} flagged`:''}`;
+ // collapsed: the 5 newest open ideas plus every flagged one; expanded: all, dropped ones last
+ const short=live.filter((i,k)=>k<5||istate(i)!=='new'||iflag===i.number||iedit===i.number);
+ const list=ideasAll?[...live,...gone]:short;
+ const when=iso=>new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'});
+ $('ilist').innerHTML=list.map(i=>{const st=istate(i),n=i.number,t=itext(i);
+  const tag=st==='flag'?`<span class="tag flag">flagged → ${esc(irole(i)?roleName(irole(i)):'producer decides')}</span>`
+   :st==='up'?(ireact[n]?ilink(ireact[n]):`<span class="tag up">picked up${irole(i)?' · '+esc(roleName(irole(i))):''}</span>`)
+   :st==='gone'?'<span class="tag gone">dropped</span>':'';
+  const rest=t.startsWith(i.title)?t.slice(i.title.length).trim():t;
+  let acts='';
+  if(iedit===n)acts=`<div class="edit"><textarea id="ietext" rows="4" aria-label="Edit idea">${esc(i.title.endsWith('…')?t:i.title+(rest?'\n'+rest:''))}</textarea><div class="acts"><button class="primary" data-a="esave">Save</button><button class="quiet" data-a="ecancel">Cancel</button></div></div>`;
+  else if(iflag===n)acts=`<div class="fpanel"><span class="q">Who should react with a first decision page?</span><div class="roles">${ROLES.map(([r,l])=>`<button type="button" data-role="${r}" aria-pressed="${(irole(i)||'producer')===r}">${esc(l)}</button>`).join('')}</div>
+   <textarea id="ifnote" rows="2" placeholder="Optional: what should they look at?" aria-label="Note for the role"></textarea><div class="acts"><button class="primary" data-a="fsend">Flag for pickup</button><button class="quiet" data-a="fcancel">Cancel</button></div></div>`;
+  else acts=`<div class="acts">${st==='new'?'<button data-a="flag">⚑ Flag for pickup</button>':''}${st==='flag'?'<button class="quiet" data-a="unflag">Unflag</button>':''}${st!=='gone'?'<button class="quiet" data-a="edit">Edit</button><button class="quiet" data-a="drop">Drop</button>':'<button class="quiet" data-a="back">Bring back</button>'}<a href="${esc(i.html_url)}" target="_blank" rel="noopener">#${n}</a></div>`;
+  return `<div class="idea${iopen.has(n)||iedit===n?' open':''}" data-n="${n}"><div class="top"><span class="tt" data-a="toggle">${esc(i.title)}</span><span class="m"><span class="tag">${esc(when(i.created_at))}</span>${tag}</span></div>${rest&&iedit!==n?`<div class="tx" data-a="toggle">${esc(rest)}</div>`:''}${acts}</div>`}).join('')||'<p class="note">No ideas yet. The first line you type becomes the title.</p>';
+ const hid=ideas.length-short.length,b=$('moreIdeas');b.hidden=!hid&&!ideasAll;b.setAttribute('aria-expanded',ideasAll);
+ b.querySelector('.plus').textContent=ideasAll?'−':'+';$('moreITxt').textContent=ideasAll?'Show fewer':`All ${ideas.length} ideas`;
+ const pick=document.querySelector('.fpanel .roles');if(pick)pick.onclick=e=>{const r=e.target.closest('button[data-role]');if(!r)return;pick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===r))};
+}
+function splitIdea(txt){const s=txt.trim(),nl=s.indexOf('\n');let first=(nl<0?s:s.slice(0,nl)).trim(),rest=nl<0?'':s.slice(nl+1).trim();
+ if(first.length>80){const cut=first.lastIndexOf(' ',78);rest=(first+(rest?'\n'+rest:''));first=first.slice(0,cut>30?cut:78)+'…'}
+ return {title:first,body:(rest?rest+'\n\n':'')+FOOT}}
+const ierr=t=>{$('imsg').textContent=t||''};
+async function iwrite(fn){if(ibusy)return;ibusy=true;ierr('');try{await fn()}catch(e){ierr('Could not save to GitHub ('+e.message+'). Nothing is lost: try again.')}finally{ibusy=false}}
+async function setLabels(i,add,drop){const keep=ilabels(i).filter(n=>!drop(n));const l=[...new Set([...keep,...add])];
+ const r=await Lab.gh(`/repos/${Lab.APP}/issues/${i.number}`,{method:'PATCH',body:JSON.stringify({labels:l})});Object.assign(i,r);return r}
+const icomment=(n,body)=>Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body})});
+$('iadd').onclick=()=>iwrite(async()=>{const v=$('inew').value;if(!v.trim())return;$('iadd').disabled=true;
+ try{const r=await Lab.gh(`/repos/${Lab.APP}/issues`,{method:'POST',body:JSON.stringify({...splitIdea(v),labels:['idea']})});
+  ideas.unshift(r);$('inew').value='';try{localStorage.removeItem(IDRAFT)}catch(e){}drawIdeas()}finally{$('iadd').disabled=false}});
+$('inew').addEventListener('input',()=>{try{localStorage.setItem(IDRAFT,$('inew').value)}catch(e){}});
+$('inew').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('iadd').click()}});
+try{$('inew').value=localStorage.getItem(IDRAFT)||''}catch(e){}
+$('moreIdeas').onclick=()=>{ideasAll=!ideasAll;drawIdeas()};
+$('ilist').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const row=a.closest('.idea'),n=+row.dataset.n,i=ideas.find(x=>x.number===n);if(!i)return;
+ const act=a.dataset.a;
+ if(act==='toggle'){iopen.has(n)?iopen.delete(n):iopen.add(n);row.classList.toggle('open');return}
+ if(act==='flag'){iflag=n;iedit=null;drawIdeas();return}
+ if(act==='fcancel'||act==='ecancel'){iflag=iedit=null;drawIdeas();return}
+ if(act==='edit'){iedit=n;iflag=null;drawIdeas();const t=$('ietext');t&&t.focus();return}
+ if(act==='fsend')return iwrite(async()=>{const r=(document.querySelector('.fpanel button[aria-pressed=true]')||{}).dataset?.role||'producer',note=$('ifnote').value.trim();
+  await setLabels(i,['idea: pick up',...(r==='producer'?[]:['role: '+r])],x=>x.startsWith('role: ')||x==='idea: picked up');
+  await icomment(n,`**Idea flagged for pickup** → ${roleName(r)}\n\n${note||'_(no note)_'}\n\nPlease react with a first Lab decision page (CLAUDE.md → Idea board).\n\n<!-- lab-idea ${JSON.stringify({kind:'flag',role:r,note})} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`);
+  iflag=null;drawIdeas()});
+ if(act==='unflag')return iwrite(async()=>{await setLabels(i,[],x=>x==='idea: pick up'||x.startsWith('role: '));
+  await icomment(n,`**Idea unflagged**: no pickup needed for now.\n\n<!-- lab-idea {"kind":"unflag"} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`);drawIdeas()});
+ if(act==='esave')return iwrite(async()=>{const v=$('ietext').value;if(!v.trim())return;
+  const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(splitIdea(v))});Object.assign(i,r);iedit=null;drawIdeas()});
+ if(act==='drop'||act==='back')return iwrite(async()=>{
+  const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(act==='drop'?{state:'closed',state_reason:'not_planned'}:{state:'open'})});Object.assign(i,r);drawIdeas()});
+};
+setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden&&!iflag&&!iedit&&!ibusy)loadIdeas()},3*60000);
 /* ---- versions on decision cards: the page's own "version N" (its kicker), and the version you last opened here ---- */
 const VKEY='wienerschmaeh-seen',VCACHE='wienerschmaeh-vcache';
 const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
@@ -261,7 +378,7 @@ addEventListener('hashchange'
 $('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{Lab.setKey(null);items=[];states={};['decisions','protos','tools','decided'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{Lab.setKey(null);items=[];states={};ideas=[];ireact={};$('ilist').innerHTML='';$('ideasSec').hidden=true;['decisions','protos','tools','decided'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
 open();
 }
 </script>
