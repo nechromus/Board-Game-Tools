@@ -124,7 +124,7 @@ a.tag.up{text-decoration:none;cursor:pointer}
  <div class="bar"><h1>Wiener Schmäh Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
  <section id="activity" hidden><div class="fbar"><h2>Recent activity</h2><span class="fbar"><button class="more" id="moreFeed" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreTxt"></span></button><a href="#work-status" id="toStatus">Work status →</a></span></div><div class="feed" id="feed"></div></section>
  <section id="roomSec" hidden><div class="fbar"><h2>Room for work</h2><span class="note" id="roomSum"></span></div>
-  <p class="note" style="margin:-4px 0 10px">A package has room when no thread is working on it. Its next ready tickets are suggested below; ▶ Start asks the team to pick one up.</p>
+  <p class="note" style="margin:-4px 0 10px">A package has room when no thread is working on it. Each package suggests its next ready tickets; ▶ Start asks the team to pick one up, also in a busy package.</p>
   <div class="room" id="room"></div><div class="imsg" id="rmsg"></div></section>
  <section id="ideasSec" hidden><div class="fbar"><h2>Ideas</h2><span class="fbar"><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></span></div>
   <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
@@ -193,13 +193,15 @@ const decTag=i=>{const s=states[i.issue];return s&&s.decidedAt?`<span class="tag
 const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished',next:'next decision'};
 let threadLink={};let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null,openIssues=[];
 /* ---- room for work: per package, is a thread working on it, does it wait on you, and what is ready next ----
-   Working = a thread whose latest update (start, note, review or hand-off) is under 3 hours old and not followed by done or wait.
+   Working = a thread whose latest update is a start or note under 90 minutes old, or a review still under way (no pass/changes
+   in its line) under 60 minutes old. Hand-offs, finished reviews, done and wait don't count: nobody is working on the package then.
    ▶ Start = label `start: requested` + a `**Start requested**` comment on the ticket; the verdict watcher routes it (CLAUDE.md). */
-const BUSY_MS=3*3600e3;let rbusy=false;
+const BUSY_MS=90*60e3,REVIEW_MS=60*60e3;let rbusy=false;
 function roomOf(pk){
  const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});   // feed is newest first
  const mine=u=>pkgOf(u)[0]===pk[0];
- const working=Object.values(lastBy).filter(u=>mine(u)&&['start','note','review','handoff'].includes(u.kind)&&Date.now()-new Date(u.at)<BUSY_MS);
+ const age=u=>Date.now()-new Date(u.at);
+ const working=Object.values(lastBy).filter(u=>mine(u)&&(['start','note'].includes(u.kind)&&age(u)<BUSY_MS||u.kind==='review'&&!/\b(pass|passed|changes)\b/i.test(u.line||'')&&age(u)<REVIEW_MS));
  const waits=Object.values(lastBy).filter(u=>mine(u)&&u.kind==='wait'&&!waitCleared(u));
  const iss=openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='package: '+pk[0]));
  const lab=n=>i=>(i.labels||[]).some(l=>l.name===n);
@@ -226,13 +228,16 @@ function drawRoom(){
   const who=busy?`<div class="rw">${r.working.map(u=>`${esc(u.role||u.thread)}: ${esc(u.line)} <span class="note">· ${esc(ago(u.at))}</span>`).join('<br>')}</div>`:'';
   const nx=r.next?`<div class="rn"><b>Next:</b> ${esc(r.next.line)}</div>`:'';
   const req=r.requested.length?`<div class="rn">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
-  const show=busy?[]:r.ready.slice(0,2);
+  // ready tickets always show with ▶ Start (a busy package can still take a second ticket); open the rest with +
+  const all=roomOpen.has(r.pk[0]),show=all?r.ready:r.ready.slice(0,2);
   const rest=r.ready.length-show.length;
-  const list=busy?(r.ready.length?`<div class="note">${r.ready.length} ready ticket${r.ready.length>1?'s':''} queued</div>`:'')
-   :show.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<div class="note">+${rest} more ready</div>`:''):'<div class="note">Nothing ready. The producer can prepare tickets or propose what comes next.</div>';
+  const list=show.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>2?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
+   :'<div class="note">Nothing ready. Time to talk about what comes next in this package.</div>';
   return `<div class="rp${busy?'':' free'}"><div class="rh"><b>${esc(r.pk[1])}</b><span class="m">${chips}</span></div>${who}${nx}${req}${list}</div>`}).join('');
 }
-$('room').onclick=async e=>{const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
+const roomOpen=new Set();
+$('room').onclick=async e=>{const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
+ const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
  rbusy=true;b.disabled=true;$('rmsg').textContent='';
  try{const l=[...new Set([...(i.labels||[]).map(x=>x.name),'start: requested'])];
   Object.assign(i,await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify({labels:l})}));
