@@ -32,7 +32,8 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .card .t{font-weight:600;font-size:17px}
 .m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}.tag.st{border-color:var(--accent);color:var(--accent)}
-.tag.ver{border-color:var(--ink);color:var(--ink);font-weight:600}.tag.new{border-color:var(--accent);color:var(--accent);font-weight:600}.tag.when{color:var(--ink)}.tag.seen{color:var(--muted)}
+.tag.ver{border-color:var(--ink);color:var(--ink);font-weight:600}.tag.new{border-color:var(--accent);color:var(--accent);font-weight:600}.tag.stage.idle{color:var(--muted);border-style:dashed}.tag.stage.work{border-color:var(--ok);color:var(--ok)}.tag.stage.rev{border-color:var(--ink);color:var(--ink);font-weight:600}
+.tag.when{color:var(--ink)}.tag.seen{color:var(--muted)}
 .tag.open{border-color:var(--warn);color:var(--warn)}.tag.accepted{border-color:var(--ok);color:var(--ok)}.tag.declined{border-color:var(--bad);color:var(--bad)}.tag.refine{border-color:var(--warn);color:var(--warn)}
 .note{font-size:13px;color:var(--muted)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
@@ -172,7 +173,27 @@ const when=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,{da
 const decTag=i=>{const s=states[i.issue];return s&&s.decidedAt?`<span class="tag when" title="${esc(new Date(s.decidedAt).toLocaleString())}">decided ${esc(when(s.decidedAt))}</span>`:''};
 /* ---- recent activity: same data as the Work status page (CLAUDE.md → Work status updates) ---- */
 const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished',next:'next decision'};
-let feed=[],feedAll=false,pkgOfNum={};
+let feed=[],feedAll=false,pkgOfNum={},openPRs=[];
+/* where a refinement stands: thread updates on #105 and open PRs that name the decision, newer than your verdict */
+function refineStage(i){
+ const s=states[i.issue]||{},t=s.decidedAt;if(!t)return null;
+ const did=(String(i.id).match(/^D\d+/i)||[''])[0].toUpperCase();
+ const names=x=>{const txt=String(x||'');return txt.includes('#'+i.issue)||(did&&new RegExp('\\b'+did+'\\b','i').test(txt))};
+ const ups=feed.filter(u=>u.at>t&&((u.issues||[]).includes(+i.issue)||names(u.line)));   // newest first
+ const pr=openPRs.filter(p=>p.created_at>t&&(names(p.title)||names(p.body))).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
+ const u=ups.find(x=>x.kind!=='next');
+ const who=r=>(r||[]).join(' + ');
+ if(u&&u.kind==='handoff')return{cls:'rev',txt:`in review · ${who(u.to)||'reviewer'}`,u};
+ if(u&&u.kind==='review')return{cls:'rev',txt:`in review · ${u.role}`,u};
+ if(u&&u.kind==='done')return{cls:'rev',txt:`new version done · ${u.role}`,u};
+ if(pr&&(!u||pr.created_at>u.at))return{cls:'rev',txt:`new version in PR #${pr.number}`};
+ if(u)return{cls:'work',txt:`picked up · ${u.role}`,u};
+ const l=(s.labels||[]).map(x=>x.name);
+ if(l.includes('status: in review'))return{cls:'rev',txt:'in review'};
+ return{cls:'idle',txt:'not picked up yet'};
+}
+const stageTag=i=>{if(stateOf(i).cls!=='refine')return '';const g=refineStage(i);if(!g)return '';
+ return `<span class="tag stage ${g.cls}"${g.u?` title="${esc(g.u.line)}"`:''}>${esc(g.txt)}</span>`};
 /* work packages: a ticket's `package: …` label; an update's own package, else its tickets' label, else its role */
 const PKGS=[['game design','Game design',['systems','balancing']],['story & missions','Story & missions',['narrative','level']],
  ['tech architecture','Technical architecture',['developer','tech lead']],['art pipeline','Art pipeline',['ux','art']],['surveys','Play-group surveys',[]]];
@@ -193,7 +214,8 @@ async function loadFeed(){
    if(cs.length<100)break}
   try{const op=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100`);pkgOfNum={};
    op.forEach(i=>{const l=(i.labels||[]).map(x=>x.name).find(n=>n.startsWith('package: '));const p=l&&PKGS.find(x=>x[0]===l.slice(9));if(p)pkgOfNum[i.number]=p})}catch(e){}
-  feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();
+  try{openPRs=await Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`)||[]}catch(e){}
+  feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();draw();
  }catch(e){/* no access or no data: keep the Lab as it was */}
 }
 function drawFeed(){
@@ -331,7 +353,7 @@ function verTags(i){
 }
 function draw(){
  const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
-  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)}${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
+  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${stageTag(i)}${decTag(i)}${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
  const dec=items.filter(i=>i.kind==='decision');
  const refining=i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion;
  const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
