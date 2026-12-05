@@ -168,16 +168,33 @@ async function open(){
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[]}
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
- await loadStates();draw();route();loadFeed();loadIdeas();loadVersions();
+ // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
+ loadFeed();loadIdeas();loadVersions();
+ await loadStates();route();
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
 }
+/* Recent = decided, closed or touched in the last 3 days; older decisions sit behind "+ older" and load their details on demand */
+const RECENT_MS=3*864e5,DKEY='wienerschmaeh-decat';let olderOpen=false;
+const isRecent=s=>!s||Date.now()-new Date(s.decidedAt||s.updated_at||s.closed_at||0)<RECENT_MS;
 async function loadStates(){
- await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`);
-  s.decidedAt=await decidedAt(s);
+ const dec=items.filter(i=>i.kind==='decision'&&i.issue);
+ await Promise.all(dec.map(async i=>{try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`),o=states[i.issue];
+  if(o&&o.detailed&&o.updated_at===s.updated_at)Object.assign(s,{decidedAt:o.decidedAt,newVersion:o.newVersion,detailed:true});states[i.issue]=s}catch(e){}}));
+ draw();await loadDetails();
+}
+async function loadDetails(){
+ const cache=jget(DKEY);
+ await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{const s=states[i.issue];if(!s||s.detailed)return;
+  const c=cache[i.issue];
+  if(c&&c.u===s.updated_at)s.decidedAt=c.at;                       // unchanged since last time: no comment reading
+  else if(!isRecent(s)&&!olderOpen)return;                          // old and folded away: load when opened
+  else{s.decidedAt=await decidedAt(s);cache[i.issue]={u:s.updated_at,at:s.decidedAt}}
+  s.detailed=true;
   if(s.decidedAt&&(s.labels||[]).some(x=>x.name==='decision: refine')){
    try{const c=await Lab.gh(`/repos/${Lab.APP}/commits?path=${encodeURIComponent(pageFile(i))}&per_page=1`);
     const d=c&&c[0]&&c[0].commit&&c[0].commit.committer&&c[0].commit.committer.date;s.newVersion=!!(d&&d>s.decidedAt)}catch(e){}}
-  states[i.issue]=s}catch(e){}}));
+  }));
+ jset(DKEY,cache);draw();
 }
 /* when you made the decision: your latest "**Decision: …**" comment on the issue (drafts don't count) */
 async function decidedAt(s){
@@ -300,15 +317,21 @@ async function loadFeed(){
   if(!iss||!iss.length){$('activity').hidden=true;return}
   try{const m=String(iss[0].body||'').match(/```json\s*([\s\S]*?)```/);threadLink={};
    const j=m?JSON.parse(m[1]):{};threadLink={...(j.links||{})};(j.threads||[]).forEach(t=>{if(t.title&&t.link)threadLink[t.title]=t.link})}catch(e){}
-  const since=new Date(Date.now()-3*864e5).toISOString(),out=[];
-  for(let pg=1;pg<=5;pg++){
-   const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
+  const since=new Date(Date.now()-2*864e5).toISOString(),out=[];   // the last 48 hours
+  const side=Promise.all([
+   (async()=>{try{const op=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100&page=${pg}`);op.push(...r);if(r.length<100)break}return op}catch(e){return null}})(),
+   Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`).catch(()=>null)]);
+  // a busy day fills several pages: read the first three side by side, more only if they are all full
+  const pageOf=pg=>Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
+  const first=await Promise.all([1,2,3].map(pageOf));
+  for(let pg=1;pg<=6;pg++){
+   const cs=pg<=3?first[pg-1]:await pageOf(pg);
    cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*work-status\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;
     try{const u=JSON.parse(m[1]);if(u&&u.thread)out.push({...u,at:c.created_at})}catch(e){}});
    if(cs.length<100)break}
-  try{const op=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100&page=${pg}`);op.push(...r);if(r.length<100)break}pkgOfNum={};openIssues=op.filter(i=>!i.pull_request);openNums=new Set(op.map(i=>i.number));
+  const [op,prs]=await side;if(prs)openPRs=prs;
+  if(op)try{pkgOfNum={};openIssues=op.filter(i=>!i.pull_request);openNums=new Set(op.map(i=>i.number));
    op.forEach(i=>{const l=(i.labels||[]).map(x=>x.name).find(n=>n.startsWith('package: '));const p=l&&PKGS.find(x=>x[0]===l.slice(9));if(p)pkgOfNum[i.number]=p})}catch(e){}
-  try{openPRs=await Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`)||[]}catch(e){}
   feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();draw();drawRoom();
  }catch(e){/* no access or no data: keep the Lab as it was */}
 }
@@ -454,7 +477,10 @@ function draw(){
  const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
  $('decisions').innerHTML=dec.filter(i=>isOpen(i)&&!refining(i)).map(card).join('')||'<p class="note">Nothing waiting.</p>';
  const rf=dec.filter(refining);$('refiningSec').hidden=!rf.length;$('refining').innerHTML=rf.map(card).join('');
- $('decided').innerHTML=dec.filter(i=>!isOpen(i)).map(card).join('')||'<p class="note">None yet.</p>';
+ const done=dec.filter(i=>!isOpen(i)),recent=done.filter(i=>isRecent(states[i.issue])),older=done.length-recent.length;
+ $('decided').innerHTML=((olderOpen?done:recent).map(card).join('')||`<p class="note">${done.length?'Nothing decided in the last 3 days.':'None yet.'}</p>`)
+  +(older?`<button type="button" class="more" id="moreDecided" style="grid-column:1/-1"><span class="plus">${olderOpen?'−':'+'}</span>${olderOpen?'Only the last 3 days':`${older} older decision${older>1?'s':''}`}</button>`:'');
+ const md=$('moreDecided');if(md)md.onclick=()=>{olderOpen=!olderOpen;draw();if(olderOpen)loadDetails()};
  $('protos').innerHTML=items.filter(i=>i.kind==='prototype').map(card).join('')||'<p class="note">None yet.</p>';
  $('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('')||'<p class="note">None yet.</p>';
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
