@@ -105,6 +105,56 @@ a.tag.up{text-decoration:none;cursor:pointer}
 .idea.fresh{animation:fresh 2.4s ease-out}@keyframes fresh{from{background:color-mix(in srgb,var(--warn) 28%,transparent)}to{background:transparent}}
 .idea .sent{font-size:13px;color:var(--muted);margin-top:4px}
 .imsg{font-size:13px;color:var(--bad);min-height:0}
+
+/* D045 (#418, #422): a calmer hub. Needs you first, packages as one row each, everything else in a library;
+   two columns from 900 px, four bottom tabs below. */
+:root{--blue:light-dark(#1f4e78,#7fb0dd)}
+.hh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.hh h1{margin:0}
+.hh .sum{flex:1 1 200px;color:var(--muted);font-size:14px}.hh .sum b{color:var(--accent)}
+.hb{min-height:40px;padding:0 12px}
+.menu{position:relative}.menu>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:var(--raise);cursor:pointer;font-weight:600;margin:0;color:var(--ink)}
+.menu>summary::-webkit-details-marker{display:none}
+.mpanel{position:absolute;right:0;top:46px;z-index:5;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:240px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.errbar{background:var(--bad);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;margin:6px 0}
+.cols{display:grid;gap:0 22px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.tabbar{display:none!important}}
+.cnt{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;letter-spacing:0;margin-left:4px;vertical-align:1px}
+.need{display:grid;gap:6px}
+.nr{display:grid;grid-template-columns:72px minmax(0,1fr) 14px;gap:10px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:inherit;text-decoration:none}
+.nr:hover{border-color:var(--accent)}
+.nr .k{font-size:12px;font-weight:600;text-align:center;border-radius:6px;padding:3px 0;color:light-dark(#fff,#17140f);background:var(--accent)}.nr .k.ok{background:var(--blue)}.nr .k.ask{background:var(--warn)}
+.nr .tt{overflow-wrap:anywhere;line-height:1.35}.nr .tt b{margin-right:4px}.nr small{display:block;color:var(--muted);font-size:12.5px}.nr .go{color:var(--muted)}
+.fl{display:inline-block;font-size:11.5px;border:1px solid;border-radius:9px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}.fl.new{color:var(--accent)}.fl.draft{color:var(--warn)}
+.none{background:var(--raise);border:1px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted)}
+.pk{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.pr{display:grid;grid-template-columns:12px minmax(0,150px) minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14.5px}.pr:first-child{border-top:0}
+.pr .dot{width:10px;height:10px;border-radius:50%;background:var(--c);margin-top:6px}
+.pr .pn b{display:block}.pr .pn small{color:var(--c);font-size:12.5px;font-weight:600}
+.pr .nx{color:var(--ink)}.pr .nx .w{display:block;color:var(--muted);font-size:13px}
+.pr .rts{grid-column:2/-1;display:grid;gap:4px}
+.pr .rt{display:flex;gap:10px;align-items:center}.pr .rt a{color:var(--muted);text-decoration:none;font-size:13.5px;flex:1;overflow-wrap:anywhere}.pr .rt a:hover{text-decoration:underline}
+.pr .rt button{flex:none;min-height:34px;padding:0 12px;font-size:13.5px;white-space:nowrap}
+.pr .more{min-height:30px;font-size:13.5px;justify-self:start}
+@media(max-width:600px){.pr{grid-template-columns:12px minmax(0,1fr)}.pr .nx,.pr .rts{grid-column:2}}
+.pins{display:grid;gap:6px}.pin{display:flex;justify-content:space-between;gap:8px;background:var(--raise);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:8px 12px;color:inherit;text-decoration:none;font-weight:600}.pin:hover{border-color:var(--blue)}.pin small{color:var(--ok);font-weight:500}
+.ltabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}
+.ltabs button{min-height:34px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:500}
+.ltabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lsearch{display:flex;gap:6px;margin-bottom:8px}.lsearch input{min-height:38px;flex:1 1 140px}.lsearch select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font:15px "IBM Plex Sans Condensed";padding:0 6px;max-width:48%}
+.llist{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 12px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:14.5px}.lr:first-child{border-top:0}.lr:hover{background:var(--surface)}
+.lr small{grid-column:1;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .tag{grid-row:1;grid-column:2;align-self:start;font-size:12px}
+.llist .note{padding:10px 12px;margin:0}
+.latest{font-size:13.5px;color:var(--muted);margin-top:16px}.latest a{color:var(--accent);font-weight:600;text-decoration:none}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{border:0;border-radius:0;background:none;min-height:52px;font-weight:500;color:var(--muted)}
+.tabbar button[aria-pressed=true]{color:var(--accent);font-weight:700;box-shadow:inset 0 3px var(--accent)}
+@media(max-width:899px){main{padding-bottom:90px}
+ main[data-tab=now] [data-tabs]:not([data-tabs~=now]),main[data-tab=packages] [data-tabs]:not([data-tabs~=packages]),
+ main[data-tab=library] [data-tabs]:not([data-tabs~=library]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
+ main[data-tab=ideas] #pins,main[data-tab=ideas] #ltabs{display:none}}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head><body>
@@ -120,22 +170,30 @@ a.tag.up{text-decoration:none;cursor:pointer}
  </ol><p class="note">The key stays in this browser only and is sent only to api.github.com. It is never stored in the public repo.</p></details>
 </section>
 
-<main id="lab" hidden>
- <div class="bar"><h1>Wiener Schmäh Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
- <section id="activity" hidden><div class="fbar"><h2>Recent activity</h2><span class="fbar"><button class="more" id="moreFeed" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreTxt"></span></button><a href="#work-status" id="toStatus">Work status →</a></span></div><div class="feed" id="feed"></div></section>
- <section id="roomSec" hidden><div class="fbar"><h2>Room for work</h2><span class="note" id="roomSum"></span></div>
-  <p class="note" style="margin:-4px 0 10px">A package has room when no thread is working on it. Each package suggests its next ready tickets; ▶ Start asks the team to pick one up, also in a busy package.</p>
-  <div class="room" id="room"></div><div class="imsg" id="rmsg"></div></section>
- <section id="ideasSec" hidden><div class="fbar"><h2>Ideas</h2><span class="fbar"><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></span></div>
-  <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
-   <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
-   <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"></div></div></section>
- <h2>Decisions waiting for you</h2><div class="grid" id="decisions"></div>
- <section id="refiningSec" hidden><h2>Being refined</h2><p class="note" style="margin:-4px 0 10px">You asked for a refinement; the team is working on the next version. The card moves back up when it lands.</p><div class="grid" id="refining"></div></section>
- <h2>Prototypes and trials</h2><div class="grid" id="protos"></div>
- <h2>Tools</h2><div class="grid" id="tools"></div>
- <h2>Decided</h2><div class="grid" id="decided"></div>
- <p class="note" style="margin-top:20px">Catalogue, prototypes and decision pages live in the private repo (<code>lab/</code> in WienerSchmaeh) and load with your key. Every decision is an issue there: your verdict and comment are posted to it.</p>
+<main id="lab" hidden data-tab="now">
+ <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><button class="hb" id="toIdea" type="button">+ Idea</button>
+  <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></details></header>
+ <div class="errbar" id="errbar" hidden></div>
+ <div class="cols">
+  <div>
+   <section id="needSec" data-tabs="now"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
+    <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
+   <section id="roomSec" data-tabs="now packages" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
+  </div>
+  <div>
+   <section id="libSec" data-tabs="library ideas"><h2 id="libH">Library</h2><div class="pins" id="pins"></div>
+    <div class="ltabs" id="ltabs" role="tablist"></div>
+    <div class="lsearch" id="lsearch"><input id="lq" type="search" placeholder="Search" aria-label="Search the library"><select id="lpk" aria-label="Package"></select></div>
+    <div class="llist" id="llist"></div>
+    <div id="ideasSec" hidden><div class="fbar" style="margin-top:-4px"><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></div>
+     <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
+      <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
+      <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"></div></div></div>
+   </section>
+   <p class="latest" id="latest" data-tabs="now library" hidden></p>
+  </div>
+ </div>
+ <nav class="tabbar" id="tabbar" aria-label="Sections"><button type="button" data-go="now" aria-pressed="true">Now</button><button type="button" data-go="packages" aria-pressed="false">Packages</button><button type="button" data-go="library" aria-pressed="false">Library</button><button type="button" data-go="ideas" aria-pressed="false">Ideas</button></nav>
 </main>
 
 <div id="viewer" hidden>
@@ -173,6 +231,8 @@ async function open(){
  loadFeed();loadIdeas();loadVersions();
  await loadStates();route();
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
+ const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
+ $('errbar').textContent=bad.length?`Your key can't reach: ${bad.join(', ')}. Open ☰ to lock and enter another key.`:'';
 }
 /* Recent = decided, closed or touched in the last 3 days; older decisions sit behind "+ older" and load their details on demand */
 const RECENT_MS=3*864e5,DKEY='wienerschmaeh-decat';let olderOpen=false;
@@ -235,25 +295,20 @@ function drawRoom(){
  if(!openNums){return}
  const rs=PKGS.map(roomOf),free=rs.filter(r=>!r.working.length);
  $('roomSec').hidden=false;
- $('roomSum').textContent=free.length?`${free.length} of ${rs.length} packages have room`:'Every package is busy';
- const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<60?m+' min ago':Math.round(m/60)+' h ago'};
+ $('roomSum').textContent=free.length?`${free.length} of ${rs.length} have room`:'Every package is busy';
  const tk=(i,r)=>{const req=(i.labels||[]).some(l=>l.name==='start: requested');
   return `<div class="rt"><a href="https://github.com/${Lab.APP}/issues/${i.number}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a>${req?'<span class="tag when">start requested</span>':`<button type="button" data-start="${i.number}" data-pk="${esc(r.pk[0])}">▶ Start</button>`}</div>`};
- // packages with room first, then the ones waiting on you, then busy ones
- const order=r=>r.working.length?2:r.waits.length||r.decs.length?1:0;
- $('room').innerHTML=rs.slice().sort((a,b)=>order(a)-order(b)).map(r=>{
+ // D045 point 2: one row per package, in a fixed order; the state dot says working, waits on you or room
+ $('room').innerHTML=rs.map(r=>{
   const busy=r.working.length,you=r.waits.length+r.decs.length;
-  const chips=(busy?`<span class="tag rbusy">busy · ${busy} thread${busy>1?'s':''}</span>`:'<span class="tag rfree">room for work</span>')+(you?(()=>{const g=r.waits.map(waitGo).find(Boolean)||(r.decs[0]&&(it=>it?`href="#${esc(it.id)}"`:'')(items.find(x=>x.kind==='decision'&&+x.issue===r.decs[0].number)))||'';
-   return g?`<a class="tag st go" ${g} title="Go where you act">waiting on you: ${you} →</a>`:`<span class="tag st">waiting on you: ${you}</span>`})():'');
-  const who=busy?`<div class="rw">${r.working.map(u=>`${esc(u.role||u.thread)}: ${esc(u.line)} <span class="note">· ${esc(ago(u.at))}</span>`).join('<br>')}</div>`:'';
-  const nx=r.next?`<div class="rn"><b>Next:</b> ${esc(r.next.line)}</div>`:'';
-  const req=r.requested.length?`<div class="rn">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
-  // ready tickets always show with ▶ Start (a busy package can still take a second ticket); open the rest with +
-  const all=roomOpen.has(r.pk[0]),show=all?r.ready:r.ready.slice(0,2);
-  const rest=r.ready.length-show.length;
-  const list=show.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>2?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
-   :'<div class="note">Nothing ready. Time to talk about what comes next in this package.</div>';
-  return `<div class="rp${busy?'':' free'}"><div class="rh"><b>${esc(r.pk[1])}</b><span class="m">${chips}</span></div>${who}${nx}${req}${list}</div>`}).join('');
+  const [lab,col]=you?['waits on you','var(--warn)']:busy?['working','var(--blue)']:['room','var(--ok)'];
+  const line=r.next?esc(r.next.line):busy?esc(r.working[0].line||''):'';
+  const who=busy?`<span class="w">${r.working.map(u=>esc(u.role||u.thread)).join(', ')} working</span>`:'';
+  const all=roomOpen.has(r.pk[0]),show=all?r.ready:r.ready.slice(0,1),rest=r.ready.length-show.length;
+  const list=r.ready.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>1?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
+   :'<div class="note">Nothing ready. Time to talk about what comes next here.</div>';
+  const req=r.requested.length?`<div class="note">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
+  return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small></span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span><div class="rts">${req}${list}</div></div>`}).join('');
 }
 const roomOpen=new Set();
 $('room').onclick=async e=>{const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
@@ -317,7 +372,7 @@ function pkgOf(u){
 async function loadFeed(){
  try{
   const iss=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&labels=work-status&per_page=5`);
-  if(!iss||!iss.length){$('activity').hidden=true;return}
+  if(!iss||!iss.length)return;
   try{const m=String(iss[0].body||'').match(/```json\s*([\s\S]*?)```/);threadLink={};
    const j=m?JSON.parse(m[1]):{};threadLink={...(j.links||{})};(j.threads||[]).forEach(t=>{if(t.title&&t.link)threadLink[t.title]=t.link})}catch(e){}
   const since=new Date(Date.now()-2*864e5).toISOString(),out=[];   // the last 48 hours
@@ -338,18 +393,48 @@ async function loadFeed(){
   feed=out.sort((a,b)=>a.at<b.at?1:-1);drawFeed();draw();drawRoom();
  }catch(e){/* no access or no data: keep the Lab as it was */}
 }
-function drawFeed(){
- $('activity').hidden=!feed.length;if(!feed.length)return;
- const clock=iso=>{const t=new Date(iso),today=new Date().toDateString()===t.toDateString();
-  return (today?'':t.toLocaleDateString([],{weekday:'short'})+' ')+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
- // collapsed: the latest update of each package; expanded: everything, newest first
- const latest=[],seen=new Set();feed.forEach(u=>{const k=pkgOf(u)[0];if(!seen.has(k)){seen.add(k);latest.push(u)}});
- const all=feed.filter(u=>u.kind!=='next');
- $('feed').innerHTML=(feedAll?all:latest).map(u=>`<div class="ev"><time datetime="${esc(u.at)}">${esc(clock(u.at))}</time><div><span class="pk">${esc(pkgOf(u)[1])}</span>${(c=>c?`<span class="k cleared" title="${esc(c)}">needed you · ${esc(c)}</span>`:u.kind==='wait'&&waitGo(u)?`<a class="k wait go" ${waitGo(u)} title="Go where you act">${esc(KIND.wait)} →</a>`:`<span class="k ${esc(u.kind)}">${esc(KIND[u.kind]||u.kind||'update')}</span>`)(waitCleared(u))}${esc(u.line||'')}<span class="w">${esc(u.thread)}${u.role?' · '+esc(u.role):''}${u.kind==='handoff'&&u.to&&u.to.length?' → '+u.to.map(esc).join(' + '):''}</span></div></div>`).join('');
- const b=$('moreFeed');b.hidden=all.length<=latest.length;b.setAttribute('aria-expanded',feedAll);
- b.querySelector('.plus').textContent=feedAll?'−':'+';$('moreTxt').textContent=feedAll?'Show only the latest per package':`All ${all.length} updates`;
+/* Needs you (D045 point 1): decisions waiting for you plus every open "needs André" (wait) line, oldest first.
+   A wait that points to an open decision is that decision's row; a wait clears as before (waitCleared). */
+let needAll=false;
+const NEED_SHOW=6;
+function hasDraft(i){try{const d=JSON.parse(localStorage.getItem('wienerschmaeh-draft:'+i.issue)||'null');if(!d||!d.points)return false;
+ return Object.values(d.points).some(e=>e&&(e.v||(e.c||'').trim()))||Object.keys(d.picks||{}).length>0||!!(d.overall&&(d.overall.v||(d.overall.c||'').trim()))}catch(e){return false}}
+function decFlag(i){if(hasDraft(i))return '<span class="fl draft">draft saved</span>';
+ const cur=vers[i.id],me=jget(VKEY)[i.id];
+ if(stateOf(i).txt==='new version for you')return '<span class="fl new">new version</span>';
+ if(!me)return '<span class="fl new">new</span>';
+ if(cur&&cur.v&&me.v&&cur.v>me.v)return `<span class="fl new">new · you saw v${esc(me.v)}</span>`;
+ if(cur&&me.sha&&cur.sha!==me.sha)return '<span class="fl new">changed</span>';
+ return ''}
+function pkgName(issue){const s=states[issue];const l=s&&(s.labels||[]).map(x=>x.name).find(n=>n.startsWith('package: '));const p=l&&PKGS.find(x=>x[0]===l.slice(9));return p?p[1]:''}
+function needRows(){
+ const dec=items.filter(i=>i.kind==='decision'),rows=[];
+ dec.filter(i=>stateOf(i).cls==='open').forEach(i=>{const s=states[i.issue]||{};const [code,...rest]=String(i.title||i.id).split(':');
+  rows.push({k:'decide',at:s.created_at||'',html:`<a class="nr" href="#${esc(i.id)}"><span class="k">Decide</span><span class="tt"><b>${esc(rest.length?code:'')}</b>${esc(rest.length?rest.join(':').trim():code)}${decFlag(i)}<small>${esc(pkgName(i.issue)||'Lab')}</small></span><span class="go">›</span></a>`})});
+ const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});
+ Object.values(lastBy).filter(u=>u.kind==='wait'&&!waitCleared(u)).forEach(u=>{
+  if((u.issues||[]).some(n=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===+n);return it&&stateOf(it).cls==='open'}))return;   // already a Decide row
+  const ok=/\bPRs?\s+#\d+/i.test(u.line||''),g=waitGo(u);
+  rows.push({k:ok?'ok':'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ${ok?'ok':'ask'}">${ok?'Your OK':'Answer'}</span><span class="tt">${esc(u.line||'')}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
+ return rows.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
 }
-$('moreFeed').onclick=()=>{feedAll=!feedAll;drawFeed()};
+function drawNeed(){
+ const rows=needRows(),n=rows.length,dec=rows.filter(r=>r.k==='decide').length;
+ $('needN').hidden=!n;$('needN').textContent=n;
+ $('need').innerHTML=n?(needAll?rows:rows.slice(0,NEED_SHOW)).map(r=>r.html).join(''):'<div class="none">Nothing needs you right now.</div>';
+ const b=$('moreNeed');b.hidden=n<=NEED_SHOW;b.querySelector('.plus').textContent=needAll?'−':'+';$('moreNTxt').textContent=needAll?'Show fewer':`${n-NEED_SHOW} more`;
+ const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ $('hsum').innerHTML=(n?`<b>${dec?dec+' to decide':''}</b>${dec&&n>dec?' · ':''}${n>dec?(n-dec)+(n-dec>1?' asks':' ask'):''}`:'Nothing needs you')+` · updated ${esc(t)}`;
+}
+$('moreNeed').onclick=()=>{needAll=!needAll;drawNeed()};
+/* one "Latest" line; the full feed is the Work status page */
+function drawFeed(){
+ const u=feed.find(x=>x.kind!=='next');$('latest').hidden=!u;if(!u)return;
+ const t=new Date(u.at),today=new Date().toDateString()===t.toDateString();
+ const clock=(today?'':t.toLocaleDateString([],{weekday:'short'})+' ')+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ const ws=items.find(x=>x.id==='work-status');
+ $('latest').innerHTML=`Latest · ${esc(clock)} · ${esc(pkgOf(u)[1])}: ${esc(u.line||'')}${ws?` · <a href="#work-status">Work status ›</a>`:''}`;
+}
 setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();loadFeed()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},6000)}
 /* ---- idea board: one issue per idea (label `idea`) in the private repo.
@@ -361,7 +446,7 @@ const ROLES=[['producer','Producer decides'],['systems','Systems designer'],['ba
  ['narrative','Narrative & world'],['ux-art','UX/UI & art'],['developer','Developer'],['playtester','Critical playtester']];
 const roleName=r=>(ROLES.find(x=>x[0]===r)||[r,r])[1];
 const IDRAFT='wienerschmaeh-idea-draft',FOOT='<sub>Noted on the Lab idea board</sub>';
-let ideas=[],ideasAll=false,idropped=new Set(),ifresh=0,ireact={},iflag=null,iedit=null,iopen=new Set(),ibusy=false;
+let ideasLoaded=false,ideas=[],ideasAll=false,idropped=new Set(),ifresh=0,ireact={},iflag=null,iedit=null,iopen=new Set(),ibusy=false;
 const ilabels=i=>(i.labels||[]).map(x=>x.name);
 const itext=i=>String(i.body||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<sub>[\s\S]*?<\/sub>/g,'').trim();
 function istate(i){const l=ilabels(i);
@@ -374,13 +459,13 @@ async function loadIdeas(){
  try{
   const out=[];
   for(let pg=1;pg<=3;pg++){const a=await Lab.gh(`/repos/${Lab.APP}/issues?labels=idea&state=all&sort=created&direction=desc&per_page=100&page=${pg}`);out.push(...a.filter(x=>!x.pull_request));if(a.length<100)break}
-  ideas=out;$('ideasSec').hidden=false;
+  ideas=out;ideasLoaded=true;draw();
   // reactions: only picked-up ideas need their comments
   await Promise.all(ideas.filter(i=>istate(i)==='up'&&!ireact[i.number]).map(async i=>{try{
    const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${i.number}/comments?per_page=100`);
    cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*lab-idea\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;try{const j=JSON.parse(m[1]);if(j.kind==='reaction'&&j.decision)ireact[i.number]=+j.decision}catch(e){}})}catch(e){}}));
   if(!iflag&&!iedit)drawIdeas();
- }catch(e){$('ideasSec').hidden=true}
+ }catch(e){ideasLoaded=false;draw()}
 }
 function ilink(n){const d=items.find(x=>x.kind==='decision'&&+x.issue===+n);
  return d?`<a class="tag up" href="#${esc(d.id)}">reaction: ${esc(d.title.split(':')[0])} →</a>`:`<a class="tag up" href="https://github.com/${Lab.APP}/issues/${esc(n)}" target="_blank" rel="noopener">reaction: #${esc(n)} →</a>`}
@@ -472,22 +557,43 @@ function verTags(i){
  else t+=`<span class="tag seen">you saw ${v(me.v)}</span>`;
  return t;
 }
-function draw(){
- const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
-  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${stageTag(i)}${decTag(i)}${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
- const dec=items.filter(i=>i.kind==='decision');
- const refining=i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion;
- const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
- $('decisions').innerHTML=dec.filter(i=>isOpen(i)&&!refining(i)).map(card).join('')||'<p class="note">Nothing waiting.</p>';
- const rf=dec.filter(refining);$('refiningSec').hidden=!rf.length;$('refining').innerHTML=rf.map(card).join('');
- const done=dec.filter(i=>!isOpen(i)),recent=done.filter(i=>isRecent(states[i.issue])),older=done.length-recent.length;
- $('decided').innerHTML=((olderOpen?done:recent).map(card).join('')||`<p class="note">${done.length?'Nothing decided in the last 3 days.':'None yet.'}</p>`)
-  +(older?`<button type="button" class="more" id="moreDecided" style="grid-column:1/-1"><span class="plus">${olderOpen?'−':'+'}</span>${olderOpen?'Only the last 3 days':`${older} older decision${older>1?'s':''}`}</button>`:'');
- const md=$('moreDecided');if(md)md.onclick=()=>{olderOpen=!olderOpen;draw();if(olderOpen)loadDetails()};
- $('protos').innerHTML=items.filter(i=>i.kind==='prototype').map(card).join('')||'<p class="note">None yet.</p>';
- $('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('')||'<p class="note">None yet.</p>';
- document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
+/* Library (D045 point 3): pinned links, then tabs. Decided is newest first, with search and a package filter. */
+const PINS=['m1-path','work-status','online-heist'];let ltab='decided',lq='',lpk='';
+function libRows(){
+ const dec=items.filter(i=>i.kind==='decision'),q=lq.trim().toLowerCase();
+ const hit=i=>!q||[i.title,i.about,...(i.tags||[])].join(' ').toLowerCase().includes(q);
+ const row=(i,pill,meta)=>`<a class="lr" href="#${esc(i.id)}"><span>${esc(i.title)}</span>${pill||''}<small>${meta||esc(i.about||'')}</small></a>`;
+ const day=iso=>iso?new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'}):'';
+ if(ltab==='decided'){const st=i=>states[i.issue]||{},at=i=>st(i).decidedAt||st(i).closed_at||st(i).updated_at||'';
+  return dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).filter(hit).filter(i=>!lpk||pkgName(i.issue)===lpk)
+   .sort((a,b)=>at(a)<at(b)?1:-1).map(i=>{const c=stateOf(i);return row(i,`<span class="tag ${c.cls}">${esc(c.txt)}</span>`,[pkgName(i.issue),day(at(i))].filter(Boolean).map(esc).join(' · '))})}
+ if(ltab==='refining')return dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).filter(hit).map(i=>row(i,stageTag(i)||'<span class="tag refine">being refined</span>'));
+ const k=ltab==='tools'?'tool':'prototype';
+ return items.filter(i=>i.kind===k).filter(hit).map(i=>row(i,i.status?`<span class="tag st">${esc(i.status)}</span>`:''));
 }
+function draw(){
+ drawNeed();
+ const dec=items.filter(i=>i.kind==='decision');
+ $('pins').innerHTML=PINS.map(id=>items.find(i=>i.id===id)).filter(Boolean).map(i=>`<a class="pin" href="#${esc(i.id)}"><span>${esc(i.title)}</span><small>${esc(i.status||'')}</small></a>`).join('');
+ const n={decided:dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).length,tools:items.filter(i=>i.kind==='tool').length,protos:items.filter(i=>i.kind==='prototype').length,
+  refining:dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).length,ideas:ideas.filter(i=>i.state==='open').length};
+ const T=[['decided','Decided'],['tools','Tools'],['protos','Prototypes'],['refining','Being refined'],['ideas','Ideas']];
+ $('ltabs').innerHTML=T.map(([k,l])=>`<button type="button" role="tab" data-lt="${k}" aria-selected="${ltab===k}">${l} ${n[k]}</button>`).join('');
+ const isIdeas=ltab==='ideas';$('libH').textContent=isIdeas&&$('lab').dataset.tab==='ideas'?'Ideas':'Library';$('ideasSec').hidden=isIdeas?!ideasLoaded:true;$('llist').hidden=isIdeas;$('lsearch').hidden=isIdeas;
+ $('lpk').hidden=ltab!=='decided';
+ if(!$('lpk').options.length)$('lpk').innerHTML='<option value="">All packages</option>'+PKGS.map(p=>`<option>${esc(p[1])}</option>`).join('');
+ if(!isIdeas){const rows=libRows();$('llist').innerHTML=rows.join('')||`<p class="note">${lq?'Nothing matches.':'None yet.'}</p>`}
+}
+$('ltabs').onclick=e=>{const b=e.target.closest('button[data-lt]');if(!b)return;setLtab(b.dataset.lt)};
+function setLtab(k){ltab=k;if(innerWidth<900){const t=k==='ideas'?'ideas':'library';setTab(t)}draw()}
+$('lq').addEventListener('input',()=>{lq=$('lq').value;draw()});
+$('lpk').onchange=()=>{lpk=$('lpk').value;draw()};
+/* phone (D045 point 4): four bottom tabs; from 900 px everything shows in two columns */
+function setTab(t){$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===t))}
+$('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return;const t=b.dataset.go;
+ if(t==='ideas')ltab='ideas';else if(t==='library'&&ltab==='ideas')ltab='decided';setTab(t);draw();scrollTo(0,0)};
+$('toIdea').onclick=()=>{ltab='ideas';setTab('ideas');draw();const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
+document.addEventListener('click',e=>{const m=$('menu');if(m.open&&!m.contains(e.target))m.open=false});
 function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
 async function route(keep){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
@@ -540,7 +646,7 @@ addEventListener('hashchange'
 $('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{Lab.setKey(null);items=[];states={};ideas=[];ireact={};$('ilist').innerHTML='';$('ideasSec').hidden=true;['decisions','protos','tools','decided'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';$('ideasSec').hidden=true;['need','llist','pins','ltabs','room'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
 open();
 }
 </script>
