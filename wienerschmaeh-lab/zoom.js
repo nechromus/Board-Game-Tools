@@ -50,7 +50,7 @@ function attach(d){
  const box=d.createElement('div');box.className='labzoom';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Image');
  box.innerHTML='<div class="lzbar"><span class="lzcap"></span><span class="lzn"></span><a class="lzorig" target="_blank" rel="noopener">Open original</a><button type="button" class="lzx" aria-label="Close">✕</button></div>'+
   '<div class="lzstage"><img alt=""><button type="button" class="lznav lzprev" aria-label="Previous image">‹</button><button type="button" class="lznav lznext" aria-label="Next image">›</button><span class="lzmsg" hidden></span></div>'+
-  '<div class="lzfoot">Tap the image for full size · swipe or ‹ › for the next one</div>';
+  '<div class="lzfoot">Tap or click the image for full size · swipe or ‹ › for the next one</div>';
  d.body.appendChild(box);
  const q=s=>box.querySelector(s),stage=q('.lzstage'),img=q('.lzstage img'),msg=q('.lzmsg');
  let list=[],at=0,lastFocus=null,token=0;
@@ -98,6 +98,7 @@ function attach(d){
  d.addEventListener('keydown',e=>{
   if(box.hidden)return;
   if(e.key==='Escape'){e.preventDefault();close()}
+  else if(e.key==='Tab'){const f=[...box.querySelectorAll('a.lzorig,button')].filter(b=>!b.hidden);const i=f.indexOf(d.activeElement);if(f.length){e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}}
   else if(e.key==='ArrowRight'&&list.length>1){e.preventDefault();show(at+1)}
   else if(e.key==='ArrowLeft'&&list.length>1){e.preventDefault();show(at-1)}
  });
