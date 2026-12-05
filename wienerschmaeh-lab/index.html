@@ -78,7 +78,7 @@ code{font:13px ui-monospace,Menlo,monospace}
 .idea .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .idea .acts button{min-height:38px;padding:0 12px;font-size:14px}
 .idea .acts button.quiet{border-color:transparent;background:none;color:var(--muted)}
-.idea .acts a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none;align-self:center;padding:0 4px}
+.idea .acts a{color:var(--muted);font-size:13px;font-weight:400;text-decoration:none;align-self:center;padding:0 4px}
 .tag.flag{border-color:var(--warn);color:var(--warn);font-weight:600}.tag.up{border-color:var(--ok);color:var(--ok);font-weight:600}.tag.gone{text-decoration:line-through}
 a.tag.up{text-decoration:none;cursor:pointer}
 .fpanel{margin-top:8px;border:1px dashed var(--warn);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -87,6 +87,8 @@ a.tag.up{text-decoration:none;cursor:pointer}
 .roles button{min-height:38px;padding:0 12px;font-size:14px;font-weight:500;border-radius:999px}
 .roles button[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
 .fpanel textarea,.idea .edit textarea{flex:none;min-height:44px;resize:vertical;width:100%}
+.idea.fresh{animation:fresh 2.4s ease-out}@keyframes fresh{from{background:color-mix(in srgb,var(--warn) 28%,transparent)}to{background:transparent}}
+.idea .sent{font-size:13px;color:var(--muted);margin-top:4px}
 .imsg{font-size:13px;color:var(--bad);min-height:0}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -211,7 +213,7 @@ const ROLES=[['producer','Producer decides'],['systems','Systems designer'],['ba
  ['narrative','Narrative & world'],['ux-art','UX/UI & art'],['developer','Developer'],['playtester','Critical playtester']];
 const roleName=r=>(ROLES.find(x=>x[0]===r)||[r,r])[1];
 const IDRAFT='wienerschmaeh-idea-draft',FOOT='<sub>Noted on the Lab idea board</sub>';
-let ideas=[],ideasAll=false,ireact={},iflag=null,iedit=null,iopen=new Set(),ibusy=false;
+let ideas=[],ideasAll=false,idropped=new Set(),ifresh=0,ireact={},iflag=null,iedit=null,iopen=new Set(),ibusy=false;
 const ilabels=i=>(i.labels||[]).map(x=>x.name);
 const itext=i=>String(i.body||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<sub>[\s\S]*?<\/sub>/g,'').trim();
 function istate(i){const l=ilabels(i);
@@ -239,8 +241,8 @@ function drawIdeas(){
  const flagged=live.filter(i=>istate(i)==='flag').length;
  $('icount').textContent=`${live.length} open${flagged?` · ${flagged} flagged`:''}`;
  // collapsed: the 5 newest open ideas plus every flagged one; expanded: all, dropped ones last
- const short=live.filter((i,k)=>k<5||istate(i)!=='new'||iflag===i.number||iedit===i.number);
- const list=ideasAll?[...live,...gone]:short;
+ const short=[...live.filter((i,k)=>k<5||istate(i)!=='new'||iflag===i.number||iedit===i.number),...gone.filter(i=>idropped.has(i.number))];
+ const list=ideasAll?[...live,...gone]:short;const fresh=ifresh;ifresh=0;
  const when=iso=>new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'});
  $('ilist').innerHTML=list.map(i=>{const st=istate(i),n=i.number,t=itext(i);
   const tag=st==='flag'?`<span class="tag flag">flagged → ${esc(irole(i)?roleName(irole(i)):'producer decides')}</span>`
@@ -251,8 +253,8 @@ function drawIdeas(){
   if(iedit===n)acts=`<div class="edit"><textarea id="ietext" rows="4" aria-label="Edit idea">${esc(i.title.endsWith('…')?t:i.title+(rest?'\n'+rest:''))}</textarea><div class="acts"><button class="primary" data-a="esave">Save</button><button class="quiet" data-a="ecancel">Cancel</button></div></div>`;
   else if(iflag===n)acts=`<div class="fpanel"><span class="q">Who should react with a first decision page?</span><div class="roles">${ROLES.map(([r,l])=>`<button type="button" data-role="${r}" aria-pressed="${(irole(i)||'producer')===r}">${esc(l)}</button>`).join('')}</div>
    <textarea id="ifnote" rows="2" placeholder="Optional: what should they look at?" aria-label="Note for the role"></textarea><div class="acts"><button class="primary" data-a="fsend">Flag for pickup</button><button class="quiet" data-a="fcancel">Cancel</button></div></div>`;
-  else acts=`<div class="acts">${st==='new'?'<button data-a="flag">⚑ Flag for pickup</button>':''}${st==='flag'?'<button class="quiet" data-a="unflag">Unflag</button>':''}${st!=='gone'?'<button class="quiet" data-a="edit">Edit</button><button class="quiet" data-a="drop">Drop</button>':'<button class="quiet" data-a="back">Bring back</button>'}<a href="${esc(i.html_url)}" target="_blank" rel="noopener">#${n}</a></div>`;
-  return `<div class="idea${iopen.has(n)||iedit===n?' open':''}" data-n="${n}"><div class="top"><span class="tt" data-a="toggle">${esc(i.title)}</span><span class="m"><span class="tag">${esc(when(i.created_at))}</span>${tag}</span></div>${rest&&iedit!==n?`<div class="tx" data-a="toggle">${esc(rest)}</div>`:''}${acts}</div>`}).join('')||'<p class="note">No ideas yet. The first line you type becomes the title.</p>';
+  else acts=`<div class="acts">${st==='new'?'<button data-a="flag">⚑ Flag for pickup</button>':''}${st==='flag'?'<button class="quiet" data-a="unflag">Unflag</button>':''}${st!=='gone'?'<button class="quiet" data-a="edit">Edit</button><button class="quiet" data-a="drop">Drop</button>':`<button data-a="back">${idropped.has(n)?'Undo':'Bring back'}</button>`}<a href="${esc(i.html_url)}" target="_blank" rel="noopener">#${n}</a></div>`;
+  return `<div class="idea${iopen.has(n)||iedit===n?' open':''}${fresh===n?' fresh':''}" data-n="${n}"><div class="top"><span class="tt" data-a="toggle">${esc(i.title)}</span><span class="m"><span class="tag">${esc(when(i.created_at))}</span>${tag}</span></div>${rest&&iedit!==n?`<div class="tx" data-a="toggle">${esc(rest)}</div>`:''}${st==='flag'&&iflag!==n?'<div class="sent">Sent. The role answers with a decision page; nothing more needed from you.</div>':''}${acts}</div>`}).join('')||'<p class="note">No ideas yet. The first line you type becomes the title.</p>';
  const hid=ideas.length-short.length,b=$('moreIdeas');b.hidden=!hid&&!ideasAll;b.setAttribute('aria-expanded',ideasAll);
  b.querySelector('.plus').textContent=ideasAll?'−':'+';$('moreITxt').textContent=ideasAll?'Show fewer':`All ${ideas.length} ideas`;
  const pick=document.querySelector('.fpanel .roles');if(pick)pick.onclick=e=>{const r=e.target.closest('button[data-role]');if(!r)return;pick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===r))};
@@ -267,7 +269,7 @@ async function setLabels(i,add,drop){const keep=ilabels(i).filter(n=>!drop(n));c
 const icomment=(n,body)=>Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body})});
 $('iadd').onclick=()=>iwrite(async()=>{const v=$('inew').value;if(!v.trim())return;$('iadd').disabled=true;
  try{const r=await Lab.gh(`/repos/${Lab.APP}/issues`,{method:'POST',body:JSON.stringify({...splitIdea(v),labels:['idea']})});
-  ideas.unshift(r);$('inew').value='';try{localStorage.removeItem(IDRAFT)}catch(e){}drawIdeas()}finally{$('iadd').disabled=false}});
+  ideas.unshift(r);ifresh=r.number;$('inew').value='';try{localStorage.removeItem(IDRAFT)}catch(e){}drawIdeas()}finally{$('iadd').disabled=false}});
 $('inew').addEventListener('input',()=>{try{localStorage.setItem(IDRAFT,$('inew').value)}catch(e){}});
 $('inew').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('iadd').click()}});
 try{$('inew').value=localStorage.getItem(IDRAFT)||''}catch(e){}
@@ -287,7 +289,7 @@ $('ilist').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const r
  if(act==='esave')return iwrite(async()=>{const v=$('ietext').value;if(!v.trim())return;
   const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(splitIdea(v))});Object.assign(i,r);iedit=null;drawIdeas()});
  if(act==='drop'||act==='back')return iwrite(async()=>{
-  const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(act==='drop'?{state:'closed',state_reason:'not_planned'}:{state:'open'})});Object.assign(i,r);drawIdeas()});
+  const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(act==='drop'?{state:'closed',state_reason:'not_planned'}:{state:'open'})});Object.assign(i,r);act==='drop'?idropped.add(n):idropped.delete(n);drawIdeas()});
 };
 setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden&&!iflag&&!iedit&&!ibusy)loadIdeas()},3*60000);
 /* ---- versions on decision cards: the page's own "version N" (its kicker), and the version you last opened here ---- */
