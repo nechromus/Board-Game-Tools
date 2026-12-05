@@ -169,6 +169,8 @@ function paintPoint(p){if(!doc)return;const w=doc.getElementById('lab-pt-'+p.id)
  w.querySelector('.labdbtn').textContent=r?'💬 Discuss again':'💬 Discuss';
  if(r){const k=KIND[r.kind]||KIND.iteration;
   box.innerHTML=`<div class="labdk"><b>💬 Interactive discussion held</b><span>${esc(when(r.at))}${r.role?' · with '+esc(r.role):''}</span><span class="labchip ${k.v}">${esc(k.word)}</span></div><div class="labdr"><b>Agreed:</b> ${esc(r.result)}</div>`+
+   (e.v&&e.v!==k.v?`<div class="labdk" style="margin-top:4px">⚠ Your verdict says ${esc(VERD[e.v].word)}; the discussion points to ${esc(VERD[k.v].word)}. Check which you mean.</div>`:'')+
+   (r.thread?`<details><summary>The discussion</summary><a href="${esc(r.thread)}" target="_blank" rel="noopener">open the discussion thread</a></details>`:'')+
    ((e.c||'').trim()?`<details><summary>Your comment before the discussion</summary>${esc(e.c.trim())}</details>`:'')+
    (r.url?`<details><summary>Where it was posted</summary><a href="${esc(r.url)}" target="_blank" rel="noopener">comment on issue #${esc(item.issue)}</a></details>`:'')}
  const ask=w.querySelector('.labask');if(!e.ask||r&&r.at>e.ask){ask.hidden=true;ask.innerHTML=''}
@@ -235,7 +237,7 @@ async function readIssue(issue){
  /* discussion results posted after the newest decision: the newest per point counts */
  const ds={};for(const c of cs){if(c.id<=base)continue;const m=DISC.exec(c.body||'');if(!m)continue;
   try{const o=JSON.parse(m[1]);const pt=String(o.point||'').trim();if(!pt||typeof o.result!=='string'||!o.result.trim())continue;
-   ds[pt]={kind:o.kind==='decided'?'decided':'iteration',result:o.result.trim().slice(0,2000),role:String(o.role||'').slice(0,60),at:c.created_at,id:c.id,url:c.html_url}}catch(e){}}
+   ds[pt]={kind:o.kind==='decided'?'decided':'iteration',result:o.result.trim().slice(0,2000),role:String(o.role||'').slice(0,60),thread:/^https:\/\//.test(o.thread||'')?String(o.thread).slice(0,300):'',at:c.created_at,id:c.id,url:c.html_url}}catch(e){}}
  return {decided,base,draft,closedBy,disc:ds,roles:rl};
 }
 /* Before writing to the issue: has a decision been sent since this draft started (e.g. from another device)?
@@ -313,8 +315,8 @@ function pointText(p){const at=placeFor(p.el);let out=[];
 function ownerOf(p){const o=(p.el.closest('[data-owner]')||doc.querySelector('[data-owner]')||{getAttribute:()=>''}).getAttribute('data-owner');return o?[o.trim()]:roles}
 function prompt(p){const e=S.points[p.id]||{},own=ownerOf(p),L=[];
  const head=(doc.querySelector('h1')||{}).textContent||item.title||item.id,lede=(doc.querySelector('.lede')||{}).textContent||'';
- L.push(`💬 Discuss a point of ${item.id} (decision issue #${item.issue}) live with ${own.length?'the '+own[0]:'the role that owns it'}.`,'');
- L.push(`Page: ${head.replace(/\s+/g,' ').trim()}`,lede?`What it is about: ${lede.replace(/\s+/g,' ').trim()}`:'',`Point: "${p.title}" (data-point="${p.id}")`,`Owner: ${own.join(', ')||'unknown, please pick the fitting role'}`,'');
+ L.push(`💬 Discuss a point of ${item.id} (decision issue nechromus/WienerSchmaeh#${item.issue}) live with ${own.length?'the '+own[0]:'the role that owns it'}.`,'');
+ L.push(`Page: ${head.replace(/\s+/g,' ').trim()}`,lede?`What it is about: ${lede.replace(/\s+/g,' ').trim()}`:'',`Page file: lab/${item.id}/index.html`,`Point: "${p.title}" (data-point="${p.id}")`,`Owner: ${own.join(', ')||'unknown, please pick the fitting role'}`,'');
  L.push('## The point on the page',pointText(p),'');
  L.push('## My comment on it so far',(e.c||'').trim()||'(none yet)','');
  const d=disc[p.id];if(d)L.push('## An earlier discussion on this point agreed',`${(KIND[d.kind]||KIND.iteration).word}: ${d.result}`,'');
@@ -325,9 +327,9 @@ function prompt(p){const e=S.points[p.id]||{},own=ownerOf(p),L=[];
  if((S.overall.c||'').trim())L.push(`- Overall comment so far: ${S.overall.c.trim()}`);
  L.push('','## How this ends',
   'Talk it through with me, back and forth, until we agree. Then state one **Agreed result** in a sentence or two and say which kind it is:',
-  '- **Decided**: this point is settled. Log it as my decision and it is done.',
+  '- **Decided**: this point is settled. It goes into my "Decision made" with the rest of the page and is logged then.',
   '- **Next iteration**: an agreed basis for the next version of this page.',
-  `Post it on issue #${item.issue} as a discussion result for point "${p.id}" (WienerSchmaeh team/decision-comments.md → Discussion result) so it shows on the decision page under this point.`);
+  `Read it back to me, then post it on nechromus/WienerSchmaeh#${item.issue} with tools/discussion.py (team/decision-comments.md → "Discuss a point live") for point "${p.id}", so it shows on the decision page under this point. Don't log it or change the page before my "Decision made".`);
  return L.filter((x,i,a)=>!(x===''&&a[i-1]==='')).join('\n')}
 async function copyText(t){
  const tries=[()=>doc.defaultView.navigator.clipboard.writeText(t),()=>navigator.clipboard.writeText(t)];
