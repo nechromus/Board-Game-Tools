@@ -58,6 +58,7 @@ code{font:13px ui-monospace,Menlo,monospace}
 .ev .k{display:inline-block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;border-radius:9px;padding:0 6px;margin-right:6px;border:1px solid var(--line);color:var(--muted)}
 .ev .k.handoff,.ev .k.review{color:var(--warn);border-color:var(--warn)}
 .ev .k.wait{color:var(--bad);border-color:var(--bad)}
+.ev a.k.go,a.tag.go{text-decoration:none;cursor:pointer}.ev a.k.go:hover,a.tag.go:hover{background:var(--bad);border-color:var(--bad);color:#fff}
 .ev .k.cleared{color:var(--muted);border-style:dashed;text-transform:none;letter-spacing:0}
 .ev .k.done{color:var(--ok);border-color:var(--ok)}
 .ev .pk{display:inline-block;font-size:11.5px;font-weight:600;border-radius:9px;padding:0 6px;margin-right:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
@@ -190,7 +191,7 @@ const when=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,{da
 const decTag=i=>{const s=states[i.issue];return s&&s.decidedAt?`<span class="tag when" title="${esc(new Date(s.decidedAt).toLocaleString())}">decided ${esc(when(s.decidedAt))}</span>`:''};
 /* ---- recent activity: same data as the Work status page (CLAUDE.md → Work status updates) ---- */
 const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished',next:'next decision'};
-let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null,openIssues=[];
+let threadLink={};let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null,openIssues=[];
 /* ---- room for work: per package, is a thread working on it, does it wait on you, and what is ready next ----
    Working = a thread whose latest update (start, note, review or hand-off) is under 3 hours old and not followed by done or wait.
    ▶ Start = label `start: requested` + a `**Start requested**` comment on the ticket; the verdict watcher routes it (CLAUDE.md). */
@@ -220,7 +221,8 @@ function drawRoom(){
  const order=r=>r.working.length?2:r.waits.length||r.decs.length?1:0;
  $('room').innerHTML=rs.slice().sort((a,b)=>order(a)-order(b)).map(r=>{
   const busy=r.working.length,you=r.waits.length+r.decs.length;
-  const chips=(busy?`<span class="tag rbusy">busy · ${busy} thread${busy>1?'s':''}</span>`:'<span class="tag rfree">room for work</span>')+(you?`<span class="tag st">waiting on you: ${you}</span>`:'');
+  const chips=(busy?`<span class="tag rbusy">busy · ${busy} thread${busy>1?'s':''}</span>`:'<span class="tag rfree">room for work</span>')+(you?(()=>{const g=r.waits.map(waitGo).find(Boolean)||(r.decs[0]&&(it=>it?`href="#${esc(it.id)}"`:'')(items.find(x=>x.kind==='decision'&&+x.issue===r.decs[0].number)))||'';
+   return g?`<a class="tag st go" ${g} title="Go where you act">waiting on you: ${you} →</a>`:`<span class="tag st">waiting on you: ${you}</span>`})():'');
   const who=busy?`<div class="rw">${r.working.map(u=>`${esc(u.role||u.thread)}: ${esc(u.line)} <span class="note">· ${esc(ago(u.at))}</span>`).join('<br>')}</div>`:'';
   const nx=r.next?`<div class="rn"><b>Next:</b> ${esc(r.next.line)}</div>`:'';
   const req=r.requested.length?`<div class="rn">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
@@ -241,6 +243,15 @@ $('room').onclick=async e=>{const b=e.target.closest('button[data-start]');if(!b
 /* "needs you" only while you still have something to do (same rule as the Work status page): a wait clears once every PR it
    names is merged or closed and every decision it names has your verdict or is closed; a wait that names nothing clears once
    its thread posts anything newer */
+/* where a live "needs you" sends you: an open decision's Lab page, else an open PR on GitHub, else the thread, else its ticket */
+function waitGo(u){
+ const dec=(u.issues||[]).map(n=>items.find(x=>x.kind==='decision'&&+x.issue===+n)).find(i=>i&&stateOf(i).cls==='open');
+ if(dec)return `href="#${esc(dec.id)}"`;
+ const prs=new Set(u.prs||[]);for(const m of String(u.line||'').matchAll(/\bPRs?\s+((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);
+ const pr=[...prs].find(n=>openNums&&openNums.has(n));if(pr)return `href="https://github.com/${Lab.APP}/pull/${pr}" target="_blank" rel="noopener"`;
+ const th=u.link||threadLink[u.thread];if(th)return `href="${esc(th)}" target="_blank" rel="noopener"`;
+ const n=(u.issues||[])[0];return n?`href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener"`:'';
+}
 function waitCleared(u){
  if(u.kind!=='wait'||!openNums)return null;
  const prs=new Set(u.prs||[]);for(const m of String(u.line||'').matchAll(/\bPRs?\s+((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);
@@ -282,6 +293,8 @@ async function loadFeed(){
  try{
   const iss=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&labels=work-status&per_page=5`);
   if(!iss||!iss.length){$('activity').hidden=true;return}
+  try{const m=String(iss[0].body||'').match(/```json\s*([\s\S]*?)```/);threadLink={};
+   const j=m?JSON.parse(m[1]):{};threadLink={...(j.links||{})};(j.threads||[]).forEach(t=>{if(t.title&&t.link)threadLink[t.title]=t.link})}catch(e){}
   const since=new Date(Date.now()-3*864e5).toISOString(),out=[];
   for(let pg=1;pg<=5;pg++){
    const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
@@ -301,7 +314,7 @@ function drawFeed(){
  // collapsed: the latest update of each package; expanded: everything, newest first
  const latest=[],seen=new Set();feed.forEach(u=>{const k=pkgOf(u)[0];if(!seen.has(k)){seen.add(k);latest.push(u)}});
  const all=feed.filter(u=>u.kind!=='next');
- $('feed').innerHTML=(feedAll?all:latest).map(u=>`<div class="ev"><time datetime="${esc(u.at)}">${esc(clock(u.at))}</time><div><span class="pk">${esc(pkgOf(u)[1])}</span>${(c=>c?`<span class="k cleared" title="${esc(c)}">needed you · ${esc(c)}</span>`:`<span class="k ${esc(u.kind)}">${esc(KIND[u.kind]||u.kind||'update')}</span>`)(waitCleared(u))}${esc(u.line||'')}<span class="w">${esc(u.thread)}${u.role?' · '+esc(u.role):''}${u.kind==='handoff'&&u.to&&u.to.length?' → '+u.to.map(esc).join(' + '):''}</span></div></div>`).join('');
+ $('feed').innerHTML=(feedAll?all:latest).map(u=>`<div class="ev"><time datetime="${esc(u.at)}">${esc(clock(u.at))}</time><div><span class="pk">${esc(pkgOf(u)[1])}</span>${(c=>c?`<span class="k cleared" title="${esc(c)}">needed you · ${esc(c)}</span>`:u.kind==='wait'&&waitGo(u)?`<a class="k wait go" ${waitGo(u)} title="Go where you act">${esc(KIND.wait)} →</a>`:`<span class="k ${esc(u.kind)}">${esc(KIND[u.kind]||u.kind||'update')}</span>`)(waitCleared(u))}${esc(u.line||'')}<span class="w">${esc(u.thread)}${u.role?' · '+esc(u.role):''}${u.kind==='handoff'&&u.to&&u.to.length?' → '+u.to.map(esc).join(' + '):''}</span></div></div>`).join('');
  const b=$('moreFeed');b.hidden=all.length<=latest.length;b.setAttribute('aria-expanded',feedAll);
  b.querySelector('.plus').textContent=feedAll?'−':'+';$('moreTxt').textContent=feedAll?'Show only the latest per package':`All ${all.length} updates`;
 }
