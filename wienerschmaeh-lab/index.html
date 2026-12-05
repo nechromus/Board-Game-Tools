@@ -241,7 +241,8 @@ function drawIdeas(){
  const flagged=live.filter(i=>istate(i)==='flag').length;
  $('icount').textContent=`${live.length} open${flagged?` · ${flagged} flagged`:''}`;
  // collapsed: the 5 newest open ideas plus every flagged one; expanded: all, dropped ones last
- const short=[...live.filter((i,k)=>k<5||istate(i)!=='new'||iflag===i.number||iedit===i.number),...gone.filter(i=>idropped.has(i.number))];
+ const top=new Set(live.filter((i,k)=>k<5||istate(i)!=='new'||iflag===i.number||iedit===i.number).map(i=>i.number));
+ const short=ideas.filter(i=>top.has(i.number)||idropped.has(i.number)); // a just-dropped idea keeps its place, so Undo stays in view
  const list=ideasAll?[...live,...gone]:short;const fresh=ifresh;ifresh=0;
  const when=iso=>new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'});
  $('ilist').innerHTML=list.map(i=>{const st=istate(i),n=i.number,t=itext(i);
