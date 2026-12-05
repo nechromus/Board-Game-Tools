@@ -32,7 +32,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .card .t{font-weight:600;font-size:17px}
 .m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}.tag.st{border-color:var(--accent);color:var(--accent)}
-.tag.ver{border-color:var(--ink);color:var(--ink);font-weight:600}.tag.new{border-color:var(--accent);color:var(--accent);font-weight:600}.tag.seen{color:var(--muted)}
+.tag.ver{border-color:var(--ink);color:var(--ink);font-weight:600}.tag.new{border-color:var(--accent);color:var(--accent);font-weight:600}.tag.when{color:var(--ink)}.tag.seen{color:var(--muted)}
 .tag.open{border-color:var(--warn);color:var(--warn)}.tag.accepted{border-color:var(--ok);color:var(--ok)}.tag.declined{border-color:var(--bad);color:var(--bad)}.tag.refine{border-color:var(--warn);color:var(--warn)}
 .note{font-size:13px;color:var(--muted)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
@@ -150,8 +150,19 @@ async function open(){
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
 }
 async function loadStates(){
- await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{try{states[i.issue]=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`)}catch(e){}}));
+ await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`);
+  s.decidedAt=await decidedAt(s);states[i.issue]=s}catch(e){}}));
 }
+/* when you made the decision: your latest "**Decision: …**" comment on the issue (drafts don't count) */
+async function decidedAt(s){
+ const l=(s.labels||[]).map(x=>x.name);if(!l.some(x=>x.startsWith('decision: '))||!s.comments)return null;
+ try{const last=Math.ceil(s.comments/100),pages=last>1?[last-1,last]:[1];let at=null;
+  for(const pg of pages){const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${s.number}/comments?per_page=100&page=${pg}`);
+   (cs||[]).forEach(c=>{if(/^\s*\*\*Decision:/.test(c.body||'')&&(!at||c.created_at>at))at=c.created_at})}
+  return at}catch(e){return null}
+}
+const when=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+const decTag=i=>{const s=states[i.issue];return s&&s.decidedAt?`<span class="tag when" title="${esc(new Date(s.decidedAt).toLocaleString())}">decided ${esc(when(s.decidedAt))}</span>`:''};
 /* ---- recent activity: same data as the Work status page (CLAUDE.md → Work status updates) ---- */
 const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished',next:'next decision'};
 let feed=[],feedAll=false,pkgOfNum={};
@@ -312,7 +323,7 @@ function verTags(i){
 }
 function draw(){
  const card=i=>{const st=i.kind==='decision'?stateOf(i):null;
-  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
+  return `<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m">${st?`<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)}${verTags(i)}<span class="tag">#${esc(i.issue)}</span>`:`<span class="tag st">${esc(i.status||'')}</span>`}${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></button>`};
  const dec=items.filter(i=>i.kind==='decision');
  const isOpen=i=>{const c=stateOf(i).cls;return c==='open'||c==='refine'};
  $('decisions').innerHTML=dec.filter(isOpen).map(card).join('')||'<p class="note">Nothing waiting.</p>';
@@ -332,7 +343,7 @@ async function route(keep){
  try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);$('frame').onload=dec?()=>{if(current===i)LabDecide.attach($('frame').contentDocument)}:null;$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
-function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span> · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
+function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)?' '+decTag(i):''} · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
 /* Deciding happens inside the page (decide.js): a verdict and comment per point, one "Decision made" at the end. */
 $('djump').onclick=()=>LabDecide.jump();
 $('dsave').onclick=()=>{LabDecide.jump();LabDecide.save()};
