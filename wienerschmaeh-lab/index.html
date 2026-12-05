@@ -48,6 +48,8 @@ code{font:13px ui-monospace,Menlo,monospace}
 #dstate{font-size:13px;color:var(--muted)}
 #update{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #update button.later{border:0;background:none;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:31;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px}
+#toast[hidden]{display:none}
 /* recent activity: threads' updates from the private repo (comments on the open work-status issue), loaded with the key */
 .feed{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:2px 12px}
 .ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
@@ -129,6 +131,7 @@ a.tag.up{text-decoration:none;cursor:pointer}
  </div>
 </div>
 
+<div id="toast" hidden role="status"></div>
 <div id="update" hidden role="status"><span id="utext"></span><button class="primary" id="ugo" type="button">Reload</button><button class="later" id="ulater" type="button">Later</button></div>
 
 <script src="lab.js"></script>
@@ -243,7 +246,8 @@ function drawFeed(){
  b.querySelector('.plus').textContent=feedAll?'−':'+';$('moreTxt').textContent=feedAll?'Show only the latest per package':`All ${all.length} updates`;
 }
 $('moreFeed').onclick=()=>{feedAll=!feedAll;drawFeed()};
-setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden)loadFeed()},3*60000);
+setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();loadFeed()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},6000)}
 /* ---- idea board: one issue per idea (label `idea`) in the private repo.
    Flag = label `idea: pick up` + one `role: …` label (none = the producer picks the role) + a comment
    with <!-- lab-idea {"kind":"flag",…} -->; the verdict watcher routes it to the role thread.
@@ -383,7 +387,11 @@ async function route(keep){
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();return}
  $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
  const dec=i.kind==='decision';$('dbar').hidden=!dec;
- if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async()=>{await loadStates();draw();$('dstate').innerHTML=stateTag(i)+' · sent'}})}else LabDecide.close();
+ if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async res=>{$('dstate').innerHTML=stateTag(i)+' · sent';
+   // decision posted: back to the hub after a moment, with a confirmation there
+   await Promise.all([loadStates(),new Promise(r=>setTimeout(r,1200))]);
+   if(current!==i)return;location.hash='';draw();loadFeed();
+   toast(`Decision sent: ${String(i.title||i.id).split(':')[0]} · ${res&&res.word||'done'}. The team picks it up from here.`)}})}else LabDecide.close();
  const f=pageFile(i);
  try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);$('frame').onload=dec?()=>{if(current===i)LabDecide.attach($('frame').contentDocument)}:null;$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
