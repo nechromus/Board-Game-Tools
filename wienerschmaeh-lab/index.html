@@ -304,11 +304,13 @@ let threadLink={};let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null
    in its line) under 60 minutes old. Hand-offs, finished reviews, done and wait don't count: nobody is working on the package then.
    ▶ Start = label `start: requested` + a `**Start requested**` comment on the ticket; the verdict watcher routes it (CLAUDE.md). */
 const BUSY_MS=90*60e3,REVIEW_MS=60*60e3;let rbusy=false;
+/* a start or hand-off whose tickets are all closed is over: it no longer shows as work going on (same rule as a stale Next line) */
+const overNow=u=>['start','handoff'].includes(u.kind)&&!!openNums&&(u.issues||[]).length>0&&u.issues.every(n=>!openNums.has(+n));
 function roomOf(pk){
  const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});   // feed is newest first
  const mine=u=>pkgOf(u)[0]===pk[0];
  const age=u=>Date.now()-new Date(u.at);
- const working=Object.values(lastBy).filter(u=>mine(u)&&(['start','note'].includes(u.kind)&&age(u)<BUSY_MS||u.kind==='review'&&!/\b(pass|passed|changes)\b/i.test(u.line||'')&&age(u)<REVIEW_MS));
+ const working=Object.values(lastBy).filter(u=>mine(u)&&!overNow(u)&&(['start','note'].includes(u.kind)&&age(u)<BUSY_MS||u.kind==='review'&&!/\b(pass|passed|changes)\b/i.test(u.line||'')&&age(u)<REVIEW_MS));
  const waits=openWaits().filter(mine);
  const iss=openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='package: '+pk[0]));
  const lab=n=>i=>(i.labels||[]).some(l=>l.name===n);
@@ -626,7 +628,7 @@ async function loadSince(){
      add(it.issue?pkgOfNumAll(it.issue,touched):null,{kind:'page',cls:'page',lab:neu?'New page':'New version',text:it.title||it.id,at:'',href:'#'+it.id})})}}catch(e){}
   // thread updates (the feed already reaches back to your last visit)
   const W={start:'Started',note:'Update',review:'Reviewing',handoff:'Review asked',wait:'Needs you',done:'Finished',next:'Next'};
-  feed.filter(u=>new Date(u.at).getTime()>T).forEach(u=>{const th=u.link||threadLink[u.thread],n=(u.issues||[])[0];
+  feed.filter(u=>new Date(u.at).getTime()>T&&!overNow(u)).forEach(u=>{const th=u.link||threadLink[u.thread],n=(u.issues||[])[0];
    add(pkgOf(u),{kind:'update',cls:u.kind==='wait'?'wait':'',lab:W[u.kind]||u.kind,text:u.line||'',meta:u.role||u.thread,at:u.at,href:th||(n?`https://github.com/${Lab.APP}/issues/${n}`:''),ext:true})});
   sinceData={at,base:T,list:out};drawSince();drawRoom();drawNeed();
  }catch(e){/* no access: no panel */}
@@ -674,7 +676,7 @@ $('sinceNote').onclick=e=>{if(!e.target.closest('#sinceUndo')||!sinceUndo)return
  sinceUndo=null;sinceData=null;loadSince()};
 /* one "Latest" line; the full feed is the Work status page */
 function drawFeed(){
- const u=feed.find(x=>x.kind!=='next');$('latest').hidden=!u;if(!u)return;
+ const u=feed.find(x=>x.kind!=='next'&&!overNow(x));$('latest').hidden=!u;if(!u)return;
  const t=new Date(u.at),today=new Date().toDateString()===t.toDateString();
  const clock=(today?'':t.toLocaleDateString([],{weekday:'short'})+' ')+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
  const ws=items.find(x=>x.id==='work-status');
