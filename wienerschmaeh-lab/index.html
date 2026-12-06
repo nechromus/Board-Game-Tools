@@ -708,6 +708,8 @@ function verTags(i){
  return t;
 }
 /* Library (D045 point 3): pinned links, then tabs. Decided is newest first, with search and a package filter. */
+/* Documentation: pages people read rather than use (rulebook, art bible, tech docs) carry "doc":true in lab.json, kind stays tool. */
+const isDoc=i=>i.doc===true,SHELF={docs:i=>isDoc(i),tools:i=>i.kind==='tool'&&!isDoc(i),protos:i=>i.kind==='prototype'&&!isDoc(i)};
 const PINS=['m1-path','work-status','online-heist'];let ltab='decided',lq='',lpk='';
 function libRows(){
  const dec=items.filter(i=>i.kind==='decision'),q=lq.trim().toLowerCase();
@@ -718,17 +720,16 @@ function libRows(){
   return dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).filter(hit).filter(i=>!lpk||pkgName(i.issue)===lpk)
    .sort((a,b)=>at(a)<at(b)?1:-1).map(i=>{const c=stateOf(i);return row(i,`<span class="tag ${c.cls}">${esc(c.txt)}</span>`,[pkgName(i.issue),day(at(i))].filter(Boolean).map(esc).join(' · '))})}
  if(ltab==='refining')return dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).filter(hit).map(i=>row(i,stageTag(i)||'<span class="tag refine">being refined</span>'));
- const k=ltab==='tools'?'tool':'prototype';
- return items.filter(i=>i.kind===k).filter(hit).map(i=>row(i,i.status?`<span class="tag st">${esc(i.status)}</span>`:''));
+ return items.filter(SHELF[ltab]||(()=>false)).filter(hit).map(i=>row(i,i.status?`<span class="tag st">${esc(i.status)}</span>`:''));
 }
 function draw(){
  drawNeed();
  const dec=items.filter(i=>i.kind==='decision');
  $('pins').innerHTML=PINS.map(id=>items.find(i=>i.id===id)).filter(Boolean).map(i=>`<a class="pin" href="#${esc(i.id)}"><span>${esc(i.title)}</span><small>${esc(i.status||'')}</small></a>`).join('');
- const n={decided:dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).length,tools:items.filter(i=>i.kind==='tool').length,protos:items.filter(i=>i.kind==='prototype').length,
+ const n={decided:dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).length,docs:items.filter(SHELF.docs).length,tools:items.filter(SHELF.tools).length,protos:items.filter(SHELF.protos).length,
   refining:dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).length,ideas:ideas.filter(i=>i.state==='open').length};
- const T=[['decided','Decided'],['tools','Tools'],['protos','Prototypes'],['refining','Being refined'],['ideas','Ideas']];
- $('ltabs').innerHTML=T.map(([k,l])=>`<button type="button" role="tab" data-lt="${k}" aria-selected="${ltab===k}">${l} ${n[k]}</button>`).join('');
+ const T=[['decided','Decided'],['docs','Documentation'],['tools','Tools'],['protos','Prototypes'],['refining','Being refined'],['ideas','Ideas']];
+ $('ltabs').innerHTML=T.filter(([k])=>k!=='docs'||n.docs||ltab==='docs').map(([k,l])=>`<button type="button" role="tab" data-lt="${k}" aria-selected="${ltab===k}">${l} ${n[k]}</button>`).join('');
  const isIdeas=ltab==='ideas';$('libH').textContent=isIdeas&&$('lab').dataset.tab==='ideas'?'Ideas':'Library';$('ideasSec').hidden=isIdeas?!ideasLoaded:true;$('llist').hidden=isIdeas;$('lsearch').hidden=isIdeas;
  $('lpk').hidden=ltab!=='decided';
  if(!$('lpk').options.length)$('lpk').innerHTML='<option value="">All packages</option>'+PKGS.map(p=>`<option>${esc(p[1])}</option>`).join('');
