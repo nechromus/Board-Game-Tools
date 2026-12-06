@@ -256,7 +256,8 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
 async function open(){
  if(!Lab.key()){locked('');return}
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);items=(JSON.parse(t).items)||[]}
- catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
+ catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
+  if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
  const fp=loadFeed(),vp=loadVersions();loadIdeas();
