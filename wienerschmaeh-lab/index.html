@@ -248,8 +248,8 @@ async function open(){
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
- const fp=loadFeed();loadIdeas();loadVersions();
- await loadStates();route();fp.then(loadSince);
+ const fp=loadFeed(),vp=loadVersions();loadIdeas();
+ await loadStates();route();Promise.all([fp,vp]).then(loadSince);
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
  const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
  $('errbar').textContent=bad.length?`Your key can't reach: ${bad.join(', ')}. Open ☰ to lock and enter another key.`:'';
@@ -464,7 +464,7 @@ function openWaits(){const by=new Map();
    pages that are new or have a new version (files changed on main, first-parent, since then; pages you already opened at that
    version don't count), merged PRs, new tickets and thread updates (the work-status feed). The baseline only moves when you
    tap Mark as seen, so a reload never loses anything; the first visit on a device shows the last 24 hours. ---- */
-const LVKEY='wienerschmaeh-lastvisit';let sinceData=null,sinceOpen=new Set(),sinceAll=new Set(),sinceUndo=null,sinceBusy=false;const firstT=Date.now()-864e5;
+const LVKEY='wienerschmaeh-lastvisit';let sinceCmp=null,sinceVerd={},sinceData=null,sinceOpen=new Set(),sinceAll=new Set(),sinceUndo=null,sinceBusy=false;const firstT=Date.now()-864e5;
 function sinceBase(){try{const v=localStorage.getItem(LVKEY);const t=v?new Date(v).getTime():NaN;if(t>0)return{t,first:false}}catch(e){}return{t:firstT,first:true}}
 const isNewSince=iso=>!!iso&&new Date(iso).getTime()>sinceBase().t;
 const OTHER=['','Other',[]];
@@ -502,7 +502,10 @@ async function loadSince(){
    add(pk,{kind:'pr',cls:'mg',lab:'Merged',text:`PR #${p.number} ${p.title}`,at:p.merged_at,href:p.html_url,ext:true})});
   // your verdicts: **Decision:** comments on decision issues touched since then
   const dec=items.filter(i=>i.kind==='decision'&&i.issue&&states[i.issue]&&new Date(states[i.issue].updated_at).getTime()>T);
-  await Promise.all(dec.map(async i=>{try{const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}/comments?since=${encodeURIComponent(iso)}&per_page=100`);
+  // read again only when the issue changed (or the baseline moved)
+  await Promise.all(dec.map(async i=>{try{const u=states[i.issue].updated_at,c0=sinceVerd[i.issue];
+   const cs=c0&&c0.u===u&&c0.T===T?c0.cs:await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}/comments?since=${encodeURIComponent(iso)}&per_page=100`);
+   sinceVerd[i.issue]={u,T,cs};
    cs.filter(c=>new Date(c.created_at).getTime()>T).forEach(c=>{const m=String(c.body||'').match(/^\s*\*\*Decision:\s*([A-Za-z]+)/);if(!m)return;
     const w=m[1].toLowerCase(),cls=w.startsWith('acc')?'accepted':w.startsWith('dec')?'declined':'refine';
     add(pkgOfNumAll(i.issue,touched),{kind:'verdict',cls,lab:m[1],text:i.title||i.id,at:c.created_at,href:'#'+i.id})})}catch(e){}}));
@@ -511,9 +514,12 @@ async function loadSince(){
   vs.forEach(v=>{const o=keepV.get(v.href);if(!o)keepV.set(v.href,v);else o.note=(o.note?o.note+', ':'after ')+v.lab.toLowerCase()+' '+sinceClock(v.at)});
   for(let k=out.length-1;k>=0;k--)if(out[k].kind==='verdict'&&keepV.get(out[k].href)!==out[k])out.splice(k,1);
   // pages: new or a new version on main since then (a page you gave a verdict on since then is covered by that verdict)
-  try{const bc=await baseCommit(T);
-   if(bc&&bc.base!==bc.head){const cmp=await Lab.gh(`/repos/${Lab.APP}/compare/${bc.base}...${bc.head}`);const seenV=jget(VKEY);
-    (cmp.files||[]).forEach(f=>{const it=items.find(i=>pageFile(i)===f.filename);if(!it)return;
+  // the walk and the compare run again only when main has moved (or the baseline did); compare lists at most 300 files
+  try{const ref=await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/main`),hs=ref&&ref.object&&ref.object.sha;
+   if(!sinceCmp||sinceCmp.head!==hs||sinceCmp.T!==T){const bc=await baseCommit(T);
+    sinceCmp={head:hs,T,files:bc&&bc.base!==bc.head?((await Lab.gh(`/repos/${Lab.APP}/compare/${bc.base}...${bc.head}`)).files||[]):[]}}
+   {const seenV=jget(VKEY);
+    sinceCmp.files.forEach(f=>{const it=items.find(i=>pageFile(i)===f.filename);if(!it)return;
      const me=seenV[it.id],cur=vers[it.id];if(me&&me.at&&new Date(me.at).getTime()>T&&cur&&me.sha===cur.sha)return;   // you opened this version already
      if(keepV.has('#'+it.id))return;
      const neu=f.status==='added';
