@@ -870,7 +870,7 @@ function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
 function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey)return;
  const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
  if(h.startsWith('#')){e.preventDefault();const id=decodeURIComponent(h.slice(1));const t=id&&(fd.getElementById(id)||fd.getElementsByName(id)[0]);if(t)t.scrollIntoView({block:'start'});else if(!id)fd.scrollingElement&&fd.scrollingElement.scrollTo(0,0);return}
- if(/^https?:/i.test(h)&&!a.target){a.target='_blank';a.rel='noopener'}})}
+ if(/^https?:/i.test(h)&&(!a.target||a.target==='_self')){a.target='_blank';a.rel='noopener'}})}
 async function route(keep){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();return}
