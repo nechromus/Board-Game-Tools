@@ -143,6 +143,8 @@ a.tag.up{text-decoration:none;cursor:pointer}
 .pr .nx{color:var(--ink)}.pr .nx .w{display:block;color:var(--muted);font-size:13px}
 .pr .rts{grid-column:2/-1;display:grid;gap:4px}
 .pr .rt{display:flex;gap:10px;align-items:center}.pr .rt a{color:var(--muted);text-decoration:none;font-size:13.5px;flex:1;overflow-wrap:anywhere}.pr .rt a:hover{text-decoration:underline}
+.tag.ms{border-color:var(--c,var(--accent));color:var(--c,var(--accent));font-weight:600;flex:none;font-size:12px}
+.msf{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.msf button{min-height:30px;padding:0 10px;font-size:13px}.msf button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .pr .rt button{flex:none;min-height:34px;padding:0 12px;font-size:13.5px;white-space:nowrap}
 .pr .more{min-height:30px;font-size:13.5px;justify-self:start}
 @media(max-width:600px){.pr{grid-template-columns:12px minmax(0,1fr)}.pr .nx,.pr .rts{grid-column:2}}
@@ -207,7 +209,7 @@ a.si:hover .st{text-decoration:underline}
    <section id="sinceSec" data-tabs="now" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
     <div class="since" id="since"></div>
     <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
-   <section id="roomSec" data-tabs="now packages" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
+   <section id="roomSec" data-tabs="now packages" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span><span class="msf" id="msf" role="group" aria-label="Milestone filter"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
   </div>
   <div>
    <section id="libSec" data-tabs="library ideas"><h2 id="libH">Library</h2><div class="pins" id="pins"></div>
@@ -304,6 +306,19 @@ let threadLink={};let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null
    in its line) under 60 minutes old. Hand-offs, finished reviews, done and wait don't count: nobody is working on the package then.
    ▶ Start = label `start: requested` + a `**Start requested**` comment on the ticket; the verdict watcher routes it (CLAUDE.md). */
 const BUSY_MS=90*60e3,REVIEW_MS=60*60e3;let rbusy=false;
+/* Milestones (André, 2026-12-06): a ready ticket in any open GitHub milestone gets that milestone's tag ("M1" from "M1 · First playtest night"),
+   sorts first in its package, and the chips above the packages show only one milestone's tickets. Read live; nothing is hardcoded. */
+const openMs=i=>i.milestone&&i.milestone.state==='open'?i.milestone:null;
+const msShort=m=>String(m.title).split(' · ')[0].trim()||('Milestone '+m.number);
+const MS_HUES=['var(--accent)','var(--ok)','var(--warn)','var(--blue)'];
+const msColor=m=>MS_HUES[(m.number-1)%MS_HUES.length];
+const msTag=i=>{const m=openMs(i);return m?`<span class="tag ms" style="--c:${msColor(m)}" title="${esc(m.title)}">${esc(msShort(m))}</span>`:''};
+let msFilter=(()=>{try{return localStorage.getItem('ws-room-ms')||'all'}catch(e){return 'all'}})();
+function drawMsFilter(){
+ const ms=[...new Map(openIssues.map(openMs).filter(Boolean).map(m=>[m.number,m])).values()].sort((a,b)=>a.number-b.number);
+ if(msFilter!=='all'&&!ms.some(m=>String(m.number)===msFilter))msFilter='all';
+ $('msf').innerHTML=ms.length?[['all','All']].concat(ms.map(m=>[String(m.number),msShort(m)+' only'])).map(([k,l])=>`<button type="button" data-ms="${k}" aria-pressed="${msFilter===k}">${esc(l)}</button>`).join(''):'';
+}
 function roomOf(pk){
  const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});   // feed is newest first
  const mine=u=>pkgOf(u)[0]===pk[0];
@@ -317,16 +332,20 @@ function roomOf(pk){
  const stale=u=>openNums&&(u.issues||[]).length&&u.issues.every(n=>!openNums.has(+n));
  const next=feed.find(u=>u.kind==='next'&&mine(u)&&!stale(u));
  const pri=new Set((next&&next.issues)||[]);
- const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)).sort((a,b)=>(pri.has(b.number)-pri.has(a.number))||b.number-a.number);
+ // tickets in an open milestone first (the nearest due date, then the lowest number), then the package's Next line, then newest
+ const msk=i=>{const m=openMs(i);return m?[0,m.due_on||'9999',m.number]:[1,'',0]};
+ const cmpMs=(a,b)=>{const x=msk(a),y=msk(b);return x[0]-y[0]||(x[1]<y[1]?-1:x[1]>y[1]?1:0)||x[2]-y[2]};
+ const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)&&(msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter))).sort((a,b)=>cmpMs(a,b)||(pri.has(b.number)-pri.has(a.number))||b.number-a.number);
  return {pk,working,waits,decs,next,ready,requested:iss.filter(lab('start: requested'))};
 }
 function drawRoom(){
  if(!openNums){return}
+ drawMsFilter();
  const rs=PKGS.map(roomOf),free=rs.filter(r=>!r.working.length);
  $('roomSec').hidden=false;
  $('roomSum').textContent=free.length?`${free.length} of ${rs.length} have room`:'Every package is busy';
  const tk=(i,r)=>{const req=(i.labels||[]).some(l=>l.name==='start: requested');
-  return `<div class="rt"><a href="https://github.com/${Lab.APP}/issues/${i.number}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a>${req?'<span class="tag when">start requested</span>':`<button type="button" data-start="${i.number}" data-pk="${esc(r.pk[0])}">▶ Start</button>`}</div>`};
+  return `<div class="rt"><a href="https://github.com/${Lab.APP}/issues/${i.number}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a>${msTag(i)}${req?'<span class="tag when">start requested</span>':`<button type="button" data-start="${i.number}" data-pk="${esc(r.pk[0])}">▶ Start</button>`}</div>`};
  // D045 point 2: one row per package, in a fixed order; the state dot says working, waits on you or room
  $('room').innerHTML=rs.map(r=>{
   const busy=r.working.length,you=r.waits.length+r.decs.length;
@@ -335,11 +354,12 @@ function drawRoom(){
   const who=busy?`<span class="w">${r.working.map(u=>esc(u.role||u.thread)).join(', ')} working</span>`:'';
   const all=roomOpen.has(r.pk[0]),show=all?r.ready:r.ready.slice(0,1),rest=r.ready.length-show.length;
   const list=r.ready.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>1?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
-   :'<div class="note">Nothing ready. Time to talk about what comes next here.</div>';
+   :msFilter!=='all'?'<div class="note">Nothing ready in this milestone.</div>':'<div class="note">Nothing ready. Time to talk about what comes next here.</div>';
   const req=r.requested.length?`<div class="note">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
   return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small>${sinceTag(r.pk[0])}</span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span><div class="rts">${req}${list}</div></div>`}).join('');
 }
 const roomOpen=new Set();
+$('msf').onclick=e=>{const b=e.target.closest('button[data-ms]');if(!b)return;msFilter=b.dataset.ms;try{localStorage.setItem('ws-room-ms',msFilter)}catch(e){}drawRoom()};
 $('room').onclick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){openSince(sn.dataset.snew);return}const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
  const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
  rbusy=true;b.disabled=true;$('rmsg').textContent='';
