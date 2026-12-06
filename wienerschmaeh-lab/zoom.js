@@ -40,7 +40,7 @@ const CSS=`
 .labzoom .lzmain.zoomed .lznav{display:none}
 .labzoom .lzfoot{padding:6px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));text-align:center;font-size:13px;opacity:.8}
 @media (max-width:600px){.labzoom .lznav{width:40px;height:56px;font-size:24px}.labzoom .lzorig{display:none!important}.labzoom .lzbar{gap:6px}}
-.labzoom-open{position:absolute;z-index:2147482999;width:36px;height:36px;border:0;border-radius:18px;background:rgba(10,8,6,.72);color:#f3e7c9;font:18px/36px system-ui,sans-serif;text-align:center;cursor:zoom-in;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.labzoom-open{position:absolute;z-index:2147482999;width:44px;height:44px;border:0;border-radius:22px;background:rgba(10,8,6,.72);color:#f3e7c9;font:20px/44px system-ui,sans-serif;text-align:center;cursor:zoom-in;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .labzoom-open[hidden]{display:none}
 `;
 const LINKISH='a[href],button,label,input,select,textarea,summary,[onclick],[role=button],[role=link],[contenteditable]';
@@ -180,7 +180,7 @@ function attach(d,opts){
  /* the ⤢ button: on pictures whose tap belongs to the page, and on every picture of tool pages */
  function placeFab(pic){
   const r=pic.getBoundingClientRect(),sx=W.scrollX||0,sy=W.scrollY||0;
-  fab.style.left=(r.right+sx-42)+'px';fab.style.top=(Math.max(r.top,0)+sy+6)+'px';fab.hidden=false;fabFor=pic;
+  fab.style.left=(r.right+sx-50)+'px';fab.style.top=(Math.max(r.top,0)+sy+6)+'px';fab.hidden=false;fabFor=pic;
  }
  d.addEventListener('pointerover',e=>{
   if(!box.hidden||e.target===fab)return;const pic=picFrom(e.target);
