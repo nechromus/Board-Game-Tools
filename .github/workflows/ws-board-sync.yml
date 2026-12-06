@@ -1,0 +1,119 @@
+# Syncs the private WienerSchmaeh issues onto the "Wiener Schmäh backlog" Projects board.
+# It runs here, in the public repo, because public repos get Actions minutes for free (WienerSchmaeh #503).
+# The private repo's own board sync used about half of the account's monthly minutes.
+#
+# Safety:
+# - Only schedule and manual triggers: no pull_request or issue triggers, so nothing from outside can run it.
+# - The token is an environment secret: Settings → Environments → "board-sync" (deployment branch: main only),
+#   secret PROJECT_TOKEN (classic token of nechromus, scopes `repo` + `project`; fine-grained tokens can't reach
+#   a user-owned Projects board). Without it the job only says so and passes.
+# - The log prints counts only, never issue titles or text: this repo and its logs are public.
+name: WienerSchmaeh board sync
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: ws-board-sync
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: board-sync
+    env:
+      HAS_TOKEN: ${{ secrets.PROJECT_TOKEN != '' }}
+    steps:
+      - name: No token yet
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::No PROJECT_TOKEN in the board-sync environment yet, nothing synced."
+      - name: Sync issues to the board
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const TITLE = 'Wiener Schmäh backlog';
+            const STATUSES = [
+              { name: 'Inbox', color: 'GRAY', description: 'Open questions and ideas, not ready yet' },
+              { name: 'Ready', color: 'BLUE', description: 'Estimated; can be picked up in its package' },
+              { name: 'In progress', color: 'YELLOW', description: 'A role thread is working on it' },
+              { name: 'Peer review', color: 'PURPLE', description: 'A second role checks it before André sees it' },
+              { name: 'Waiting for André', color: 'ORANGE', description: 'Decision page or question waiting for André' },
+              { name: 'Done', color: 'GREEN', description: 'Finished; actuals logged on the issue' },
+            ];
+            const LABEL_STATUS = {
+              'status: inbox': 'Inbox',
+              'status: ready': 'Ready',
+              'status: in progress': 'In progress',
+              'status: in review': 'Peer review',
+              'status: waiting for andré': 'Waiting for André',
+            };
+            const owner = 'nechromus', repo = 'WienerSchmaeh';  // the private game repo; this public repo only runs the sync
+            const gql = (q, v = {}) => github.graphql(q, v);
+
+            // 1. Find or create the project (user-owned).
+            const u = await gql(`query($login:String!){ user(login:$login){ id projectsV2(first:50){ nodes{ id number title url } } } }`, { login: owner });
+            let project = u.user.projectsV2.nodes.find(p => p.title === TITLE);
+            if (!project) {
+              if (context.eventName !== 'workflow_dispatch') { core.notice('Board does not exist yet: run this workflow manually once.'); return; }
+              const r = await gql(`mutation($o:ID!,$t:String!){ createProjectV2(input:{ownerId:$o,title:$t}){ projectV2{ id number title url } } }`, { o: u.user.id, t: TITLE });
+              project = r.createProjectV2.projectV2;
+              const rp = await gql(`query($o:String!,$r:String!){ repository(owner:$o,name:$r){ id } }`, { o: owner, r: repo });
+              await gql(`mutation($p:ID!,$r:ID!){ linkProjectV2ToRepository(input:{projectId:$p,repositoryId:$r}){ clientMutationId } }`, { p: project.id, r: rp.repository.id });
+              core.notice(`Created board ${project.url}`);
+            }
+
+            // 2. Make sure the Status field has our five columns.
+            const fieldQ = `query($p:ID!){ node(id:$p){ ... on ProjectV2 { field(name:"Status"){ ... on ProjectV2SingleSelectField { id options{ id name } } } } } }`;
+            let field = (await gql(fieldQ, { p: project.id })).node.field;
+            const want = STATUSES.map(s => s.name).join('|');
+            if (field.options.map(o => o.name).join('|') !== want) {
+              try {
+                await gql(`mutation($f:ID!,$o:[ProjectV2SingleSelectFieldOptionInput!]!){ updateProjectV2Field(input:{fieldId:$f,singleSelectOptions:$o}){ clientMutationId } }`, { f: field.id, o: STATUSES });
+                field = (await gql(fieldQ, { p: project.id })).node.field;
+              } catch (e) {
+                core.setFailed(`Could not set the Status columns automatically (${e.message}). Rename them by hand to: ${want.replaceAll('|', ', ')}`);
+                return;
+              }
+            }
+            const optionId = Object.fromEntries(field.options.map(o => [o.name, o.id]));
+
+            // 3. Current items on the board.
+            const items = new Map();
+            let after = null;
+            do {
+              const r = await gql(`query($p:ID!,$a:String){ node(id:$p){ ... on ProjectV2 { items(first:100, after:$a){ pageInfo{ hasNextPage endCursor } nodes{ id content{ ... on Issue { id } } fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } }`, { p: project.id, a: after });
+              const page = r.node.items;
+              for (const n of page.nodes) if (n.content && n.content.id) items.set(n.content.id, { id: n.id, status: n.fieldValueByName ? n.fieldValueByName.name : null });
+              after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+            } while (after);
+
+            // 4. Issues to sync: all of them (cheap; only changes cause writes).
+            const issues = (await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 })).filter(i => !i.pull_request)
+              // Ideas from the Lab idea board are notes, not tickets: keep them off the board (CLAUDE.md → Idea board).
+              .filter(i => !i.labels.some(l => (typeof l === 'string' ? l : l.name).toLowerCase() === 'idea'));
+            let added = 0, moved = 0;
+            for (const i of issues) {
+              const labels = i.labels.map(l => (typeof l === 'string' ? l : l.name).toLowerCase());
+              let status = 'Inbox';
+              if (i.state === 'closed') status = 'Done';
+              else {
+                const hit = labels.find(l => LABEL_STATUS[l]);
+                if (hit) status = LABEL_STATUS[hit];
+                else if (labels.includes('decision')) status = 'Waiting for André';
+              }
+              let item = items.get(i.node_id);
+              if (!item) {
+                const r = await gql(`mutation($p:ID!,$c:ID!){ addProjectV2ItemById(input:{projectId:$p,contentId:$c}){ item{ id } } }`, { p: project.id, c: i.node_id });
+                item = { id: r.addProjectV2ItemById.item.id, status: null };
+                added++;
+              }
+              if (item.status !== status) {
+                await gql(`mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){ updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){ clientMutationId } }`, { p: project.id, i: item.id, f: field.id, o: optionId[status] });
+                moved++;
+              }
+            }
+            core.notice(`Board ${project.url}: ${added} added, ${moved} moved, ${issues.length} issues checked.`);
