@@ -865,6 +865,12 @@ $('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return
 $('toIdea').onclick=()=>{ltab='ideas';setTab('ideas');draw();const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
 document.addEventListener('click',e=>{const m=$('menu');if(m.open&&!m.contains(e.target))m.open=false});
 function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
+// WS #547: a page in the srcdoc frame has no URL of its own, so "#x" would load the hub inside the frame.
+// Scroll in the page instead, and open links that leave it in a new tab. A page's own handler wins (defaultPrevented).
+function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey)return;
+ const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
+ if(h.startsWith('#')){e.preventDefault();const id=decodeURIComponent(h.slice(1));const t=id&&(fd.getElementById(id)||fd.getElementsByName(id)[0]);if(t)t.scrollIntoView({block:'start'});else if(!id)fd.scrollingElement&&fd.scrollingElement.scrollTo(0,0);return}
+ if(/^https?:/i.test(h)&&!a.target){a.target='_blank';a.rel='noopener'}})}
 async function route(keep){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();return}
@@ -876,7 +882,7 @@ async function route(keep){
    if(current!==i)return;location.hash='';draw();loadFeed();
    toast(`Decision sent: ${String(i.title||i.id).split(':')[0]} · ${res&&res.word||'done'}. The team picks it up from here.`)}})}else LabDecide.close();
  const f=pageFile(i);
- try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd)};$('frame').srcdoc=html;$('vstate').textContent=''}
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd)};$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)?' '+decTag(i):''} · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
