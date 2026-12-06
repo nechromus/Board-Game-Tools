@@ -75,10 +75,10 @@ const CSS=`
 .labpt-h b{color:var(--ink,light-dark(#2b2118,#ece3d3));font-weight:600}
 .labv{display:flex;flex-wrap:wrap;gap:6px}
 .labv button{flex:1 1 0;min-width:6.5em;max-width:12em;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.labv button[aria-pressed=true]{color:#fff;border-color:transparent}
+.labv button[aria-pressed=true]{color:light-dark(#fff,#17140f);border-color:transparent}
 .labv button[data-v=accept][aria-pressed=true]{background:var(--ok,light-dark(#2f7a3a,#6cc47a))}
 .labv button[data-v=refine][aria-pressed=true]{background:var(--lab-refine)}
-.labv button[data-v=decline][aria-pressed=true]{background:var(--lab-decline)}
+.labv button[data-v=decline][aria-pressed=true]{background:var(--lab-decline);color:#fff}
 .labpt textarea,.labfinal textarea{display:block;width:100%;min-height:46px;resize:vertical;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));border-radius:8px;padding:8px 10px;background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:16px/1.4 "IBM Plex Sans Condensed",system-ui,sans-serif}
 .labfinal{margin:22px 0 8px;padding:14px 16px 16px;border:2px solid var(--accent,light-dark(#8b2a1c,#d97a62));border-radius:14px;background:var(--card,light-dark(#fffdf7,#221d16));display:grid;gap:10px;scroll-margin-top:12px}
 .labfinal h2{margin:0}
@@ -87,14 +87,14 @@ const CSS=`
 .labsum a{color:inherit;text-decoration:underline;text-decoration-color:var(--line,light-dark(#d6c9b1,#3d3428));cursor:pointer;flex:1 1 12em}
 .labsum q{flex:1 1 100%;color:var(--muted,light-dark(#6b5d4c,#a99a84));font-size:14px;quotes:"“" "”"}
 .labchip{font-size:13px;font-weight:600;border-radius:999px;padding:1px 9px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));color:var(--muted,light-dark(#6b5d4c,#a99a84));white-space:nowrap}
-.labchip.accept{background:var(--ok,light-dark(#2f7a3a,#6cc47a));border-color:transparent;color:#fff}
-.labchip.refine{background:var(--lab-refine);border-color:transparent;color:#fff}
+.labchip.accept{background:var(--ok,light-dark(#2f7a3a,#6cc47a));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labchip.refine{background:var(--lab-refine);border-color:transparent;color:light-dark(#fff,#17140f)}
 .labchip.decline{background:var(--lab-decline);border-color:transparent;color:#fff}
 .labh{font-size:13px;color:var(--muted,light-dark(#6b5d4c,#a99a84));margin:0}
 .labh b{color:var(--ink,light-dark(#2b2118,#ece3d3));font-size:15px}
 .labrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .labrow button{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 16px "IBM Plex Sans Condensed",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.labrow button.labsend{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:var(--accent,light-dark(#8b2a1c,#d97a62));color:#fff;flex:1 1 14em}
+.labrow button.labsend{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:var(--accent,light-dark(#8b2a1c,#d97a62));color:light-dark(#fff,#17140f);flex:1 1 14em}
 .labrow button[disabled]{opacity:.5;cursor:not-allowed}
 .lablock{background:var(--accent-bg,color-mix(in srgb,var(--accent,light-dark(#8b2a1c,#d97a62)) 16%,var(--card,light-dark(#fffdf7,#221d16))));border-radius:8px;padding:8px 10px}
 .lablock button{margin-left:6px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--accent,light-dark(#8b2a1c,#d97a62));background:var(--card,light-dark(#fffdf7,#221d16));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif}
