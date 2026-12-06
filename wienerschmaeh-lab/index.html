@@ -341,7 +341,8 @@ $('room').onclick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){open
  catch(err){b.disabled=false;$('rmsg').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
  finally{rbusy=false}};
 /* "needs you" only while you still have something to do (same rule as the Work status page): a wait clears once every PR it
-   names is merged or closed and every decision it names has your verdict or is closed; a wait that names nothing clears once
+   names is merged or closed, every decision it names has your verdict or is closed, and every other ticket it names is
+   closed or its thread starts or finishes that ticket again (a live test, an answer); a wait that names nothing clears once
    its thread posts anything newer */
 /* where a live "needs you" sends you: an open decision's Lab page, else an open PR on GitHub, else the thread, else its ticket */
 function waitGo(u){
@@ -356,7 +357,7 @@ function waitCleared(u){
  if(u.kind!=='wait'||!openNums)return null;
  const prs=waitPRs(u);
  const ws=[];prs.forEach(n=>ws.push({done:!openNums.has(n),txt:`PR #${n} done`}));
- (u.issues||[]).forEach(n=>{const i=items.find(x=>x.kind==='decision'&&+x.issue===+n);if(!i)return;const s=states[i.issue]||{};
+ (u.issues||[]).forEach(n=>{const i=items.find(x=>x.kind==='decision'&&+x.issue===+n);if(!i){const on=feed.some(x=>x.thread===u.thread&&(x.kind==='done'||x.kind==='start')&&x.at>u.at&&(x.issues||[]).map(Number).includes(+n));ws.push({done:on||!openNums.has(+n),txt:on?`#${n} picked up again`:`#${n} closed`});return}const s=states[i.issue]||{};
   const fresh=s.decidedAt&&s.decidedAt>u.at;ws.push({done:!!fresh||!openNums.has(+n),txt:fresh?`you decided ${String(i.title||i.id).split(':')[0]}`:`${String(i.title||i.id).split(':')[0]} closed`})});
  if(ws.length)return ws.every(w=>w.done)?ws.map(w=>w.txt).join(', '):null;
  return feed.some(x=>x.thread===u.thread&&x.kind!=='next'&&x.at>u.at)?'the thread has moved on':null;
