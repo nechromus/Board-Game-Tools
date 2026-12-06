@@ -5,7 +5,7 @@
    Inside a prototype use `const Lab = parent.Lab;`.
    API: Lab.key(), Lab.setKey(k), Lab.gh(path, opts), Lab.ghRaw(path, ref), Lab.checks(), Lab.decide(issue, verdict, comment)
    Deciding point by point (verdict + comment per data-point, drafts, "Decision made"): decide.js
-   Tapping an image link opens it in an overlay instead of downloading it: zoom.js */
+   Every picture (image, canvas, SVG) opens large in an overlay with zoom: zoom.js */
 (function(){
   const KEY='wienerschmaeh-gh-token';
   const API='https://api.github.com';
