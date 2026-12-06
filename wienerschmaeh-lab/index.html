@@ -486,7 +486,7 @@ function openWaits(){const by=new Map();
  waits.filter(u=>!superseded(u)&&!waitCleared(u)).forEach(u=>{const ids=idsOf(u).sort().join(',');
   const k=ids||'t:'+u.thread+':'+u.line;const o=by.get(k);if(!o)by.set(k,u);else if(u.at<o.at)by.set(k,{...o,at:u.at})});
  return [...by.values()]}
-/* ---- Your OK on a merge, right here (#480). A "Your OK" row is one open PR that a thread asked you to OK (a wait naming
+/* ---- Your OK on a merge, right here (WienerSchmaeh #482). A "Your OK" row is one open PR that a thread asked you to OK (a wait naming
    "PR #N", "BGT PR #N" or prs/bgt_prs). It says what the PR changes (the bullets under "## What's in it" in its description),
    links a preview (a "**Preview:** <url>" line in the description), the changes and the thread, and has two buttons:
    ✓ OK, merge   posts "✅ **OK to merge** …" with <!-- lab-ok {"kind":"ok",…} -->
