@@ -48,8 +48,9 @@ code{font:13px ui-monospace,Menlo,monospace}
 #dstate{font-size:13px;color:var(--muted)}
 #update{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #update button.later{border:0;background:none;color:var(--muted)}
-#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:31;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px}
+#toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:16px;z-index:31;max-width:calc(100vw - 32px);overflow-wrap:anywhere;background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px}
 #toast[hidden]{display:none}
+#toast button{min-height:36px;margin-left:10px;padding:0 12px}
 /* recent activity: threads' updates from the private repo (comments on the open work-status issue), loaded with the key */
 .feed{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:2px 12px}
 .ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
@@ -511,11 +512,11 @@ function okRow(r,sent,solo){
  const name=`${hub?'Lab hub ':''}PR #${r.n}`,url=p.html_url||`https://github.com/${r.repo}/pull/${r.n}`;
  const sm=prSummary(p.body),pv=prPreview(p.body),th=u.link||threadLink[u.thread];
  const what=sm.bul?`<ul>${sm.bul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${sm.more?`<p class="pt">…and more in the PR.</p>`:''}`:`<p class="pt">${esc(sm.para||'Open the changes to see what is in it.')}</p>`;
- const links=[pv&&`<a href="${esc(pv)}" target="_blank" rel="noopener">Preview ›</a>`,`<a href="${esc(url)}/files" target="_blank" rel="noopener">Changes on GitHub ›</a>`,th&&`<a href="${esc(th)}" target="_blank" rel="noopener">Thread ›</a>`].filter(Boolean).join('');
+ const links=[th&&p.title&&`<a href="${esc(th)}" target="_blank" rel="noopener" title="${esc(u.thread)}">Thread ›</a>`,pv&&`<a href="${esc(pv)}" target="_blank" rel="noopener">Preview ›</a>`,`<a href="${esc(url)}/files" target="_blank" rel="noopener">Changes on GitHub ›</a>`,th&&!p.title&&`<a href="${esc(th)}" target="_blank" rel="noopener">Thread ›</a>`].filter(Boolean).join('');
  const st=sent?`<span class="oks">${sent.kind==='ok'?'✓ OK sent':'Not yet sent'} ${esc(when(sent.at))} · ${sent.kind==='ok'?`${esc(u.role||'the thread')} merges it next`:'the thread picks it up'}</span>`:'';
  return `<div class="nr okr${sent?' sent':''}" data-ok="${esc(okKey(r))}"><span class="k ok">Your OK</span><span class="tt">`+
   `<a class="t" href="${esc(url)}" target="_blank" rel="noopener">Merge ${esc(name)}${p.title?': '+esc(p.title):''}</a>${!sent&&isNewSince(r.u.at)?'<span class="fl new">new</span>':''}`+
-  `<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)} asks: ${esc(u.line||'')}</small>`+
+  (p.title?`<small>${esc(pkgOf(u)[1])}${th?'':' · '+esc(u.thread)}</small>`:`<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)} asks: ${esc(u.line||'')}</small>`)+
   `<details class="okw"${sent||!solo?'':' open'}><summary>What merging it changes${sm.bul?` (${sm.bul.length}${sm.more?'+':''})`:''}</summary>${what}</details><span class="okl">${links}</span>`+
   (sent?st:`<span class="okb"><button type="button" class="yes" data-okv="ok">✓ OK, merge</button><button type="button" data-okv="no">Not yet…</button></span>`+
    `<div class="oknote" hidden><textarea placeholder="What should change first? (optional)"></textarea><span class="okb"><button type="button" data-okv="not-yet">Send “Not yet”</button><button type="button" data-okv="cancel">Cancel</button></span></div>`)+
@@ -552,8 +553,10 @@ $('need').onclick=async e=>{
  const head=kind==='ok'?`✅ **OK to merge** · ${name}`:`⏸ **Not yet** · ${name}`;
  const body=`${head}\n\n${tx?tx.split('\n').map(l=>'> '+l).join('\n'):(kind==='ok'?'André gives his explicit OK to merge this PR.':'_(no note)_')}\n\nFor: ${u.role?u.role+' · ':''}${u.thread}\n\n<!-- lab-ok ${JSON.stringify(j).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`;
  try{const c=await Lab.gh(`/repos/${Lab.APP}/issues/${target}/comments`,{method:'POST',body:JSON.stringify({body})});
-  okSent[k]={kind,at:c&&c.created_at||new Date().toISOString(),note:tx};drawNeed();
-  toast(kind==='ok'?`OK sent for ${repo===BGT?'hub ':''}PR #${num}. ${u.role||'The thread'} merges it.`:`“Not yet” sent for PR #${num}. The thread picks it up.`)}
+  const prev=okSent[k];okSent[k]={kind,at:c&&c.created_at||new Date().toISOString(),note:tx};drawNeed();
+  // Undo for 10 s: deletes the comment again, so a stray tap merges nothing (the thread checks the comment still exists)
+  const undo=c&&c.id?async()=>{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${c.id}`,{method:'DELETE'});if(prev)okSent[k]=prev;else delete okSent[k];drawNeed()}:null;
+  toast(kind==='ok'?`OK sent for ${repo===BGT?'hub ':''}PR #${num}. ${u.role||'The thread'} merges it.`:`“Not yet” sent for PR #${num}. The thread picks it up.`,undo)}
  catch(err){row.querySelectorAll('button').forEach(x=>x.disabled=false);row.querySelector('.okm').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
  finally{okBusy=false}};
 /* ---- Since your last visit: what changed since you last tapped "Mark as seen" on this device (localStorage), grouped by
@@ -678,7 +681,9 @@ function drawFeed(){
  $('latest').innerHTML=`Latest · ${esc(clock)} · ${esc(pkgOf(u)[1])}: ${esc(u.line||'')}${ws?` · <a href="#work-status">Work status ›</a>`:''}`;
 }
 setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();await loadFeed();loadSince()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
-let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},6000)}
+let toastT=0;function toast(t,undo){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);
+ if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=async()=>{b.disabled=true;clearTimeout(toastT);try{await undo();e.hidden=true}catch(err){e.textContent='Could not undo ('+err.message+'). Tell the thread in the project chat.';toastT=setTimeout(()=>{e.hidden=true},8000)}};e.append(b)}
+ toastT=setTimeout(()=>{e.hidden=true},undo?10000:6000)}
 /* ---- idea board: one issue per idea (label `idea`) in the private repo.
    Flag = label `idea: pick up` + one `role: …` label (none = the producer picks the role) + a comment
    with <!-- lab-idea {"kind":"flag",…} -->; the verdict watcher routes it to the role thread.
