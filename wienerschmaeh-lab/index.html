@@ -483,7 +483,9 @@ function needRows(){
   rows.push({k:'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ask">Answer</span><span class="tt">${esc(u.line||'')}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
  okBy.forEach(r=>{const sent=okSentFor(r);if(sent&&sent.kind==='not-yet'&&sent.at>r.u.at)return;   // "Not yet": back with the thread until it asks again
   rows.push({k:sent?'sent':'ok',at:r.at,html:okRow(r,sent,okBy.size===1)})});
- return rows.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
+ // a merge OK is one quick tap and goes stale within minutes, so OK rows lead (D045 keeps the rest oldest first);
+ // otherwise they sank below the first six behind "+ more"
+ return rows.sort((a,b)=>((b.k==='ok')-(a.k==='ok'))||(a.at<b.at?-1:a.at>b.at?1:0));
 }
 function drawNeed(){
  const all=needRows(),rows=all.filter(r=>r.k!=='sent').concat(all.filter(r=>r.k==='sent')),n=rows.length-all.filter(r=>r.k==='sent').length,dec=rows.filter(r=>r.k==='decide').length;
