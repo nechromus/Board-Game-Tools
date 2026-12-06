@@ -155,6 +155,23 @@ a.tag.up{text-decoration:none;cursor:pointer}
  main[data-tab=now] [data-tabs]:not([data-tabs~=now]),main[data-tab=packages] [data-tabs]:not([data-tabs~=packages]),
  main[data-tab=library] [data-tabs]:not([data-tabs~=library]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
  main[data-tab=ideas] #pins,main[data-tab=ideas] #ltabs{display:none}}
+/* Since your last visit: what changed since you last marked the hub as seen, per device, grouped by package */
+.since{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.sp{border-top:1px solid var(--line)}.sp:first-child{border-top:0}
+.sh{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 24px;gap:4px 10px;align-items:center;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:0;background:none;text-align:left;font:inherit;font-size:14.5px;color:inherit}
+.sh:hover{background:var(--surface)}.sh b{font-weight:600}.sh .sc{color:var(--muted);font-size:13.5px}.sh .sc b{color:var(--ink);font-weight:600}
+.sh .plus{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font-size:15px;line-height:1}
+@media(max-width:600px){.sh{grid-template-columns:minmax(0,1fr) 24px}.sh .sc{grid-row:2;grid-column:1}.sh .plus{grid-row:1/3;grid-column:2}}
+.sl{padding:0 12px 8px}
+.si{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.35;color:inherit;text-decoration:none}
+a.si:hover .st{text-decoration:underline}
+.si .sk{font-size:11.5px;font-weight:600;text-align:center;border-radius:6px;padding:2px 0;border:1px solid var(--line);color:var(--muted);align-self:start}
+.si .sk.accepted{color:var(--ok);border-color:var(--ok)}.si .sk.declined{color:var(--bad);border-color:var(--bad)}.si .sk.refine{color:var(--warn);border-color:var(--warn)}
+.si .sk.page{color:var(--accent);border-color:var(--accent)}.si .sk.mg{color:var(--blue);border-color:var(--blue)}.si .sk.wait{color:var(--bad);border-color:var(--bad)}
+.si small{display:block;color:var(--muted);font-size:12.5px}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:8px}
+.sfoot .note{flex:1 1 200px}
+.tag.snew{border-color:var(--accent);color:var(--accent);font-weight:600;cursor:pointer;background:none;font:600 12px "IBM Plex Sans Condensed";min-height:0;padding:0 8px;margin-top:4px}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head><body>
@@ -178,6 +195,9 @@ a.tag.up{text-decoration:none;cursor:pointer}
   <div>
    <section id="needSec" data-tabs="now"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
+   <section id="sinceSec" data-tabs="now" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
+    <div class="since" id="since"></div>
+    <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
    <section id="roomSec" data-tabs="now packages" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
   </div>
   <div>
@@ -228,8 +248,8 @@ async function open(){
  catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
  $('lock').hidden=true;$('lab').hidden=false;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
- loadFeed();loadIdeas();loadVersions();
- await loadStates();route();
+ const fp=loadFeed(),vp=loadVersions();loadIdeas();
+ await loadStates();route();Promise.all([fp,vp]).then(loadSince);
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
  const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
  $('errbar').textContent=bad.length?`Your key can't reach: ${bad.join(', ')}. Open ☰ to lock and enter another key.`:'';
@@ -308,10 +328,10 @@ function drawRoom(){
   const list=r.ready.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>1?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
    :'<div class="note">Nothing ready. Time to talk about what comes next here.</div>';
   const req=r.requested.length?`<div class="note">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
-  return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small></span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span><div class="rts">${req}${list}</div></div>`}).join('');
+  return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small>${sinceTag(r.pk[0])}</span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span><div class="rts">${req}${list}</div></div>`}).join('');
 }
 const roomOpen=new Set();
-$('room').onclick=async e=>{const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
+$('room').onclick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){openSince(sn.dataset.snew);return}const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
  const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
  rbusy=true;b.disabled=true;$('rmsg').textContent='';
  try{const l=[...new Set([...(i.labels||[]).map(x=>x.name),'start: requested'])];
@@ -382,7 +402,7 @@ async function loadFeed(){
   // reach back to the oldest open PR or open decision, so an older wait for it still shows (at least 48 h, at most 21 days)
   const [op0,prs0]=await side;
   const oldest=[...(prs0||[]).map(p=>p.created_at),...(op0||[]).filter(i=>!i.pull_request&&(i.labels||[]).some(l=>l.name==='decision')).map(i=>i.created_at)].sort()[0];
-  const floor=Date.now()-21*864e5,since=new Date(Math.max(floor,Math.min(Date.now()-2*864e5,oldest?new Date(oldest).getTime():Infinity))).toISOString();
+  const floor=Date.now()-21*864e5,since=new Date(Math.max(floor,Math.min(Date.now()-2*864e5,sinceBase().t,oldest?new Date(oldest).getTime():Infinity))).toISOString();
   // a busy day fills several pages: read the first three side by side, more only if they are all full
   const pageOf=pg=>Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
   const first=await Promise.all([1,2,3].map(pageOf));
@@ -414,11 +434,12 @@ function pkgName(issue){const s=states[issue];const l=s&&(s.labels||[]).map(x=>x
 function needRows(){
  const dec=items.filter(i=>i.kind==='decision'),rows=[];
  dec.filter(i=>stateOf(i).cls==='open').forEach(i=>{const s=states[i.issue]||{};const [code,...rest]=String(i.title||i.id).split(':');
-  rows.push({k:'decide',at:s.created_at||'',html:`<a class="nr" href="#${esc(i.id)}"><span class="k">Decide</span><span class="tt"><b>${esc(rest.length?code:'')}</b>${esc(rest.length?rest.join(':').trim():code)}${decFlag(i)}<small>${esc(pkgName(i.issue)||'Lab')}</small></span><span class="go">›</span></a>`})});
+  const fl=decFlag(i)||(isNewSince(s.created_at)?'<span class="fl new">new</span>':'');
+   rows.push({k:'decide',at:s.created_at||'',html:`<a class="nr" href="#${esc(i.id)}"><span class="k">Decide</span><span class="tt"><b>${esc(rest.length?code:'')}</b>${esc(rest.length?rest.join(':').trim():code)}${fl}<small>${esc(pkgName(i.issue)||'Lab')}</small></span><span class="go">›</span></a>`})});
  openWaits().forEach(u=>{
   if((u.issues||[]).some(n=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===+n);return it&&stateOf(it).cls==='open'}))return;   // already a Decide row
   const ok=waitPRs(u).size>0,g=waitGo(u);
-  rows.push({k:ok?'ok':'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ${ok?'ok':'ask'}">${ok?'Your OK':'Answer'}</span><span class="tt">${esc(u.line||'')}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
+  rows.push({k:ok?'ok':'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ${ok?'ok':'ask'}">${ok?'Your OK':'Answer'}</span><span class="tt">${esc(u.line||'')}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
  return rows.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
 }
 function drawNeed(){
@@ -438,6 +459,119 @@ function openWaits(){const by=new Map();
  feed.filter(u=>u.kind==='wait'&&!waitCleared(u)).forEach(u=>{const ids=[...waitPRs(u)].map(n=>'p'+n).concat((u.issues||[]).map(n=>'i'+n)).sort().join(',');
   const k=ids||'t:'+u.thread+':'+u.line;const o=by.get(k);if(!o)by.set(k,u);else if(u.at<o.at)by.set(k,{...o,at:u.at})});
  return [...by.values()]}
+/* ---- Since your last visit: what changed since you last tapped "Mark as seen" on this device (localStorage), grouped by
+   package. Five kinds, all read with the key from the private repo: your verdicts (**Decision:** comments), decision and tool
+   pages that are new or have a new version (files changed on main, first-parent, since then; pages you already opened at that
+   version don't count), merged PRs, new tickets and thread updates (the work-status feed). The baseline only moves when you
+   tap Mark as seen, so a reload never loses anything; the first visit on a device shows the last 24 hours. ---- */
+const LVKEY='wienerschmaeh-lastvisit';let sinceCmp=null,sinceVerd={},sinceData=null,sinceOpen=new Set(),sinceAll=new Set(),sinceUndo=null,sinceBusy=false;const firstT=Date.now()-864e5;
+function sinceBase(){try{const v=localStorage.getItem(LVKEY);const t=v?new Date(v).getTime():NaN;if(t>0)return{t,first:false}}catch(e){}return{t:firstT,first:true}}
+const isNewSince=iso=>!!iso&&new Date(iso).getTime()>sinceBase().t;
+const OTHER=['','Other',[]];
+function pkgOfLabels(ls){const l=(ls||[]).map(x=>x.name||x).find(n=>String(n).startsWith('package: '));return l&&PKGS.find(x=>x[0]===l.slice(9))||null}
+function pkgOfNumAll(n,extra){n=+n;const i=(extra&&extra[n])||openIssues.find(x=>x.number===n)||states[n];return (i&&pkgOfLabels(i.labels))||pkgOfNum[n]||null}
+/* main's first parent at your last visit: walk back from the head until a commit is older than the baseline */
+async function baseCommit(t){
+ const map={};let head=null;
+ for(let pg=1;pg<=8;pg++){
+  const list=await Lab.gh(`/repos/${Lab.APP}/commits?sha=main&per_page=100&page=${pg}`);if(!list||!list.length)break;
+  list.forEach(c=>map[c.sha]=c);head=head||list[0].sha;
+  let cur=head;while(cur&&map[cur]){const c=map[cur];if(new Date(c.commit.committer.date).getTime()<=t)return{base:cur,head};cur=c.parents&&c.parents[0]&&c.parents[0].sha}
+  if(!cur||list.length<100)break}
+ const u=await Lab.gh(`/repos/${Lab.APP}/commits?sha=main&until=${encodeURIComponent(new Date(t).toISOString())}&per_page=1`).catch(()=>null);   // long away: near enough
+ return u&&u[0]&&head?{base:u[0].sha,head}:null;
+}
+async function loadSince(){
+ if(sinceBusy||!items.length)return;sinceBusy=true;
+ try{
+  const T=sinceBase().t,iso=new Date(T).toISOString(),at=new Date().toISOString(),out=[];
+  const add=(pk,x)=>out.push({...x,pk:pk||OTHER});
+  // tickets and PRs touched since then: new tickets, and labels to place PRs in a package
+  const touched={};
+  for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=all&since=${encodeURIComponent(iso)}&per_page=100&page=${pg}`);r.forEach(i=>touched[i.number]=i);if(r.length<100)break}
+  const skip=['idea','work-status','decision','brainstorm'];
+  Object.values(touched).filter(i=>!i.pull_request&&new Date(i.created_at).getTime()>T&&!(i.labels||[]).some(l=>skip.includes(l.name)))
+   .forEach(i=>add(pkgOfLabels(i.labels),{kind:'ticket',cls:'',lab:'New ticket',text:`#${i.number} ${i.title}`,at:i.created_at,href:i.html_url,ext:true}));
+  // merged PRs
+  const prs=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${pg}`);
+   prs.push(...r.filter(p=>p.merged_at&&new Date(p.merged_at).getTime()>T));if(r.length<100||r.every(p=>new Date(p.updated_at).getTime()<=T))break}
+  prs.forEach(p=>{let pk=pkgOfLabels(p.labels)||pkgOfLabels((touched[p.number]||{}).labels);
+   const txt=(p.title||'')+'\n'+(p.body||'');
+   if(!pk)for(const m of txt.matchAll(/#(\d+)/g)){pk=pkgOfNumAll(m[1],touched);if(pk)break}
+   if(!pk){const d=(p.title||'').match(/\bD\d{3}\b/);const it=d&&items.find(x=>x.kind==='decision'&&String(x.id).toUpperCase().startsWith(d[0]));if(it)pk=pkgOfNumAll(it.issue,touched)}
+   add(pk,{kind:'pr',cls:'mg',lab:'Merged',text:`PR #${p.number} ${p.title}`,at:p.merged_at,href:p.html_url,ext:true})});
+  // your verdicts: **Decision:** comments on decision issues touched since then
+  const dec=items.filter(i=>i.kind==='decision'&&i.issue&&states[i.issue]&&new Date(states[i.issue].updated_at).getTime()>T);
+  // read again only when the issue changed (or the baseline moved)
+  await Promise.all(dec.map(async i=>{try{const u=states[i.issue].updated_at,c0=sinceVerd[i.issue];
+   const cs=c0&&c0.u===u&&c0.T===T?c0.cs:await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}/comments?since=${encodeURIComponent(iso)}&per_page=100`);
+   sinceVerd[i.issue]={u,T,cs};
+   cs.filter(c=>new Date(c.created_at).getTime()>T).forEach(c=>{const m=String(c.body||'').match(/^\s*\*\*Decision:\s*([A-Za-z]+)/);if(!m)return;
+    const w=m[1].toLowerCase(),cls=w.startsWith('acc')?'accepted':w.startsWith('dec')?'declined':'refine';
+    add(pkgOfNumAll(i.issue,touched),{kind:'verdict',cls,lab:m[1],text:i.title||i.id,at:c.created_at,href:'#'+i.id})})}catch(e){}}));
+  // one verdict per decision: the latest (an earlier one on the same page is noted on it)
+  const vs=out.filter(x=>x.kind==='verdict').sort((a,c)=>a.at<c.at?1:-1),keepV=new Map();
+  vs.forEach(v=>{const o=keepV.get(v.href);if(!o)keepV.set(v.href,v);else o.note=(o.note?o.note+', ':'after ')+v.lab.toLowerCase()+' '+sinceClock(v.at)});
+  for(let k=out.length-1;k>=0;k--)if(out[k].kind==='verdict'&&keepV.get(out[k].href)!==out[k])out.splice(k,1);
+  // pages: new or a new version on main since then (a page you gave a verdict on since then is covered by that verdict)
+  // the walk and the compare run again only when main has moved (or the baseline did); compare lists at most 300 files
+  try{const ref=await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/main`),hs=ref&&ref.object&&ref.object.sha;
+   if(!sinceCmp||sinceCmp.head!==hs||sinceCmp.T!==T){const bc=await baseCommit(T);
+    sinceCmp={head:hs,T,files:bc&&bc.base!==bc.head?((await Lab.gh(`/repos/${Lab.APP}/compare/${bc.base}...${bc.head}`)).files||[]):[]}}
+   {const seenV=jget(VKEY);
+    sinceCmp.files.forEach(f=>{const it=items.find(i=>pageFile(i)===f.filename);if(!it)return;
+     const me=seenV[it.id],cur=vers[it.id];if(me&&me.at&&new Date(me.at).getTime()>T&&cur&&me.sha===cur.sha)return;   // you opened this version already
+     if(keepV.has('#'+it.id))return;
+     const neu=f.status==='added';
+     add(it.issue?pkgOfNumAll(it.issue,touched):null,{kind:'page',cls:'page',lab:neu?'New page':'New version',text:it.title||it.id,at:'',href:'#'+it.id})})}}catch(e){}
+  // thread updates (the feed already reaches back to your last visit)
+  const W={start:'Started',note:'Update',review:'Reviewing',handoff:'Review asked',wait:'Needs you',done:'Finished',next:'Next'};
+  feed.filter(u=>new Date(u.at).getTime()>T).forEach(u=>{const th=u.link||threadLink[u.thread],n=(u.issues||[])[0];
+   add(pkgOf(u),{kind:'update',cls:u.kind==='wait'?'wait':'',lab:W[u.kind]||u.kind,text:u.line||'',meta:u.role||u.thread,at:u.at,href:th||(n?`https://github.com/${Lab.APP}/issues/${n}`:''),ext:true})});
+  sinceData={at,base:T,list:out};drawSince();drawRoom();drawNeed();
+ }catch(e){/* no access: no panel */}
+ finally{sinceBusy=false}
+}
+const SORD=['verdict','page','pr','ticket','update'],SCAP={pr:8,update:6};
+const sinceWord=(k,n)=>({verdict:n>1?'verdicts':'verdict',page:n>1?'pages':'page',pr:'merged',ticket:n>1?'tickets':'ticket',update:n>1?'updates':'update'})[k];
+function sinceGroups(){
+ if(!sinceData)return[];const by=new Map();
+ sinceData.list.forEach(x=>{const k=x.pk[0];if(!by.has(k))by.set(k,{pk:x.pk,list:[]});by.get(k).list.push(x)});
+ const order=[...PKGS.map(p=>p[0]),''];return order.filter(k=>by.has(k)).map(k=>by.get(k));
+}
+function sinceTag(k){const g=sinceGroups().find(x=>x.pk[0]===k);if(!g)return '';const n=g.list.filter(x=>x.kind!=='update').length;
+ return n?`<button type="button" class="tag snew" data-snew="${esc(k)}">${n} new since your visit</button>`:''}
+function openSince(k){sinceOpen.add(k);drawSince();if(innerWidth<900)setTab('now');const e=document.querySelector(`.sp[data-k="${CSS.escape(k)}"]`);e&&e.scrollIntoView({block:'start',behavior:'smooth'})}
+function sinceClock(t){const d=new Date(t),today=new Date().toDateString()===d.toDateString();
+ return (today?'today ':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})+', ')+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function drawSince(){
+ if(!sinceData){$('sinceSec').hidden=true;return}
+ $('sinceSec').hidden=false;const b=sinceBase(),gs=sinceGroups();
+ const big=sinceData.list.filter(x=>x.kind!=='update').length;
+ $('sinceN').hidden=!big;$('sinceN').textContent=big;
+ $('sinceWhen').textContent=b.first?'first visit on this device: the last 24 hours':'since '+sinceClock(b.t)+' · this device';
+ $('markSeen').hidden=!gs.length;
+ $('sinceNote').innerHTML=sinceUndo?'Marked as seen. <button type="button" class="more" id="sinceUndo">Undo</button>':gs.length?'Stays until you mark it as seen.':'';
+ if(!gs.length){$('since').innerHTML=`<div class="none" style="border:0">Nothing new since ${esc(sinceClock(b.t))}.</div>`;return}
+ const day=iso=>iso?sinceClock(iso):'';
+ $('since').innerHTML=gs.map(g=>{const k=g.pk[0],open=sinceOpen.has(k);
+  const cnt=SORD.map(kind=>{const n=g.list.filter(x=>x.kind===kind).length;return n?(kind==='update'?`${n} ${sinceWord(kind,n)}`:`<b>${n}</b> ${sinceWord(kind,n)}`):''}).filter(Boolean).join(' · ');
+  let body='';
+  if(open){body=SORD.map(kind=>{const all=g.list.filter(x=>x.kind===kind).sort((a,c)=>a.at<c.at?1:-1);const cap=SCAP[kind],full=sinceAll.has(k+':'+kind);
+    const show=cap&&!full?all.slice(0,cap):all;
+    return show.map(x=>{const tag=x.href?'a':'div',h=x.href?` href="${esc(x.href)}"${x.ext?' target="_blank" rel="noopener"':''}`:'';
+      return `<${tag} class="si"${h}><span class="sk ${x.cls}">${esc(x.lab)}</span><span><span class="st">${esc(x.text)}</span><small>${esc([x.meta,day(x.at),x.note].filter(Boolean).join(' · '))}</small></span></${tag}>`}).join('')
+     +(cap&&all.length>cap?`<button type="button" class="more" data-sall="${esc(k+':'+kind)}"><span class="plus">${full?'−':'+'}</span>${full?'Fewer':`All ${all.length} ${sinceWord(kind,all.length)}`}</button>`:'')}).join('');
+   body=`<div class="sl">${body}</div>`}
+  return `<div class="sp" data-k="${esc(k)}"><button type="button" class="sh" data-sk="${esc(k)}" aria-expanded="${open}"><b>${esc(g.pk[1])}</b><span class="sc">${cnt}</span><span class="plus" aria-hidden="true">${open?'−':'+'}</span></button>${body}</div>`}).join('');
+}
+$('since').onclick=e=>{const a=e.target.closest('button[data-sall]');if(a){const k=a.dataset.sall;sinceAll.has(k)?sinceAll.delete(k):sinceAll.add(k);drawSince();return}
+ const h=e.target.closest('button[data-sk]');if(h){const k=h.dataset.sk;sinceOpen.has(k)?sinceOpen.delete(k):sinceOpen.add(k);drawSince()}};
+$('markSeen').onclick=()=>{if(!sinceData)return;let prev=null;try{prev=localStorage.getItem(LVKEY);localStorage.setItem(LVKEY,sinceData.at)}catch(e){}
+ sinceUndo={prev};const keep=sinceData;sinceData={...keep,list:keep.list.filter(x=>x.at&&x.at>keep.at)};sinceOpen.clear();drawSince();drawRoom();drawNeed();
+ setTimeout(()=>{if(sinceUndo&&sinceUndo.prev===prev){sinceUndo=null;drawSince()}},60e3)};
+$('sinceNote').onclick=e=>{if(!e.target.closest('#sinceUndo')||!sinceUndo)return;try{sinceUndo.prev?localStorage.setItem(LVKEY,sinceUndo.prev):localStorage.removeItem(LVKEY)}catch(e){}
+ sinceUndo=null;sinceData=null;loadSince()};
 /* one "Latest" line; the full feed is the Work status page */
 function drawFeed(){
  const u=feed.find(x=>x.kind!=='next');$('latest').hidden=!u;if(!u)return;
@@ -446,7 +580,7 @@ function drawFeed(){
  const ws=items.find(x=>x.id==='work-status');
  $('latest').innerHTML=`Latest · ${esc(clock)} · ${esc(pkgOf(u)[1])}: ${esc(u.line||'')}${ws?` · <a href="#work-status">Work status ›</a>`:''}`;
 }
-setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();loadFeed()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
+setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();await loadFeed();loadSince()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},6000)}
 /* ---- idea board: one issue per idea (label `idea`) in the private repo.
    Flag = label `idea: pick up` + one `role: …` label (none = the producer picks the role) + a comment
@@ -650,14 +784,14 @@ async function checkUpdates(){
 setInterval(checkUpdates,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()});
 // back on the tab (an iPad keeps old tabs for hours): reload tickets and updates at once, at most once a minute
-let lastBack=0;document.addEventListener('visibilitychange',async()=>{if(document.hidden||!Lab.key()||$('lab').hidden||Date.now()-lastBack<60e3)return;lastBack=Date.now();await loadStates();loadFeed()});
+let lastBack=0;document.addEventListener('visibilitychange',async()=>{if(document.hidden||!Lab.key()||$('lab').hidden||Date.now()-lastBack<60e3)return;lastBack=Date.now();await loadStates();await loadFeed();loadSince()});
 selfSignature().then(s=>{selfSig=s}).catch(()=>{});
 addEventListener('hashchange'
 ,()=>{if(Lab.key()&&items.length)route()});
 $('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';$('ideasSec').hidden=true;['need','llist','pins','ltabs','room'].forEach(x=>$(x).innerHTML='');$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';$('ideasSec').hidden=true;['need','llist','pins','ltabs','room','since'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
 open();
 }
 </script>
