@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WS Lab">
+<title>WS Lab</title>
+<link rel="apple-touch-icon" id="ati" href="data:,">
+<style>
+/* A Lab app on the home screen (WienerSchmaeh D078, #819). One public page for every app: …/wienerschmaeh-lab/app/?a=<id>.
+   The app's name and icon are set at runtime from the private lab.json (read with the key), so no project content is in
+   this public repo; the bookmark's own URL carries the name, shelf and icon (t, s, i) so the key screen can show them
+   before a key is there. Home-screen apps on the iPad keep their own storage (WebKit bug 181849), so each asks for the key
+   once. The key stays on this device, in this app only, and is sent only to api.github.com: never in a URL or a repo.
+   a=lab is the whole Lab ("WS Lab"). */
+:root{color-scheme:light dark;--bg:light-dark(#efe7d6,#17140f);--surface:light-dark(#f8f3e8,#211c15);--raise:light-dark(#fffdf7,#2a241b);--ink:light-dark(#2b2118,#ece3d3);--muted:light-dark(#6b5d4c,#a99a84);--line:light-dark(#d6c9b1,#3d3428);--accent:light-dark(#8b2a1c,#d97a62);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068);--warn:light-dark(#9a6a12,#e0b25a);--blue:light-dark(#1f4e78,#7fb0dd)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Condensed",system-ui,-apple-system,sans-serif}
+button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:600 15px system-ui,-apple-system,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:16px ui-monospace,Menlo,monospace;background:var(--raise);color:var(--ink)}
+.key{max-width:460px;margin:0 auto;padding:max(12vh,env(safe-area-inset-top)) 18px 30px;display:grid;gap:12px;justify-items:center;text-align:center}
+.ic{width:84px;height:84px;border-radius:20px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 -3px 0 #0002,0 2px 8px #0003}
+.ic svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.key h1{font:400 28px/1.1 "IM Fell English SC",Georgia,serif;margin:0}
+.key p{margin:0;color:var(--muted);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.msg{color:var(--bad);font-size:14px;min-height:1.4em}
+details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer;color:var(--accent);font-weight:600}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#frame{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
+/* bottom left: the tools keep their own bars at the top */
+#corner{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:15}
+#corner>summary{list-style:none;width:44px;height:44px;font-size:18px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--raise) 80%,transparent);border:1px solid var(--line);font-weight:700;cursor:pointer;opacity:.7;box-shadow:0 2px 8px #0003}
+#corner>summary::-webkit-details-marker{display:none}#corner[open]>summary{opacity:1}
+#corner .mp{position:absolute;left:0;bottom:52px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;min-width:230px;box-shadow:0 8px 28px #0004}
+#corner .mp button,#corner .mp a{justify-content:flex-start}
+#corner header{display:flex;flex-wrap:wrap;gap:6px}#corner #lcbar{margin:0;width:100%}#corner #lcbar button{flex:1;justify-content:flex-start}
+#update{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px #0005}
+#toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:16px;z-index:31;max-width:calc(100vw - 32px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;font-size:15px}
+.add{position:fixed;inset:0;z-index:40;background:#000a;display:grid;place-items:center;padding:20px}
+.add .card{background:var(--raise);border-radius:16px;padding:20px;max-width:420px;display:grid;gap:12px;justify-items:center;text-align:center}
+.add ol{text-align:left;margin:0;padding-left:22px;font-size:16px}.add li{margin:6px 0}
+.add .arrow{position:fixed;top:6px;right:22px;font-size:44px;color:#fff;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
+[hidden]{display:none!important}
+</style></head><body>
+<section class="key" id="lock" hidden>
+ <span class="ic" id="kic"></span><h1 id="kname">WS Lab</h1>
+ <p id="kwhy">This app has no GitHub key yet. Home-screen apps on the iPad keep their own storage, so each one asks once.</p>
+ <div class="row"><input id="tok" type="password" autocomplete="current-password" name="password" placeholder="GitHub key" aria-label="GitHub key"><input type="text" name="username" autocomplete="username" value="wienerschmaeh-lab" hidden readonly></div>
+ <div class="row"><button type="button" id="paste">Paste</button><button type="button" class="primary" id="open" style="flex:1">Open</button></div>
+ <div class="msg" id="msg"></div>
+ <details><summary>Which key? (the same as the Lab's)</summary><ol>
+  <li>github.com → Settings → Developer settings → Fine-grained tokens.</li>
+  <li>Repository: <code>WienerSchmaeh</code>.</li>
+  <li>Permissions: Issues – Read and write; Pull requests – Read and write; Contents – Read-only.</li>
+ </ol><p>The key stays on this device, in this app only, and is sent only to api.github.com. It is never in a URL, a link or a repo.</p></details>
+</section>
+<div id="app" hidden><iframe id="frame" title="Lab app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe></div>
+<details id="corner" hidden><summary aria-label="Menu">☰</summary><div class="mp">
+ <header id="chead"></header>
+ <button type="button" id="reload">↻ Reload / update</button>
+ <a class="btn" id="tolab" href="../">⌂ Open the Lab</a>
+ <button type="button" id="forget">🔒 Lock (forget key)</button></div></details>
+<div id="update" hidden role="status"><span id="utext">A new version is available.</span><button class="primary" id="ugo" type="button">Reload</button><button id="ulater" type="button">Later</button></div>
+<div id="toast" hidden role="status"></div>
+<div class="add" id="add" hidden><span class="arrow" aria-hidden="true">⬆</span><div class="card"><span class="ic" id="aic"></span><b id="aname" style="font-size:19px"></b>
+ <ol><li>Tap <b>Share ⬆</b> (top right in Chrome, or in Safari's bar).</li><li>Tap <b>Add to Home Screen</b>. The name and icon are filled in.</li></ol>
+ <p style="margin:0;color:var(--muted);font-size:14px">On first start the app asks for the key once.</p><button type="button" class="primary" id="addok">Got it</button></div></div>
+<script src="../lab.js"></script>
+<script src="../zoom.js"></script>
+<script src="../apps.js"></script>
+<script src="../comments.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search),A=(q.get('a')||'lab').replace(/[^\w.-]/g,'');
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let item={id:A,title:q.get('t')||(A==='lab'?'WS Lab':A),shelf:q.get('s')||'',icon:q.get('i')||(A==='lab'?'lab':'grid')};
+if(A==='lab')item={id:'lab',title:'WS Lab',shelf:'lab',icon:'lab'};
+function brand(i){
+ const name=i.id==='lab'?'WS Lab':LabApps.name(i);
+ document.title=name;document.querySelector('meta[name=apple-mobile-web-app-title]').content=name;
+ try{const png=LabApps.png(i,180);$('ati').href=png;let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.append(l)}l.href=png}catch(e){}
+ const tile=`<span>${LabApps.svg(i.icon)}</span>`;['kic','aic'].forEach(id=>{$(id).style.background=i.id==='lab'?LabApps.COLOR.lab:(LabApps.COLOR[i.shelf]||'#5e5446');$(id).innerHTML=LabApps.svg(i.icon)});
+ $('kname').textContent=$('aname').textContent=name;
+}
+brand(item);
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true},6000)}
+function locked(why){$('app').hidden=true;$('corner').hidden=true;$('lock').hidden=false;$('msg').textContent=why||''}
+/* "Put on home screen" from the Lab opens ?a=<id>&add=1 in the browser: show the two taps */
+if(q.get('add')==='1'&&!standalone){$('add').hidden=false;$('addok').onclick=()=>{$('add').hidden=true;if(A==='lab')location.replace('../')}}
+const pageFile=i=>`lab/${i.id}/${i.file||'index.html'}`;
+let seenSha='';
+async function blobSha(text){const enc=new TextEncoder(),b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
+ const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function start(){
+ if(A==='lab'){if(q.get('add')==='1'&&!standalone)return;location.replace('../'+location.hash);return}   // the whole Lab: the hub asks for its own key
+ if(!Lab.key()){locked('');return}
+ let items;
+ try{items=(JSON.parse(await Lab.ghRaw('lab/lab.json')).items)||[]}
+ catch(e){locked(e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+'). Paste another one.');
+  if(e.code==='ratelimit'&&e.reset)setTimeout(start,Math.max(5e3,e.reset-Date.now()+5e3));return}
+ const i=items.find(x=>x.id===A);if(!i){locked(`There is no app “${A}” in the Lab any more. Open the Lab to find it.`);$('tok').hidden=true;return}
+ item=i;brand(i);
+ $('lock').hidden=true;$('app').hidden=false;$('corner').hidden=false;
+ const f=pageFile(i),fr=$('frame'),at=(location.hash.match(/[?&]at=([^&]+)/)||[])[1];
+ try{const html=await Lab.ghRaw(f);seenSha=await blobSha(html);
+  LabComments.attach(i,fr,{at:at?decodeURIComponent(at):null});
+  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded()};fr.srcdoc=html}
+ catch(e){locked('Could not load the app ('+e.message+').')}
+}
+/* comments (D080): 💬 lives in the ☰ menu; Take me there stays here for this app, else opens the Lab */
+LabComments.init({toast,go:b=>{const s=String(b||'');const m=s.match(/^#?([^?]+)\?at=(.*)$/);
+  if(m&&m[1]===A){$('corner').open=false;LabComments.restore(decodeURIComponent(m[2]));return}
+  location.href='../'+(s.startsWith('#')?s:'#'+s)},versionOf:()=>({sha:seenSha}),hasApp:()=>false});
+LabComments.mount($('chead'),document.body);
+$('paste').onclick=async()=>{try{$('tok').value=(await navigator.clipboard.readText()).trim();$('open').focus()}catch(e){$('msg').textContent='Paste is blocked here: long-press the field and choose Paste.'}};
+$('open').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';start()};
+$('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('open').click()});
+$('forget').onclick=()=>{Lab.setKey(null);$('corner').open=false;LabComments.detach();$('frame').srcdoc='';locked('')};
+$('reload').onclick=()=>location.reload();
+document.addEventListener('click',e=>{const c=$('corner');if(c.open&&!c.contains(e.target))c.open=false});
+/* always the latest: check the app's file on main every 2 minutes and when the app comes back */
+async function check(){if(document.hidden||!Lab.key()||$('app').hidden||!seenSha)return;
+ try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${pageFile(item)}?t=${Date.now()}`);if(j&&j.sha&&j.sha!==seenSha){$('update').hidden=false}}catch(e){}}
+$('ugo').onclick=()=>location.reload();$('ulater').onclick=()=>{$('update').hidden=true;seenSha='later'};
+setInterval(check,120e3);document.addEventListener('visibilitychange',check);
+start();
+}
+</script>
+</body></html>
