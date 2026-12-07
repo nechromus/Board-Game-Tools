@@ -14,7 +14,7 @@ const DONE_DAYS=7;                            // reviewed cards stay listed this
 const KIND={good:['👍','Good'],change:['✏️','Change something'],rethink:['✗','Not what I wanted']};
 const $=id=>document.getElementById(id);
 let H=null;const esc=s=>H.esc(s),when=s=>H.when(s),toast=(t,u)=>H.toast(t,u),pkgOfLabels=l=>H.pkgOfLabels(l);
-let cards=[],openSet=new Set(),showDone=false,busy=false,loaded=false;
+let cards=[],openSet=new Set(),showDone=false,showWait=false,busy=false,loaded=false;
 const pics=new Map();   // repo path -> object URL (pictures are in the private repo, so they load with the key)
 const tag=(s,re)=>{let best=null;for(const m of String(s||'').matchAll(re)){try{best=JSON.parse(m[1])}catch(e){}}return best};
 const names=i=>(i.labels||[]).map(l=>l.name||l);
@@ -56,7 +56,8 @@ async function load(){
  }));
  cards=out.sort((a,b)=>a.i.closed_at<b.i.closed_at?1:-1);loaded=true;draw();
 }
-const isNew=c=>!c.rev;
+const isNew=c=>!c.rev&&!!c.done;            // ready for you: the report is in
+const isWait=c=>!c.rev&&!c.done;            // not ready yet: the role hasn't posted its report
 function stateTxt(c){
  if(!c.rev)return '';const [e,w]=KIND[c.rev.kind]||['',''];
  if(c.fol&&c.fol.followup){const n=c.fol.followup,open=c.fol.state!=='closed';
@@ -72,7 +73,7 @@ function cardHTML(c){
   `<span class="note">Tap the picture to see it full size.</span></div>`:'';
  const body=d?`<h4>You asked for</h4><p>${esc(d.asked)}</p><h4>What was built</h4><ul>${(d.built||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`+
    ((d.try||[]).length?`<div class="rvtry">${d.try.filter(t=>/^https:\/\//.test(t.url||'')).map(t=>`<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.label)}</a>`).join('')}</div>`:'')
-  :`<p class="rvmiss">Report missing: the role hasn't posted its "What was done" yet (tools/done.py). You can still give feedback.</p>`;
+  :`<p class="rvmiss">Not ready for your review yet: ${esc(roles||'the role')} still has to post what was done, with pictures. It moves up to your list by itself once that's in. You can give feedback now if you want to.</p>`;
  const ev=[c.est.e&&'estimate '+c.est.e,c.est.a&&'actual '+c.est.a+' AI',c.est.you&&'your time '+c.est.you].filter(Boolean).join(' · ');
  const by=[d&&d.role||roles,d&&d.reviewed&&'reviewed by '+d.reviewed].filter(Boolean).join(' · ');
  const st=stateTxt(c);
@@ -83,19 +84,21 @@ function cardHTML(c){
 }
 function rowHTML(c){
  const i=c.i,o=openSet.has(i.number),st=stateTxt(c);
- return `<div class="rvrow${isNew(c)?' new':''}${o?' open':''}" data-n="${i.number}"><button type="button" class="rvhead" aria-expanded="${o}">`+
-  `<span class="tt"><b>#${i.number} · ${esc(i.title.replace(/^🔜\s*/,''))}</b><small>closed ${esc(when(i.closed_at))}${c.done?'':' · report missing'}</small></span>`+
-  `<span class="rvst">${isNew(c)?'<span class="fl new">new</span>':esc(st)}</span><span class="plus" aria-hidden="true">${o?'−':'+'}</span></button>${o?cardHTML(c):''}</div>`;
+ return `<div class="rvrow${isNew(c)?' new':''}${isWait(c)?' wait':''}${o?' open':''}" data-n="${i.number}"><button type="button" class="rvhead" aria-expanded="${o}">`+
+  `<span class="tt"><b>#${i.number} · ${esc(i.title.replace(/^🔜\s*/,''))}</b><small>closed ${esc(when(i.closed_at))}${c.done?'':' · waiting for the report'}</small></span>`+
+  `<span class="rvst">${isNew(c)?'<span class="fl new">new</span>':isWait(c)?'<span class="fl wait">not ready yet</span>':esc(st)}</span><span class="plus" aria-hidden="true">${o?'−':'+'}</span></button>${o?cardHTML(c):''}</div>`;
 }
 function draw(){
  const sec=$('revSec');if(!sec)return;
  const cut=Date.now()-DONE_DAYS*864e5;
- const nw=cards.filter(isNew),old=cards.filter(c=>!isNew(c)&&new Date(c.rev.at).getTime()>cut);
- sec.hidden=!loaded||!(nw.length||old.length);
+ const nw=cards.filter(isNew),wt=cards.filter(isWait),old=cards.filter(c=>c.rev&&new Date(c.rev.at).getTime()>cut);
+ sec.hidden=!loaded||!(nw.length||wt.length||old.length);
  $('revN').hidden=!nw.length;$('revN').textContent=nw.length;
  const groups=new Map();nw.forEach(c=>{const p=pkg(c);if(!groups.has(p[1]))groups.set(p[1],[]);groups.get(p[1]).push(c)});
+ const more=(id,on,label,list)=>list.length?`<button type="button" class="more" id="${id}"><span class="plus">${on?'−':'+'}</span>${label} (${list.length})</button>`+(on?list.map(rowHTML).join(''):''):'';
  $('rev').innerHTML=(nw.length?[...groups].map(([n,cs])=>`<div class="rvpk">${esc(n)}</div>`+cs.map(rowHTML).join('')).join(''):'<div class="none">Nothing new to review. Thanks!</div>')+
-  (old.length?`<button type="button" class="more" id="revOld"><span class="plus">${showDone?'−':'+'}</span>${showDone?'Hide':'Show'} what you reviewed (${old.length})</button>`+(showDone?old.map(rowHTML).join(''):''):'');
+  more('revWait',showWait,'Not ready yet: waiting for the report',wt)+
+  more('revOld',showDone,(showDone?'Hide':'Show')+' what you reviewed',old);
  fill();
 }
 async function fill(){
@@ -117,6 +120,7 @@ async function send(c,kind,note,row){
 document.addEventListener('click',e=>{
  if(!e.target.closest||!e.target.closest('#revSec'))return;
  if(e.target.closest('#revOld')){showDone=!showDone;draw();return}
+ if(e.target.closest('#revWait')){showWait=!showWait;draw();return}
  const row=e.target.closest('.rvrow');if(!row)return;const n=+row.dataset.n,c=cards.find(x=>x.i.number===n);if(!c)return;
  if(e.target.closest('.rvhead')){openSet.has(n)?openSet.delete(n):openSet.add(n);draw();return}
  const t=e.target.closest('[data-pic]');if(t){const k=+t.dataset.pic,p=c.done.pics[k],m=row.querySelector('.rvmain');
