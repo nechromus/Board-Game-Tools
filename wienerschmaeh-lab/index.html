@@ -137,6 +137,23 @@ a.tag.up{text-decoration:none;cursor:pointer}
 .okb button.yes{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#17140f)}
 .oknote{display:grid;gap:6px;margin-top:6px}.oknote textarea{min-height:64px}.oknote[hidden]{display:none}
 .oks{display:inline-block;font-size:12.5px;color:var(--muted);margin-top:4px}.okm{font-size:13px;color:var(--bad)}
+/* Review finished work (WienerSchmaeh D069): review.js */
+.rvpk{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}
+.rvrow{background:var(--raise);border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}.rvrow.new{border-color:var(--accent)}
+.rvhead{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:10px;align-items:center;width:100%;padding:9px 11px;cursor:pointer;min-height:44px}
+.rvhead .tt{overflow-wrap:anywhere;line-height:1.35}.rvhead small{display:block;color:var(--muted);font-size:12.5px}.rvhead .plus{color:var(--accent);font-weight:600}
+.rvst{font-size:12.5px;color:var(--muted);text-align:right;max-width:46%}
+.rvcard{border-top:1px solid var(--line)}
+.rvshots{padding:10px 11px 0}.rvmain{display:block;width:100%;min-height:120px;max-height:80vh;object-fit:contain;background:#0b0907;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.rvthumbs{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.rvthumbs button{all:unset;cursor:pointer;border:2px solid transparent;border-radius:8px;font-size:12px;color:var(--muted);text-align:center;flex:0 0 auto}
+.rvthumbs button[aria-current=true]{border-color:var(--accent);color:var(--accent)}.rvthumbs img{display:block;height:60px;width:auto;max-width:120px;object-fit:cover;border-radius:6px}
+img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:none}
+.rvtext{padding:8px 11px}.rvtext h4{margin:6px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.rvtext p{margin:0 0 6px}.rvtext ul{margin:0 0 8px;padding-left:18px}
+.rvtry{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.rvtry a{border:1px solid var(--blue);color:var(--blue);border-radius:8px;padding:4px 10px;text-decoration:none;font-size:14px}
+.rvmiss{color:var(--warn)}
+.rvfb{display:grid;gap:6px;padding:10px 11px;border-top:1px solid var(--line);background:var(--surface)}.rvfb[hidden]{display:none}.rvfb textarea{min-height:56px}
+.rvfb.sent{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}.rvfb.sent[hidden]{display:none}.rvfb q{color:var(--muted)}
+.rvb{display:flex;flex-wrap:wrap;gap:8px}.rvb button{min-height:42px}.rvb button.yes{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#17140f)}
 .fl{display:inline-block;font-size:11.5px;border:1px solid;border-radius:9px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}.fl.new{color:var(--accent)}.fl.draft{color:var(--warn)}
 .none{background:var(--raise);border:1px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted)}
 .pk{background:var(--raise);border:1px solid var(--line);border-radius:10px}
@@ -210,6 +227,7 @@ a.si:hover .st{text-decoration:underline}
   <div>
    <section id="needSec" data-tabs="now"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
+   <section id="revSec" data-tabs="now" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
    <section id="sinceSec" data-tabs="now" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
     <div class="since" id="since"></div>
     <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
@@ -244,6 +262,7 @@ a.si:hover .st{text-decoration:underline}
 <script src="lab.js"></script>
 <script src="decide.js"></script>
 <script src="zoom.js"></script>
+<script src="review.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -267,7 +286,7 @@ async function open(){
   if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
- const fp=loadFeed(),vp=loadVersions();loadIdeas();
+ const fp=loadFeed(),vp=loadVersions();loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});LabReview.load();
  await loadStates();route();Promise.all([fp,vp]).then(loadSince);
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
  const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
@@ -908,7 +927,7 @@ window.addEventListener('message',e=>{
 const enc=new TextEncoder();
 async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
  const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const SELF=['index.html','lab.js','decide.js','zoom.js'];let selfSig=null;const seen={};let snoozed='';
+const SELF=['index.html','lab.js','decide.js','zoom.js','review.js'];let selfSig=null;const seen={};let snoozed='';
 async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
 async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
 function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;
