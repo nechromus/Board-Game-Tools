@@ -295,6 +295,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NEED={issues:'Decisions (issues)',contents:'Repo files'};
 let items=[],states={},current=null;
+/* "D071" -> "D071 “The map workshop”" wherever a line names a decision page without its name (André, 2026-12-07) */
+let dnMap=null,dnKey='';
+function dn(txt){txt=String(txt||'');if(!/\bD\d{3}\b/.test(txt))return txt;
+ const key=items.length+'/'+(typeof openIssues!=='undefined'?openIssues.length:0);
+ if(!dnMap||dnKey!==key){dnMap={};dnKey=key;const add=t=>{const m=String(t||'').match(/^(D\d{3})\s*[:·–-]\s*(.+)$/i);if(m)dnMap[m[1].toUpperCase()]=m[2].replace(/\s*\([^)]*\)\s*$/,'').trim()};
+  items.forEach(it=>{if(it.kind==='decision')add(it.title)});(typeof openIssues!=='undefined'?openIssues:[]).forEach(i=>add(i.title))}
+ const low=txt.toLowerCase();
+ return txt.replace(/\bD(\d{3})\b(?![-\w])/g,(x,n)=>{const t=dnMap['D'+n];return t&&!low.includes(t.toLowerCase())?`${x} “${t}”`:x})}
 function locked(msg){$('lab').hidden=true;$('viewer').hidden=true;$('lock').hidden=false;$('msg').textContent=msg||''}
 function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  const l=(s.labels||[]).map(x=>x.name);
@@ -405,7 +413,7 @@ function drawRoom(){
  $('room').innerHTML=rs.map(r=>{
   const busy=r.working.length,you=r.waits.length+r.decs.length;
   const [lab,col]=you?['waits on you','var(--warn)']:busy?['working','var(--blue)']:['room','var(--ok)'];
-  const line=r.next?esc(r.next.line):busy?esc(r.working[0].line||''):'';
+  const line=r.next?esc(dn(r.next.line)):busy?esc(r.working[0].line||''):'';
   const who=busy?`<span class="w">${r.working.map(u=>esc(u.role||u.thread)).join(', ')} working</span>`:'';
   const all=roomOpen.has(r.pk[0]),show=all?r.ready:r.ready.slice(0,1),rest=r.ready.length-show.length;
   const list=r.ready.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>1?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
@@ -459,7 +467,7 @@ function drawWorks(rs){
   const col=g.r?(g.r.waits.length+g.r.decs.length?'var(--warn)':inw?'var(--blue)':'var(--ok)'):'var(--muted)';
   const top=g.works[0],nx=g.ready[0];
   const all=stackAll.has(g.key),show=all?g.ready:g.ready.slice(0,3),rest=g.ready.length-show.length;
-  const wk=w=>`<div class="wk ${w.st==='quiet'?'quiet':''}"><span class="st ${w.st==='work'?'':w.st}"></span><a ${link(w.i.number)}><span class="n">#${w.i.number}</span> ${esc(w.i.title)}<small>${w.sub}</small></a>${msTag(w.i)}</div>`;
+  const wk=w=>`<div class="wk ${w.st==='quiet'?'quiet':''}"><span class="st ${w.st==='work'?'':w.st}"></span><a ${link(w.i.number)}><span class="n">#${w.i.number}</span> ${esc(dn(w.i.title))}<small>${w.sub}</small></a>${msTag(w.i)}</div>`;
   const rk=i=>`<div class="wk"><a ${link(i.number)}><span class="n">#${i.number}</span> ${esc(i.title)}</a>${msTag(i)}${start(i,g.key)}</div>`;
   const stack=g.r?(g.ready.length?show.map(rk).join('')+(rest>0?`<button type="button" class="more" data-wmore="${esc(g.key)}"><span class="plus">+</span>${rest} more approved</button>`:all&&g.ready.length>3?`<button type="button" class="more" data-wmore="${esc(g.key)}"><span class="plus">−</span>Fewer</button>`:'')
     :`<div class="empty">Nothing approved yet${inbox(g.key)?`; ${inbox(g.key)} ticket${inbox(g.key)>1?'s':''} wait in the inbox`:''}. Time to talk about what comes next.</div>`):'<div class="empty">Process tickets have no approved stack.</div>';
@@ -530,7 +538,7 @@ function refineStage(i){
  return{cls:'idle',txt:'not picked up yet'};
 }
 const stageTag=i=>{if(stateOf(i).cls!=='refine')return '';const g=refineStage(i);if(!g)return '';
- return `<span class="tag stage ${g.cls}"${g.u?` title="${esc(g.u.line)}"`:''}>${esc(g.txt)}</span>`};
+ return `<span class="tag stage ${g.cls}"${g.u?` title="${esc(dn(g.u.line))}"`:''}>${esc(g.txt)}</span>`};
 /* work packages: a ticket's `package: …` label; an update's own package, else its tickets' label, else its role */
 const PKGS=[['game design','Game design',['systems','balancing']],['story & missions','Story & missions',['narrative','level']],
  ['tech architecture','Technical architecture',['developer','tech lead']],['art pipeline','Art pipeline',['ux','art']],['surveys','Play-group surveys',[]]];
@@ -593,7 +601,7 @@ function needRows(){
   const prs=[...[...waitPRs(u)].filter(n=>openPRs.some(p=>p.number===n)).map(n=>({repo:Lab.APP,n})),...[...bgtPRs(u)].filter(n=>!bgtPR[n]||bgtPR[n].state!=='closed').map(n=>({repo:BGT,n}))];
   if(prs.length){prs.forEach(r=>{const k=r.repo+'#'+r.n,o=okBy.get(k);if(!o||u.at>o.u.at)okBy.set(k,{...r,u,at:o&&o.at<u.at?o.at:u.at})});return}
   const g=waitGo(u);
-  rows.push({k:'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ask">Answer</span><span class="tt">${esc(u.line||'')}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
+  rows.push({k:'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ask">Answer</span><span class="tt">${esc(dn(u.line||''))}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
  okBy.forEach(r=>{const sent=okSentFor(r);if(sent&&sent.kind==='not-yet'&&sent.at>r.u.at)return;   // "Not yet": back with the thread until it asks again
   rows.push({k:sent?'sent':'ok',at:r.at,html:okRow(r,sent,okBy.size===1)})});
  // a merge OK is one quick tap and goes stale within minutes, so OK rows lead (D045 keeps the rest oldest first);
@@ -653,7 +661,7 @@ function okRow(r,sent,solo){
  const st=sent?`<span class="oks">${sent.kind==='ok'?'✓ OK sent':'Not yet sent'} ${esc(when(sent.at))} · ${sent.kind==='ok'?`${esc(u.role||'the thread')} merges it next`:'the thread picks it up'}</span>`:'';
  return `<div class="nr okr${sent?' sent':''}" data-ok="${esc(okKey(r))}"><span class="k ok">Your OK</span><span class="tt">`+
   `<a class="t" href="${esc(url)}" target="_blank" rel="noopener">Merge ${esc(name)}${p.title?': '+esc(p.title):''}</a>${!sent&&isNewSince(r.u.at)?'<span class="fl new">new</span>':''}`+
-  (p.title?`<small>${esc(pkgOf(u)[1])}${th?'':' · '+esc(u.thread)}</small>`:`<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)} asks: ${esc(u.line||'')}</small>`)+
+  (p.title?`<small>${esc(pkgOf(u)[1])}${th?'':' · '+esc(u.thread)}</small>`:`<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)} asks: ${esc(dn(u.line||''))}</small>`)+
   `<details class="okw"${sent||!solo?'':' open'}><summary>What merging it changes${sm.bul?` (${sm.bul.length}${sm.more?'+':''})`:''}</summary>${what}</details><span class="okl">${links}</span>`+
   (sent?st:`<span class="okb"><button type="button" class="yes" data-okv="ok">✓ OK, merge</button><button type="button" data-okv="no">Not yet…</button></span>`+
    `<div class="oknote" hidden><textarea placeholder="What should change first? (optional)"></textarea><span class="okb"><button type="button" data-okv="not-yet">Send “Not yet”</button><button type="button" data-okv="cancel">Cancel</button></span></div>`)+
@@ -797,7 +805,7 @@ function drawSince(){
   if(open){body=SORD.map(kind=>{const all=g.list.filter(x=>x.kind===kind).sort((a,c)=>a.at<c.at?1:-1);const cap=SCAP[kind],full=sinceAll.has(k+':'+kind);
     const show=cap&&!full?all.slice(0,cap):all;
     return show.map(x=>{const tag=x.href?'a':'div',h=x.href?` href="${esc(x.href)}"${x.ext?' target="_blank" rel="noopener"':''}`:'';
-      return `<${tag} class="si"${h}><span class="sk ${x.cls}">${esc(x.lab)}</span><span><span class="st">${esc(x.text)}</span><small>${esc([x.meta,day(x.at),x.note].filter(Boolean).join(' · '))}</small></span></${tag}>`}).join('')
+      return `<${tag} class="si"${h}><span class="sk ${x.cls}">${esc(x.lab)}</span><span><span class="st">${esc(dn(x.text))}</span><small>${esc([x.meta,day(x.at),x.note].filter(Boolean).join(' · '))}</small></span></${tag}>`}).join('')
      +(cap&&all.length>cap?`<button type="button" class="more" data-sall="${esc(k+':'+kind)}"><span class="plus">${full?'−':'+'}</span>${full?'Fewer':`All ${all.length} ${sinceWord(kind,all.length)}`}</button>`:'')}).join('');
    body=`<div class="sl">${body}</div>`}
   return `<div class="sp" data-k="${esc(k)}"><button type="button" class="sh" data-sk="${esc(k)}" aria-expanded="${open}"><b>${esc(g.pk[1])}</b><span class="sc">${cnt}</span><span class="plus" aria-hidden="true">${open?'−':'+'}</span></button>${body}</div>`}).join('');
@@ -815,7 +823,7 @@ function drawFeed(){
  const t=new Date(u.at),today=new Date().toDateString()===t.toDateString();
  const clock=(today?'':t.toLocaleDateString([],{weekday:'short'})+' ')+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
  const ws=items.find(x=>x.id==='work-status');
- $('latest').innerHTML=`Latest · ${esc(clock)} · ${esc(pkgOf(u)[1])}: ${esc(u.line||'')}${ws?` · <a href="#work-status">Work status ›</a>`:''}`;
+ $('latest').innerHTML=`Latest · ${esc(clock)} · ${esc(pkgOf(u)[1])}: ${esc(dn(u.line||''))}${ws?` · <a href="#work-status">Work status ›</a>`:''}`;
 }
 setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();await loadFeed();loadSince()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
 let toastT=0;function toast(t,undo){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);
