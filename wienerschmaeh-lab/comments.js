@@ -159,10 +159,11 @@ async function markRead(ans){
 
 /* ---- the viewer: header buttons, the sheet, the page's list, notes and markers ---- */
 const STYLE=`
-#lcbar{display:flex;gap:6px;align-items:center;margin-left:auto}#lcbar~#dbar{margin-left:0}
+#lcbar{display:flex;gap:6px;align-items:center;margin-left:auto}#lcbar~#dbar{margin-left:0}#dbar>#lcbar{margin-left:0}
 #lcbar button{min-height:40px;padding:0 12px;position:relative;gap:4px}
-@media(max-width:599px){#lcNew .w{display:none}}
-#lcN b{font-weight:600;margin-left:4px}#lcN i{position:absolute;top:6px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+/* phone: one 💬 button (count + dot); it opens the list, which has New comment (UX review of #848) */
+@media(max-width:599px){#lcNew{display:none!important}#lcN{display:inline-flex!important}}
+#lcN b{font-weight:600;margin-left:4px}#lcN b:empty{display:none}#lcN{padding-right:16px}#lcN i{position:absolute;top:5px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 .lcp{position:fixed;z-index:20;background:var(--raise);border:1px solid var(--line);box-shadow:0 8px 32px rgba(0,0,0,.35);display:flex;flex-direction:column;
  right:12px;top:58px;bottom:12px;width:min(400px,calc(100vw - 24px));border-radius:12px}
 @media(max-width:699px){.lcp{left:0;right:0;bottom:0;top:auto;width:auto;max-height:82vh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
@@ -171,11 +172,11 @@ const STYLE=`
 .lcb{overflow:auto;padding:12px 14px;display:grid;gap:10px;align-content:start}
 .lcseg{display:flex;gap:6px;flex-wrap:wrap}.lcseg button{min-height:40px;border-radius:999px;font-weight:500}.lcseg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .lcb textarea{flex:none;width:100%;min-height:110px;resize:vertical;line-height:1.4}
-.lcchips{display:flex;flex-wrap:wrap;gap:6px}.lcchips button{min-height:34px;padding:0 10px;border-radius:999px;font:500 13px "IBM Plex Sans Condensed";color:var(--ink)}
+.lcchips{display:flex;flex-wrap:wrap;gap:6px}.lcchips button{min-height:34px;padding:0 10px;border-radius:999px;font:500 13px "IBM Plex Sans Condensed",system-ui,sans-serif;color:var(--ink)}
 .lcchips button[aria-pressed=false]{text-decoration:line-through;color:var(--muted);border-style:dashed}
 .lcchips .fix{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border-radius:999px;font-size:13px;background:var(--surface);border:1px solid var(--line)}
 .lcto{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lcto label{font-size:14px;color:var(--muted)}
-.lcto select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font:600 15px "IBM Plex Sans Condensed";padding:0 8px;flex:1 1 160px}
+.lcto select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:0 8px;flex:1 1 160px}
 .lcto .primary{flex:0 0 auto}
 .lchint{font-size:12.5px;color:var(--muted)}.lcerr{font-size:13px;color:var(--bad)}
 .lctop{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.lctop a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
@@ -187,7 +188,7 @@ const STYLE=`
 .lcan b{font-size:13px}.lcan .tx{margin:2px 0}.lcre{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0;font-size:14px}
 .lcacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.lcacts button{min-height:38px;padding:0 12px;font-size:14px}
 .lcrep{display:grid;gap:6px;margin-top:6px}.lcrep textarea{min-height:64px}
-#lcnote{position:fixed;right:16px;bottom:16px;z-index:32;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px}
+#lcnote{position:fixed;right:12px;top:62px;z-index:32;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px}
 #lcnote button{min-height:38px}`;
 const FCSS=`.lab-cmark{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px;border-radius:999px;font:600 13px system-ui,sans-serif;vertical-align:middle;border:1px solid #9a6a12;color:#9a6a12;background:rgba(255,255,255,.6)}
 .lab-cmark.ok{border-color:#2f7a3a;color:#2f7a3a}.lab-cmark.un{box-shadow:0 0 0 2px #d97a62}.lab-flash{outline:3px solid #d97a62!important;outline-offset:4px;transition:outline-color 1.2s}`;
@@ -202,12 +203,16 @@ function mount(header,host){
  p.innerHTML=`<div class="lch"><b id="lcH"></b><button type="button" id="lcX" aria-label="Close">✕</button></div><div class="lcb" id="lcB"></div>`;
  (host||document.body).append(p);
  const note=document.createElement('div');note.id='lcnote';note.hidden=true;note.setAttribute('role','status');document.body.append(note);
- ui={bar,p,note,n:bar.querySelector('#lcN'),add:bar.querySelector('#lcNew')};
- ui.add.onclick=()=>openCompose();ui.n.onclick=()=>panelMode==='list'?closePanel():openList();
+ ui={bar,p,note,header,n:bar.querySelector('#lcN'),add:bar.querySelector('#lcNew')};
+ ui.add.onclick=()=>openCompose();ui.n.onclick=()=>panelMode?closePanel():(!mine.length&&innerWidth<600?openCompose():openList());
  p.querySelector('#lcX').onclick=closePanel;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden)closePanel()});
  return ui;
 }
+/* on a phone the 💬 sits in the decision bar's row, so the page bar stays as tall as before */
+function place(){const db=ui.header.querySelector('#dbar');if(!db)return;const inBar=!db.hidden&&innerWidth<600;
+ if(inBar&&ui.bar.parentNode!==db)db.prepend(ui.bar);else if(!inBar&&ui.bar.parentNode!==ui.header)ui.header.insertBefore(ui.bar,db)}
+addEventListener('resize',()=>{if(ui&&page)place()});
 function closePanel(){if(!ui)return;ui.p.hidden=true;panelMode=null;focusId=null}
 /* the sheet */
 let sheet=null;
@@ -270,7 +275,7 @@ function drawList(){
 }
 function drawCount(){
  if(!ui)return;const n=mine.length,un=mine.some(t=>t.unread.length);
- ui.n.hidden=!n;ui.n.querySelector('b').textContent=n||'';ui.n.querySelector('i').hidden=!un;
+ ui.n.hidden=!n;ui.n.querySelector('b').textContent=n||'';ui.n.title=n?'Comments on this page':'Comment on this page';ui.n.querySelector('i').hidden=!un;
  ui.n.setAttribute('aria-label',`${n} comment${n===1?'':'s'} on this page${un?', new answer':''}`);
 }
 function showNote(t,a){
@@ -313,7 +318,7 @@ async function restore(at,wait){
 }
 /* called by the host (hub viewer or app shell) */
 function attach(item,fr,opts){
- page=item;frame=fr;hooks=null;mine=[];seenAns=null;closePanel();if(ui){ui.bar.hidden=!item;drawCount();ui.note.hidden=true}
+ page=item;frame=fr;hooks=null;mine=[];seenAns=null;closePanel();if(ui){ui.bar.hidden=!item;drawCount();ui.note.hidden=true;place()}
  pending=opts&&opts.at||null;
  clearInterval(poll);if(!item)return;
  flush();refresh();
