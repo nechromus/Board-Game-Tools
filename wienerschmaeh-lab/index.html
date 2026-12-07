@@ -163,7 +163,8 @@ img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:non
 .wl>summary{list-style:none;display:grid;grid-template-columns:12px minmax(0,13em) minmax(0,1fr) minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:4px 10px;cursor:pointer;min-height:52px;font-size:14.5px}
 .wl>summary::-webkit-details-marker{display:none}
 .wl>summary .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.wl>summary .nm b{display:block}.wl>summary .nm small{color:var(--muted);font-size:12.5px}
+.wl>summary{color:var(--ink);font-weight:400;margin-top:0}
+.wl>summary .nm b{display:block;font-weight:700}.wl>summary .nm small{color:var(--muted);font-size:12.5px}
 .wl>summary .w1,.wl>summary .a1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl>summary .w1 i,.wl>summary .a1 i{font-style:normal;color:var(--muted);font-size:12.5px;margin-right:5px}
 .wl[open]>summary{border-bottom:1px solid var(--line)}
@@ -464,7 +465,7 @@ function drawWorks(rs){
     :`<div class="empty">Nothing approved yet${inbox(g.key)?`; ${inbox(g.key)} ticket${inbox(g.key)>1?'s':''} wait in the inbox`:''}. Time to talk about what comes next.</div>`):'<div class="empty">Process tickets have no approved stack.</div>';
   return `<details class="wl" data-wk="${esc(g.key)}"${worksOpen.has(g.key)?' open':''}><summary style="--c:${col}"><span class="dot"></span><span class="nm"><b>${esc(g.name)}</b><small>${cnt}</small></span>
    <span class="w1"><i>${top?{work:'working',rev:'in review',quiet:'quiet',blk:'blocked'}[top.st]:'working'}</i>${top?`#${top.i.number} ${esc(top.i.title)}`:'—'}</span>
-   <span class="a1"><i>next</i>${nx?`#${nx.number} ${esc(nx.title)}`:g.r?'nothing approved':'—'}</span>${nx?start(nx,g.key):'<span></span>'}</summary>
+   ${g.r?`<span class="a1"><i>next</i>${nx?`#${nx.number} ${esc(nx.title)}`:'nothing approved'}</span>`:'<span class="a1"></span>'}${nx?start(nx,g.key):'<span></span>'}</summary>
    <div class="wcard"><div><i>In the works</i>${g.works.map(wk).join('')||'<div class="empty">Nothing in the works.</div>'}</div><div><i>Up next · approved</i>${stack}</div></div></details>`}).join('');
  $('worksSec').hidden=false;
  $('worksSum').textContent=`${tw} in the works · ${ta} approved`+(msFilter!=='all'?' · milestone filter on':'');
