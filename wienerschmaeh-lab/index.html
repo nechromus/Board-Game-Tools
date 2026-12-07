@@ -290,6 +290,7 @@ a.si:hover .st{text-decoration:underline}
 <script src="decide.js"></script>
 <script src="zoom.js"></script>
 <script src="review.js"></script>
+<script src="comments.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -736,7 +737,7 @@ async function loadSince(){
   // tickets and PRs touched since then: new tickets, and labels to place PRs in a package
   const touched={};
   for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=all&since=${encodeURIComponent(iso)}&per_page=100&page=${pg}`);r.forEach(i=>touched[i.number]=i);if(r.length<100)break}
-  const skip=['idea','work-status','decision','brainstorm'];
+  const skip=['idea','work-status','decision','brainstorm','lab-comments'];
   Object.values(touched).filter(i=>!i.pull_request&&new Date(i.created_at).getTime()>T&&!(i.labels||[]).some(l=>skip.includes(l.name)))
    .forEach(i=>add(pkgOfLabels(i.labels),{kind:'ticket',cls:'',lab:'New ticket',text:`#${i.number} ${i.title}`,at:i.created_at,href:i.html_url,ext:true}));
   // merged PRs
@@ -775,16 +776,20 @@ async function loadSince(){
   const W={start:'Started',note:'Update',review:'Reviewing',handoff:'Review asked',wait:'Needs you',done:'Finished',next:'Next'};
   feed.filter(u=>new Date(u.at).getTime()>T&&!overNow(u)).forEach(u=>{const th=u.link||threadLink[u.thread],n=(u.issues||[])[0];
    add(pkgOf(u),{kind:'update',cls:u.kind==='wait'?'wait':'',lab:W[u.kind]||u.kind,text:u.line||'',meta:u.role||u.thread,at:u.at,href:th||(n?`https://github.com/${Lab.APP}/issues/${n}`:''),ext:true})});
+  // answers to your Lab comments (D080): one row each, grouped under Comments; Take me there opens the spot
+  try{(await LabComments.answersSince(T)).forEach(({thread:t,answer:a})=>{const st=LabComments.STATE[a.j.state]||LabComments.STATE.answered;
+   add(CPK,{kind:'answer',cls:a.j.state==='not'?'':'accepted',lab:st[1]+' '+(a.j.state==='ticket'?'Ticket':a.j.state==='not'?'Not doing':'Answer'),
+    text:`${t.j.title||t.page}: ${a.j.text||''}`,meta:[a.j.role,'on “'+String(t.j.text||'').slice(0,60)+'”'].filter(Boolean).join(' · '),at:a.at,href:t.j.back||('#'+t.page)})})}catch(e){}
   sinceData={at,base:T,list:out};drawSince();drawRoom();drawNeed();
  }catch(e){/* no access: no panel */}
  finally{sinceBusy=false}
 }
-const SORD=['verdict','page','pr','ticket','update'],SCAP={pr:8,update:6};
-const sinceWord=(k,n)=>({verdict:n>1?'verdicts':'verdict',page:n>1?'pages':'page',pr:'merged',ticket:n>1?'tickets':'ticket',update:n>1?'updates':'update'})[k];
+const SORD=['answer','verdict','page','pr','ticket','update'],SCAP={pr:8,update:6,answer:8},CPK=['comments','Answers to your comments',[]];
+const sinceWord=(k,n)=>({answer:n>1?'answers':'answer',verdict:n>1?'verdicts':'verdict',page:n>1?'pages':'page',pr:'merged',ticket:n>1?'tickets':'ticket',update:n>1?'updates':'update'})[k];
 function sinceGroups(){
  if(!sinceData)return[];const by=new Map();
  sinceData.list.forEach(x=>{const k=x.pk[0];if(!by.has(k))by.set(k,{pk:x.pk,list:[]});by.get(k).list.push(x)});
- const order=[...PKGS.map(p=>p[0]),''];return order.filter(k=>by.has(k)).map(k=>by.get(k));
+ const order=['comments',...PKGS.map(p=>p[0]),''];return order.filter(k=>by.has(k)).map(k=>by.get(k));
 }
 function sinceTag(k){const g=sinceGroups().find(x=>x.pk[0]===k);if(!g)return '';const n=g.list.filter(x=>x.kind!=='update').length;
  return n?`<button type="button" class="tag snew" data-snew="${esc(k)}">${n} new since your visit</button>`:''}
@@ -998,9 +1003,15 @@ function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultP
  if(/^https?:/i.test(h)&&(!a.target||a.target==='_self')){a.target='_blank';a.rel='noopener'}})}
 // WS #788 (D073): the map workshop's Focus asks the hub to hide its bar ({type:'lab-focus',on}); the page's own Exit focus brings it back
 addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='lab-focus'||e.source!==$('frame').contentWindow)return;$('viewer').classList.toggle('focus',!!d.on)});
+/* #<page id>, or #<page id>?at=<state> for "Take me there" (D080): the page reopens in that state (LabComments.restore) */
+function hashParts(){const h=location.hash.slice(1),q=h.indexOf('?');const id=decodeURIComponent(q<0?h:h.slice(0,q));
+ let at=null;if(q>=0)try{at=new URLSearchParams(h.slice(q+1)).get('at')}catch(e){}return {id,at}}
+let routed='';
 async function route(keep){
- const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
- if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();return}
+ const {id,at}=hashParts();const i=items.find(x=>x.id===id);
+ if(!keep&&i&&current===i&&routed===id&&!$('viewer').hidden){if(at)LabComments.restore(at);return}   // same page, another spot
+ current=i||null;routed=i?id:'';
+ if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();return}
  $('viewer').hidden=false;$('viewer').classList.remove('focus');$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
  const dec=i.kind==='decision';$('dbar').hidden=!dec;
  if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async res=>{$('dstate').innerHTML=stateTag(i)+' · sent';
@@ -1009,7 +1020,7 @@ async function route(keep){
    if(current!==i)return;location.hash='';draw();loadFeed();
    toast(`Decision sent: ${String(i.title||i.id).split(':')[0]} · ${res&&res.word||'done'}. The team picks it up from here.`)}})}else LabDecide.close();
  const f=pageFile(i);
- try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd)};$('frame').srcdoc=html;$('vstate').textContent=''}
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);LabComments.attach(i,$('frame'),{at});$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd);LabComments.loaded()};$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)?' '+decTag(i):''} · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
@@ -1025,7 +1036,7 @@ window.addEventListener('message',e=>{
 const enc=new TextEncoder();
 async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
  const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const SELF=['index.html','lab.js','decide.js','zoom.js','review.js'];let selfSig=null;const seen={};let snoozed='';
+const SELF=['index.html','lab.js','decide.js','zoom.js','review.js','comments.js'];let selfSig=null;const seen={};let snoozed='';
 async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
 async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
 function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;
@@ -1049,7 +1060,9 @@ addEventListener('hashchange'
 $('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';$('ideasSec').hidden=true;['need','llist','pins','ltabs','room','since'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{LabComments.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';$('ideasSec').hidden=true;['need','llist','pins','ltabs','room','since'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
+LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>items.some(i=>i.id===id)});
+LabComments.mount($('viewer').querySelector('header'),$('viewer'));
 open();
 }
 </script>
