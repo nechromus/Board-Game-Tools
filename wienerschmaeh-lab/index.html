@@ -42,6 +42,7 @@ code{font:13px ui-monospace,Menlo,monospace}
 #viewer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .vbody{flex:1;display:flex;min-height:0}
+#viewer.focus>header{display:none} /* WS #788 (D073): a page in Focus hides the Lab bar */
 #viewer iframe{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
 #dbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
 #dbar button{min-height:40px;padding:0 12px}
@@ -994,10 +995,12 @@ function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultP
  const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
  if(h.startsWith('#')){e.preventDefault();const id=decodeURIComponent(h.slice(1));const t=id&&(fd.getElementById(id)||fd.getElementsByName(id)[0]);if(t)t.scrollIntoView({block:'start'});else if(!id)fd.scrollingElement&&fd.scrollingElement.scrollTo(0,0);return}
  if(/^https?:/i.test(h)&&(!a.target||a.target==='_self')){a.target='_blank';a.rel='noopener'}})}
+// WS #788 (D073): the map workshop's Focus asks the hub to hide its bar ({type:'lab-focus',on}); the page's own Exit focus brings it back
+addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='lab-focus'||e.source!==$('frame').contentWindow)return;$('viewer').classList.toggle('focus',!!d.on)});
 async function route(keep){
  const id=location.hash.slice(1);const i=items.find(x=>x.id===id);current=i||null;
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();return}
- $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
+ $('viewer').hidden=false;$('viewer').classList.remove('focus');$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
  const dec=i.kind==='decision';$('dbar').hidden=!dec;
  if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async res=>{$('dstate').innerHTML=stateTag(i)+' · sent';
    // decision posted: back to the hub after a moment, with a confirmation there
