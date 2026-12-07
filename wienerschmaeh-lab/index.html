@@ -542,7 +542,8 @@ const stageTag=i=>{if(stateOf(i).cls!=='refine')return '';const g=refineStage(i)
  return `<span class="tag stage ${g.cls}"${g.u?` title="${esc(dn(g.u.line))}"`:''}>${esc(g.txt)}</span>`};
 /* work packages: a ticket's `package: …` label; an update's own package, else its tickets' label, else its role */
 const PKGS=[['game design','Game design',['systems','balancing']],['story & missions','Story & missions',['narrative','level']],
- ['tech architecture','Technical architecture',['developer','tech lead']],['art pipeline','Art pipeline',['ux','art']],['surveys','Play-group surveys',[]]];
+ ['tech architecture','Technical architecture',['developer','tech lead']],['art pipeline','Art pipeline',['ux','art']],['surveys','Play-group surveys',[]],
+ ['everything else','Everything else',[]]];
 function pkgOf(u){
  const k=String(u.package||'').toLowerCase().trim();let p=PKGS.find(x=>x[0]===k);if(p)return p;
  for(const n of u.issues||[])if(pkgOfNum[n])return pkgOfNum[n];
