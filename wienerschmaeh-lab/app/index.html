@@ -72,6 +72,7 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 <script src="../zoom.js"></script>
 <script src="../apps.js"></script>
 <script src="../comments.js"></script>
+<script src="../refs.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -108,7 +109,7 @@ async function start(){
  const f=pageFile(i),fr=$('frame'),at=(location.hash.match(/[?&]at=([^&]+)/)||[])[1];
  try{const html=await Lab.ghRaw(f);seenSha=await blobSha(html);
   LabComments.attach(i,fr,{at:at?decodeURIComponent(at):null});
-  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded()};fr.srcdoc=html}
+  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]})};fr.srcdoc=html}
  catch(e){locked('Could not load the app ('+e.message+').')}
 }
 /* comments (D080): 💬 lives in the ☰ menu; Take me there stays here for this app, else opens the Lab */
