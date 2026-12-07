@@ -233,6 +233,11 @@ main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data
 .recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.recent .app{flex:0 0 88px}
 .agrp{display:flex;align-items:center;gap:8px}.agrp i{width:10px;height:10px;border-radius:3px}
 @media(max-width:599px){.apps{grid-template-columns:repeat(4,1fr);gap:14px 4px}.app .ic{width:54px;height:54px;border-radius:14px}.app .gl{width:28px;height:28px}.app .an{font-size:12px}}
+/* D078 (#819): long-press menu on an app or cover */
+.app,.cover{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hmenu{position:fixed;z-index:35;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;min-width:230px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.hmenu b{padding:2px 6px;font-size:14px}.hmenu button{justify-content:flex-start}
+.hint2{margin-top:18px}
 /* Docs: covers on a shelf, the decision record below */
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .cover{border-radius:4px 10px 10px 4px;padding:12px 10px 10px 16px;min-height:150px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-decoration:none;box-shadow:inset 6px 0 0 #0003,0 2px 6px #0003}
@@ -275,7 +280,7 @@ a.si:hover .st{text-decoration:underline}
 
 <main id="lab" hidden data-tab="need">
  <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="toIdea" type="button">+ Idea</button>
-  <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></details></header>
+  <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
  <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
@@ -289,8 +294,8 @@ a.si:hover .st{text-decoration:underline}
  <p class="latest" id="latest" data-tabs="work" hidden></p>
  <section id="revSec" data-tabs="review" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
  <div class="none" id="revNone" data-tabs="review" style="margin-top:26px">Nothing finished is waiting for your look.</div>
- <section id="appsSec" data-tabs="apps"><div id="apps"></div></section>
- <section id="docsSec" data-tabs="docs"><h2>Read</h2><div class="shelf" id="shelf"></div>
+ <section id="appsSec" data-tabs="apps"><div id="apps"></div><p class="note hint2">Long-press an app or a document (or right-click it) to put it on your home screen.</p></section>
+ <section id="docsSec" data-tabs="docs"><h2>Read</h2><div class="shelf" id="shelf"></div><p class="note hint2">Long-press a cover to put it on your home screen.</p>
   <h2>Decision record</h2><div class="ltabs" id="ltabs" role="tablist"></div>
   <div class="lsearch" id="lsearch"><input id="lq" type="search" placeholder="Search" aria-label="Search the decision record"><select id="lpk" aria-label="Package"></select></div>
   <div class="llist" id="llist"></div></section>
@@ -308,6 +313,7 @@ a.si:hover .st{text-decoration:underline}
 </div>
 
 <div id="toast" hidden role="status"></div>
+<div id="hmenu" class="hmenu" hidden role="menu"></div>
 <div id="update" hidden role="status"><span id="utext"></span><button class="primary" id="ugo" type="button">Reload</button><button class="later" id="ulater" type="button">Later</button></div>
 
 <script src="lab.js"></script>
@@ -1042,6 +1048,23 @@ $('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return
 function syncBadges(){const cp=(src,dst)=>{const s=$(src),d=$(dst),h=s.hidden||!s.textContent;if(d.hidden!==h)d.hidden=h;if(d.textContent!==s.textContent)d.textContent=s.textContent};cp('needN','tbNeed');cp('revN','tbRev');
  if($('revNone').hidden!==!$('revSec').hidden)$('revNone').hidden=!$('revSec').hidden;try{localStorage.setItem(NKEY,$('needN').hidden?'0':$('needN').textContent)}catch(e){}}
 {const mo=new MutationObserver(syncBadges);['needN','revN','revSec'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:id!=='revSec'}))}
+/* D078 (#819): put an app on the home screen. It opens the public app page …/app/?a=<id> in a new tab with the two taps
+   (Share, Add to Home Screen); the page sets its name and icon from lab.json. t, s, i let its key screen show them. */
+function homeUrl(i){const u=new URLSearchParams({a:i.id});if(i.id!=='lab'){u.set('t',LabApps.name(i));if(i.shelf)u.set('s',i.shelf);if(i.icon)u.set('i',i.icon)}u.set('add','1');return 'app/?'+u}
+function putOnHome(i){window.open(homeUrl(i),'_blank','noopener')}
+let lpT=0,lpFired=false;
+function hmenu(i,x,y){const m=$('hmenu');m.innerHTML=`<b>${esc(LabApps.name(i))}</b><button type="button" data-h="open">Open</button><button type="button" data-h="home">⤓ Put on home screen</button>`;
+ m.hidden=false;const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+ m.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;m.hidden=true;if(b.dataset.h==='open')location.hash=i.id;else putOnHome(i)}}
+const tileItem=el=>{const a=el&&el.closest&&el.closest('.app,.cover');if(!a)return null;const id=decodeURIComponent((a.getAttribute('href')||'').slice(1));return items.find(x=>x.id===id)||null};
+['apps','shelf'].forEach(k=>{const el=$(k);
+ el.addEventListener('pointerdown',e=>{const i=tileItem(e.target);if(!i)return;lpFired=false;clearTimeout(lpT);const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpFired=true;hmenu(i,x,y)},550)});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>clearTimeout(lpT)));
+ el.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>6)clearTimeout(lpT)});
+ el.addEventListener('click',e=>{if(lpFired){e.preventDefault();lpFired=false}},true);
+ el.addEventListener('contextmenu',e=>{const i=tileItem(e.target);if(!i)return;e.preventDefault();hmenu(i,e.clientX,e.clientY)})});
+document.addEventListener('pointerdown',e=>{const m=$('hmenu');if(!m.hidden&&!m.contains(e.target)&&!tileItem(e.target))m.hidden=true});
+$('homeLab').onclick=()=>{$('menu').open=false;putOnHome({id:'lab'})};
 $('toIdea').onclick=()=>{setTab('ideas');const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
 document.addEventListener('click',e=>{const m=$('menu');if(m.open&&!m.contains(e.target))m.open=false});
 function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
