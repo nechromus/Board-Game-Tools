@@ -122,8 +122,6 @@ a.tag.up{text-decoration:none;cursor:pointer}
 .menu>summary::-webkit-details-marker{display:none}
 .mpanel{position:absolute;right:0;top:46px;z-index:5;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:240px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
 .errbar{background:var(--bad);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;margin:6px 0}
-.cols{display:grid;gap:0 22px}
-@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.tabbar{display:none!important}}
 .cnt{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;letter-spacing:0;margin-left:4px;vertical-align:1px}
 .need{display:grid;gap:6px}
 .nr{display:grid;grid-template-columns:72px minmax(0,1fr) 14px;gap:10px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:inherit;text-decoration:none}
@@ -205,13 +203,44 @@ img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:non
 .lr .tag{grid-row:1;grid-column:2;align-self:start;font-size:12px}
 .llist .note{padding:10px 12px;margin:0}
 .latest{font-size:13.5px;color:var(--muted);margin-top:16px}.latest a{color:var(--accent);font-weight:600;text-decoration:none}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar button{border:0;border-radius:0;background:none;min-height:52px;font-weight:500;color:var(--muted)}
-.tabbar button[aria-pressed=true]{color:var(--accent);font-weight:700;box-shadow:inset 0 3px var(--accent)}
-@media(max-width:899px){main{padding-bottom:90px}
- main[data-tab=now] [data-tabs]:not([data-tabs~=now]),main[data-tab=packages] [data-tabs]:not([data-tabs~=packages]),
- main[data-tab=library] [data-tabs]:not([data-tabs~=library]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
- main[data-tab=ideas] #pins,main[data-tab=ideas] #ltabs{display:none}}
+/* D077 (#813): six tabs on every width. From 900 px a sticky strip under the header, below it the bottom bar with icons. */
+.tabbar{display:flex;gap:2px;position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -16px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+.tabbar button{flex:none;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:0;background:none;min-height:48px;padding:0 14px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabbar button[aria-selected=true]{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
+.tabbar .ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;font-weight:700;line-height:18px}
+@media(min-width:900px){.tabbar .ti{display:none}}
+@media(max-width:899px){main{padding-bottom:96px}
+ .tabbar{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:0 0 env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(6,1fr);gap:0;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;overflow:visible}
+ .tabbar button{flex-direction:column;justify-content:center;gap:2px;min-height:58px;padding:4px 0 6px;font-size:12px;border-bottom:0;margin:0;position:relative}
+ .tabbar button[aria-selected=true]{box-shadow:inset 0 3px var(--accent)}
+ .tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .tb{position:absolute;top:4px;left:calc(50% + 6px);font-size:11px;padding:0 5px;line-height:16px}}
+main[data-tab=need] [data-tabs]:not([data-tabs~=need]),main[data-tab=work] [data-tabs]:not([data-tabs~=work]),main[data-tab=review] [data-tabs]:not([data-tabs~=review]),
+main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data-tabs]:not([data-tabs~=docs]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
+.hh .playb{margin-left:auto}
+@media(max-width:599px){.hh h1{font-size:25px;flex:1}.hh .menu{order:1}.hh .playb{order:2;margin-left:0}.hh #toIdea{order:3}.hh .sum{order:4;flex:1 1 auto}.recent .app{flex:0 0 calc(25% - 8px)}}
+.playb{background:#2f5d3a;border-color:#2f5d3a;color:#fff;text-decoration:none;font-weight:600}
+/* Apps: an icon grid by purpose (D077 point 3/4), Opened lately on top */
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px 8px}
+.app{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;font-size:13px;line-height:1.2;color:inherit;text-decoration:none;position:relative;padding:4px 2px;border-radius:12px;min-height:44px}
+.app:hover .ic{filter:brightness(1.1)}.app:focus-visible{outline:2px solid var(--accent)}
+.app .ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 -3px 0 #0002,0 1px 3px #0003;position:relative}
+.app .gl{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app .an{font-size:13px;overflow-wrap:anywhere;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.app .ast{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:0 6px;line-height:16px}
+.adot{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.recent .app{flex:0 0 88px}
+.agrp{display:flex;align-items:center;gap:8px}.agrp i{width:10px;height:10px;border-radius:3px}
+@media(max-width:599px){.apps{grid-template-columns:repeat(4,1fr);gap:14px 4px}.app .ic{width:54px;height:54px;border-radius:14px}.app .gl{width:28px;height:28px}.app .an{font-size:12px}}
+/* Docs: covers on a shelf, the decision record below */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.cover{border-radius:4px 10px 10px 4px;padding:12px 10px 10px 16px;min-height:150px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-decoration:none;box-shadow:inset 6px 0 0 #0003,0 2px 6px #0003}
+.cover b{font:400 19px/1.15 "IM Fell English SC",Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cover small{font-size:12.5px;opacity:.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal}.cover:hover{filter:brightness(1.08)}
+@media(max-width:599px){.shelf{grid-template-columns:repeat(2,1fr)}}
+.pin .pic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;color:#fff;flex:none;position:relative}.pin .pic .gl{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pin{align-items:center}.pin>span:nth-child(2){flex:1}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;margin-top:16px}
 /* Since your last visit: what changed since you last marked the hub as seen, per device, grouped by package */
 .since{background:var(--raise);border:1px solid var(--line);border-radius:10px}
 .sp{border-top:1px solid var(--line)}.sp:first-child{border-top:0}
@@ -244,36 +273,31 @@ a.si:hover .st{text-decoration:underline}
  </ol><p class="note">The key stays in this browser only and is sent only to api.github.com. It is never stored in the public repo.</p></details>
 </section>
 
-<main id="lab" hidden data-tab="now">
- <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><button class="hb" id="toIdea" type="button">+ Idea</button>
+<main id="lab" hidden data-tab="need">
+ <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="toIdea" type="button">+ Idea</button>
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></details></header>
- <a class="play" id="play" hidden target="_blank" rel="noopener"><span>▶ Play the current build</span><small id="playNote"></small></a>
+ <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
- <section id="needSec" data-tabs="now"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
+ <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
- <section id="worksSec" data-tabs="now packages" hidden><div class="fbar"><h2>In the works</h2><span class="note" id="worksSum"></span></div><div class="works" id="works"></div><div class="imsg" id="wmsg"></div></section>
- <div class="cols">
-  <div>
-   <section id="revSec" data-tabs="now" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
-   <section id="sinceSec" data-tabs="now" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
-    <div class="since" id="since"></div>
-    <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
-   <section id="roomSec" data-tabs="now packages" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span><span class="msf" id="msf" role="group" aria-label="Milestone filter"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
-  </div>
-  <div>
-   <section id="libSec" data-tabs="library ideas"><h2 id="libH">Library</h2><div class="pins" id="pins"></div>
-    <div class="ltabs" id="ltabs" role="tablist"></div>
-    <div class="lsearch" id="lsearch"><input id="lq" type="search" placeholder="Search" aria-label="Search the library"><select id="lpk" aria-label="Package"></select></div>
-    <div class="llist" id="llist"></div>
-    <div id="ideasSec" hidden><div class="fbar" style="margin-top:-4px"><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></div>
-     <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
-      <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
-      <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"></div></div></div>
-   </section>
-   <p class="latest" id="latest" data-tabs="now library" hidden></p>
-  </div>
- </div>
- <nav class="tabbar" id="tabbar" aria-label="Sections"><button type="button" data-go="now" aria-pressed="true">Now</button><button type="button" data-go="packages" aria-pressed="false">Packages</button><button type="button" data-go="library" aria-pressed="false">Library</button><button type="button" data-go="ideas" aria-pressed="false">Ideas</button></nav>
+ <section id="pinsSec" data-tabs="work"><div class="pins" id="pins"></div></section>
+ <section id="sinceSec" data-tabs="work" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
+  <div class="since" id="since"></div>
+  <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
+ <section id="worksSec" data-tabs="work" hidden><div class="fbar"><h2>In the works</h2><span class="note" id="worksSum"></span></div><div class="works" id="works"></div><div class="imsg" id="wmsg"></div></section>
+ <section id="roomSec" data-tabs="work" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span><span class="msf" id="msf" role="group" aria-label="Milestone filter"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
+ <p class="latest" id="latest" data-tabs="work" hidden></p>
+ <section id="revSec" data-tabs="review" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
+ <div class="none" id="revNone" data-tabs="review" style="margin-top:26px">Nothing finished is waiting for your look.</div>
+ <section id="appsSec" data-tabs="apps"><div id="apps"></div></section>
+ <section id="docsSec" data-tabs="docs"><h2>Read</h2><div class="shelf" id="shelf"></div>
+  <h2>Decision record</h2><div class="ltabs" id="ltabs" role="tablist"></div>
+  <div class="lsearch" id="lsearch"><input id="lq" type="search" placeholder="Search" aria-label="Search the decision record"><select id="lpk" aria-label="Package"></select></div>
+  <div class="llist" id="llist"></div></section>
+ <section id="ideasSec" data-tabs="ideas"><div class="fbar"><h2>Ideas</h2><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></div>
+  <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
+   <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
+   <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"><p class="note">Loading…</p></div></div></section>
 </main>
 
 <div id="viewer" hidden>
@@ -290,6 +314,7 @@ a.si:hover .st{text-decoration:underline}
 <script src="decide.js"></script>
 <script src="zoom.js"></script>
 <script src="review.js"></script>
+<script src="apps.js"></script>
 <script src="comments.js"></script>
 <script>
 {
@@ -314,7 +339,7 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  return s.state==='closed'?{cls:'accepted',txt:'closed'}:{cls:'open',txt:'waiting for you'}}
 /* only an http(s) link is shown; anything else hides the button */
 function setPlay(j){const p=j&&j.play,a=$('play');const ok=p&&/^https:\/\/[^\s"<>]+$/.test(String(p.url||''));
- a.hidden=!ok;if(!ok)return;a.href=p.url;$('playNote').textContent=String(p.note||'')}
+ a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build')}
 async function open(){
  if(!Lab.key()){locked('');return}
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j)}
@@ -780,6 +805,7 @@ async function loadSince(){
   try{(await LabComments.answersSince(T)).forEach(({thread:t,answer:a})=>{const st=LabComments.STATE[a.j.state]||LabComments.STATE.answered;
    add(CPK,{kind:'answer',cls:a.j.state==='not'?'':'accepted',lab:st[1]+' '+(a.j.state==='ticket'?'Ticket':a.j.state==='not'?'Not doing':'Answer'),
     text:`${t.j.title||t.page}: ${a.j.text||''}`,meta:[a.j.role,'on “'+String(t.j.text||'').slice(0,60)+'”'].filter(Boolean).join(' · '),at:a.at,href:t.j.back||('#'+t.page)})})}catch(e){}
+  cUnread=LabComments.unread();drawPins();
   sinceData={at,base:T,list:out};drawSince();drawRoom();drawNeed();
  }catch(e){/* no access: no panel */}
  finally{sinceBusy=false}
@@ -793,7 +819,7 @@ function sinceGroups(){
 }
 function sinceTag(k){const g=sinceGroups().find(x=>x.pk[0]===k);if(!g)return '';const n=g.list.filter(x=>x.kind!=='update').length;
  return n?`<button type="button" class="tag snew" data-snew="${esc(k)}">${n} new since your visit</button>`:''}
-function openSince(k){sinceOpen.add(k);drawSince();if(innerWidth<900)setTab('now');const e=document.querySelector(`.sp[data-k="${CSS.escape(k)}"]`);e&&e.scrollIntoView({block:'start',behavior:'smooth'})}
+function openSince(k){sinceOpen.add(k);drawSince();setTab('work');const e=document.querySelector(`.sp[data-k="${CSS.escape(k)}"]`);e&&e.scrollIntoView({block:'start',behavior:'smooth'})}
 function sinceClock(t){const d=new Date(t),today=new Date().toDateString()===d.toDateString();
  return (today?'today ':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})+', ')+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 function drawSince(){
@@ -958,8 +984,11 @@ function verTags(i){
 }
 /* Library (D045 point 3): pinned links, then tabs. Decided is newest first, with search and a package filter. */
 /* Documentation: pages people read rather than use (rulebook, art bible, tech docs) carry "doc":true in lab.json, kind stays tool. */
-const isDoc=i=>i.doc===true,SHELF={docs:i=>isDoc(i),tools:i=>i.kind==='tool'&&!isDoc(i),protos:i=>i.kind==='prototype'&&!isDoc(i)};
-const PINS=['m1-path','work-status','online-heist'];let ltab='decided',lq='',lpk='';
+/* D077 (#813): Docs holds the covers ("doc": true or shelf docs, plus the Time machine) and the decision record (Decided and
+   Being refined, search and package filter). Apps holds tools and prototypes as an icon grid by shelf. Work-shelf apps sit
+   at the top of the Work tab. */
+let ltab='decided',lq='',lpk='';
+const RKEY='ws-lab-recent';
 function libRows(){
  const dec=items.filter(i=>i.kind==='decision'),q=lq.trim().toLowerCase();
  const hit=i=>!q||[i.title,i.about,...(i.tags||[])].join(' ').toLowerCase().includes(q);
@@ -968,31 +997,52 @@ function libRows(){
  if(ltab==='decided'){const st=i=>states[i.issue]||{},at=i=>st(i).decidedAt||st(i).closed_at||st(i).updated_at||'';
   return dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).filter(hit).filter(i=>!lpk||pkgName(i.issue)===lpk)
    .sort((a,b)=>at(a)<at(b)?1:-1).map(i=>{const c=stateOf(i);return row(i,`<span class="tag ${c.cls}">${esc(c.txt)}</span>`,[pkgName(i.issue),day(at(i))].filter(Boolean).map(esc).join(' · '))})}
- if(ltab==='refining')return dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).filter(hit).map(i=>row(i,stageTag(i)||'<span class="tag refine">being refined</span>'));
- return items.filter(SHELF[ltab]||(()=>false)).filter(hit).map(i=>row(i,i.status?`<span class="tag st">${esc(i.status)}</span>`:''));
+ return dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).filter(hit).map(i=>row(i,stageTag(i)||'<span class="tag refine">being refined</span>'));
 }
+let cUnread=0;
+function drawPins(){
+ const ws=items.filter(i=>i.shelf==='work'||['m1-path','work-status'].includes(i.id)).filter((i,k,a)=>a.indexOf(i)===k);
+ $('pins').innerHTML=ws.map(i=>`<a class="pin" href="#${esc(i.id)}"><span class="pic" style="background:${LabApps.COLOR.work}">${LabApps.svg(i.icon)}${i.id==='comments'&&cUnread?'<i class="adot"></i>':''}</span><span>${esc(LabApps.name(i))}</span><small>${i.id==='comments'&&cUnread?esc(cUnread+' new answer'+(cUnread>1?'s':'')):esc(i.status||'')}</small></a>`).join('');
+}
+function drawApps(){
+ const gs=LabApps.groups(items),all=gs.flatMap(g=>g.list);
+ const rec=jlist(RKEY).map(id=>all.find(i=>i.id===id)).filter(Boolean).slice(0,4);
+ $('apps').innerHTML=(rec.length?`<h2>Opened lately</h2><div class="recent">${rec.map(i=>LabApps.tile(i)).join('')}</div>`:'')+
+  gs.map(g=>`<h2 class="agrp"><i style="background:${g.c}"></i>${esc(g.l)}</h2><div class="apps">${g.list.map(i=>LabApps.tile(i)).join('')}</div>`).join('');
+}
+function drawShelf(){
+ const ds=items.filter(LabApps.isDocShelf).sort((a,b)=>(a.id==='time-machine')-(b.id==='time-machine')||(a.status==='live'?0:1)-(b.status==='live'?0:1));
+ $('shelf').innerHTML=ds.map((i,n)=>LabApps.cover(i,n)).join('')||'<p class="note">No documents yet.</p>';
+}
+function jlist(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function opened(i){if(!LabApps.isApp(i))return;const l=[i.id,...jlist(RKEY).filter(x=>x!==i.id)].slice(0,8);try{localStorage.setItem(RKEY,JSON.stringify(l))}catch(e){}}
 function draw(){
- drawNeed();
+ drawNeed();drawPins();drawApps();drawShelf();
  const dec=items.filter(i=>i.kind==='decision');
- $('pins').innerHTML=PINS.map(id=>items.find(i=>i.id===id)).filter(Boolean).map(i=>`<a class="pin" href="#${esc(i.id)}"><span>${esc(i.title)}</span><small>${esc(i.status||'')}</small></a>`).join('');
- const n={decided:dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).length,docs:items.filter(SHELF.docs).length,tools:items.filter(SHELF.tools).length,protos:items.filter(SHELF.protos).length,
-  refining:dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).length,ideas:ideas.filter(i=>i.state==='open').length};
- const T=[['decided','Decided'],['docs','Documentation'],['tools','Tools'],['protos','Prototypes'],['refining','Being refined'],['ideas','Ideas']];
- $('ltabs').innerHTML=T.filter(([k])=>k!=='docs'||n.docs||ltab==='docs').map(([k,l])=>`<button type="button" role="tab" data-lt="${k}" aria-selected="${ltab===k}">${l} ${n[k]}</button>`).join('');
- const isIdeas=ltab==='ideas';$('libH').textContent=isIdeas&&$('lab').dataset.tab==='ideas'?'Ideas':'Library';$('ideasSec').hidden=isIdeas?!ideasLoaded:true;$('llist').hidden=isIdeas;$('lsearch').hidden=isIdeas;
+ const n={decided:dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).length,refining:dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).length};
+ $('ltabs').innerHTML=[['decided','Decided'],['refining','Being refined']].map(([k,l])=>`<button type="button" role="tab" data-lt="${k}" aria-selected="${ltab===k}">${l} ${n[k]}</button>`).join('');
  $('lpk').hidden=ltab!=='decided';
  if(!$('lpk').options.length)$('lpk').innerHTML='<option value="">All packages</option>'+PKGS.map(p=>`<option>${esc(p[1])}</option>`).join('');
- if(!isIdeas){const rows=libRows();$('llist').innerHTML=rows.join('')||`<p class="note">${lq?'Nothing matches.':'None yet.'}</p>`}
+ const rows=libRows();$('llist').innerHTML=rows.join('')||`<p class="note">${lq?'Nothing matches.':'None yet.'}</p>`;
 }
-$('ltabs').onclick=e=>{const b=e.target.closest('button[data-lt]');if(!b)return;setLtab(b.dataset.lt)};
-function setLtab(k){ltab=k;if(innerWidth<900){const t=k==='ideas'?'ideas':'library';setTab(t)}draw()}
+$('ltabs').onclick=e=>{const b=e.target.closest('button[data-lt]');if(!b)return;ltab=b.dataset.lt;draw()};
 $('lq').addEventListener('input',()=>{lq=$('lq').value;draw()});
 $('lpk').onchange=()=>{lpk=$('lpk').value;draw()};
-/* phone (D045 point 4): four bottom tabs; from 900 px everything shows in two columns */
-function setTab(t){$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===t))}
-$('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return;const t=b.dataset.go;
- if(t==='ideas')ltab='ideas';else if(t==='library'&&ltab==='ideas')ltab='decided';setTab(t);draw();scrollTo(0,0)};
-$('toIdea').onclick=()=>{ltab='ideas';setTab('ideas');draw();const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
+/* the six tabs (D077 point 2). Opening tab: Needs you when the last count said something waits, else the tab used last;
+   #tab=<name> opens one directly (#<id> opens a page). ← Lab keeps the tab you came from. */
+const TABS=['need','work','review','apps','docs','ideas'],TKEY='ws-lab-tab',NKEY='ws-lab-needn';
+document.querySelectorAll('#tabbar svg[data-g]').forEach(s=>{s.innerHTML=LabApps.G[s.dataset.g]||''});
+function setTab(t,keep){if(!TABS.includes(t))t='need';$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));
+ if(!keep)try{localStorage.setItem(TKEY,t)}catch(e){}}
+function firstTab(){const h=location.hash.match(/^#tab=(\w+)/);if(h)return h[1];
+ let n=0,last='need';try{n=+localStorage.getItem(NKEY)||0;last=localStorage.getItem(TKEY)||'need'}catch(e){}return n>0?'need':last}
+setTab(firstTab(),true);
+$('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return;setTab(b.dataset.go);if(location.hash.startsWith('#tab='))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)};
+/* tab badges: Needs you and Review only */
+function syncBadges(){const cp=(src,dst)=>{const s=$(src),d=$(dst),h=s.hidden||!s.textContent;if(d.hidden!==h)d.hidden=h;if(d.textContent!==s.textContent)d.textContent=s.textContent};cp('needN','tbNeed');cp('revN','tbRev');
+ if($('revNone').hidden!==!$('revSec').hidden)$('revNone').hidden=!$('revSec').hidden;try{localStorage.setItem(NKEY,$('needN').hidden?'0':$('needN').textContent)}catch(e){}}
+{const mo=new MutationObserver(syncBadges);['needN','revN','revSec'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:id!=='revSec'}))}
+$('toIdea').onclick=()=>{setTab('ideas');const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
 document.addEventListener('click',e=>{const m=$('menu');if(m.open&&!m.contains(e.target))m.open=false});
 function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
 // WS #547: a page in the srcdoc frame has no URL of its own, so "#x" would load the hub inside the frame.
@@ -1008,9 +1058,10 @@ function hashParts(){const h=location.hash.slice(1),q=h.indexOf('?');const id=de
  let at=null;if(q>=0)try{at=new URLSearchParams(h.slice(q+1)).get('at')}catch(e){}return {id,at}}
 let routed='';
 async function route(keep){
- const {id,at}=hashParts();const i=items.find(x=>x.id===id);
+ const {id,at}=hashParts();if(id.startsWith('tab=')){setTab(id.slice(4));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();return}
+ const i=items.find(x=>x.id===id);
  if(!keep&&i&&current===i&&routed===id&&!$('viewer').hidden){if(at)LabComments.restore(at);return}   // same page, another spot
- current=i||null;routed=i?id:'';
+ current=i||null;routed=i?id:'';if(i)opened(i);
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();return}
  $('viewer').hidden=false;$('viewer').classList.remove('focus');$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
  const dec=i.kind==='decision';$('dbar').hidden=!dec;
@@ -1036,7 +1087,7 @@ window.addEventListener('message',e=>{
 const enc=new TextEncoder();
 async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
  const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const SELF=['index.html','lab.js','decide.js','zoom.js','review.js','comments.js'];let selfSig=null;const seen={};let snoozed='';
+const SELF=['index.html','lab.js','decide.js','zoom.js','review.js','comments.js','apps.js'];let selfSig=null;const seen={};let snoozed='';
 async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
 async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
 function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;
@@ -1060,7 +1111,7 @@ addEventListener('hashchange'
 $('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{LabComments.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';$('ideasSec').hidden=true;['need','llist','pins','ltabs','room','since'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{LabComments.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
 LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>items.some(i=>i.id===id)});
 LabComments.mount($('viewer').querySelector('header'),$('viewer'));
 open();
