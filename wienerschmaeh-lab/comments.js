@@ -34,7 +34,7 @@ const newId=()=>'c-'+Date.now().toString(36).slice(-5)+Math.random().toString(36
 
 let H={toast:t=>{},go:b=>{location.hash=b},versionOf:()=>({})};
 let page=null,frame=null,hooks=null,pending=null,poll=0,seenAns=null,panelMode=null,focusId=null,busy=false;
-let issueList=null,issueAt=0;
+let issueList=null,issueAt=0,lastAll=[];
 const byIssue=new Map();          // issue number -> comments (raw)
 
 /* ---- reading ---- */
@@ -70,7 +70,7 @@ async function pageThreads(id){
 async function all(force){
  const list=await issues(force),out=[];
  await Promise.all(list.map(async i=>{try{out.push(...threads(await comments(i.number),i.number).map(t=>({...t,issueTitle:i.title})))}catch(e){}}));
- return out.sort((a,b)=>a.at<b.at?1:-1);
+ lastAll=out.sort((a,b)=>a.at<b.at?1:-1);return lastAll;
 }
 
 /* ---- context ---- */
@@ -337,5 +337,5 @@ async function answersSince(t){
 }
 Lab.hooks=h=>{hooks=h&&typeof h==='object'?h:null;if(page)setTimeout(marks,100)};
 window.LabComments={init(o){Object.assign(H,o||{})},mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
- roleName,kindName,STATE,ROLES,KINDS,ctxLine,go:b=>H.go(b),hasPage:()=>!!page};
+ unread:()=>lastAll.filter(t=>t.unread.length).length,roleName,kindName,STATE,ROLES,KINDS,ctxLine,go:b=>H.go(b),hasPage:()=>!!page};
 })();
