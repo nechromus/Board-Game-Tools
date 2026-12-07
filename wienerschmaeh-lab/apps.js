@@ -50,15 +50,17 @@ function groups(items){
  out.forEach(g=>g.list=g.list.map((i,n)=>[i,n]).sort((a,b)=>RANK[stage(a[0])]-RANK[stage(b[0])]||a[1]-b[1]).map(x=>x[0]));
  return out.filter(g=>g.list.length);
 }
+/* the short app name ("app" in lab.json, UX review of #813), else the title */
+const name=i=>i.app||String(i.title||i.id).replace(/\s*\([^)]*\)\s*$/,'');
 const tileColor=i=>COLOR[i.shelf]||'#5e5446';
 const short=t=>String(t||'').replace(/\s*\([^)]*\)\s*$/,'').replace(/^(.{0,26})[\s\S]*$/,(m,a)=>a.length<String(t).length&&String(t).length>26?a.replace(/\s+\S*$/,'')+'…':a);
 function tile(i,o={}){
  const st=stage(i);
- return `<a class="app" href="#${esc(i.id)}" title="${esc(i.title)}"${o.attrs||''}><span class="ic" style="background:${tileColor(i)}">${svg(i.icon)}${o.dot?'<i class="adot" aria-label="new answer"></i>':''}</span><span class="an">${esc(i.title.replace(/\s*\([^)]*\)\s*$/,''))}</span>${st?`<span class="ast">${st}</span>`:''}</a>`;
+ return `<a class="app" href="#${esc(i.id)}" title="${esc(i.title)}"${o.attrs||''}><span class="ic" style="background:${tileColor(i)}">${svg(i.icon)}${o.dot?'<i class="adot" aria-label="new answer"></i>':''}</span><span class="an">${esc(name(i))}</span>${st?`<span class="ast">${st}</span>`:''}</a>`;
 }
 function cover(i,n){
- const sub=[i.status,String(i.about||'').split(/[.:;,(]/)[0].slice(0,44)].filter(Boolean).join(' · ');
- return `<a class="cover" href="#${esc(i.id)}" style="background:${COVERS[n%COVERS.length]}" title="${esc(i.about||i.title)}"><b>${esc(i.title)}</b><small>${esc(sub)}</small></a>`;
+ const sub=[i.status,String(i.about||'').split(/\. /)[0]].filter(Boolean).join(' · ');
+ return `<a class="cover" href="#${esc(i.id)}" style="background:${COVERS[n%COVERS.length]}" title="${esc(i.about||i.title)}"><b>${esc(name(i))}</b><small>${esc(sub)}</small></a>`;
 }
 /* a home-screen icon: the tile drawn on a canvas, as a PNG data URL (apple-touch-icon is 180 px) */
 function png(i,size){
@@ -74,5 +76,5 @@ function png(i,size){
   x.stroke(p)});
  x.restore();return c.toDataURL('image/png');
 }
-window.LabApps={G,svg,SHELVES,COLOR,groups,tile,cover,png,isApp,isDocShelf,stage,short};
+window.LabApps={name,G,svg,SHELVES,COLOR,groups,tile,cover,png,isApp,isDocShelf,stage,short};
 })();
