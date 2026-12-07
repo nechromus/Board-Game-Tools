@@ -157,6 +157,31 @@ img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:non
 .fl{display:inline-block;font-size:11.5px;border:1px solid;border-radius:9px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}.fl.new{color:var(--accent)}.fl.draft{color:var(--warn)}
 .none{background:var(--raise);border:1px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted)}
 .pk{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+/* D070 (#726): In the works. One compact line per package that taps open to its card: in the works | up next (approved) */
+.works{display:grid;gap:6px}
+.wl{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.wl>summary{list-style:none;display:grid;grid-template-columns:12px minmax(0,13em) minmax(0,1fr) minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:4px 10px;cursor:pointer;min-height:52px;font-size:14.5px}
+.wl>summary::-webkit-details-marker{display:none}
+.wl>summary .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.wl>summary{color:var(--ink);font-weight:400;margin-top:0}
+.wl>summary .nm b{display:block;font-weight:700}.wl>summary .nm small{color:var(--muted);font-size:12.5px}
+.wl>summary .w1,.wl>summary .a1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl>summary .w1 i,.wl>summary .a1 i{font-style:normal;color:var(--muted);font-size:12.5px;margin-right:5px}
+.wl[open]>summary{border-bottom:1px solid var(--line)}
+.wl .sbx,.wk .sbx{flex:none;min-height:44px;min-width:44px;padding:0 12px;font-size:14px;white-space:nowrap}
+.wcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:8px 12px 10px}
+.wcard>div>i{display:block;font-style:normal;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+.wk{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.3;padding:5px 0;border-top:1px solid var(--line)}
+.wcard>div>i+.wk{border-top:0}
+.wk .st{flex:none;width:9px;height:9px;border-radius:50%;background:var(--blue);align-self:flex-start;margin-top:5px}
+.wk .st.rev{background:transparent;border:2px solid var(--blue)}.wk .st.quiet{background:var(--muted);opacity:.5}.wk .st.blk{background:var(--accent)}
+.wk.quiet{opacity:.7}
+.wk a{flex:1;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.wk a:hover{text-decoration:underline}
+.wk a small{display:block;color:var(--muted);font-size:12.5px}
+.wk .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.wcard .empty{font-size:13px;color:var(--muted);padding:4px 0}
+.wcard .more{min-height:44px;font-size:13.5px}
+@media(max-width:700px){.wl>summary{grid-template-columns:12px minmax(0,1fr) auto;row-gap:2px}.wl>summary .w1,.wl>summary .a1{grid-column:2/3}.wl>summary .sbx{grid-row:1/4;grid-column:3}.wcard{grid-template-columns:1fr}}
 .pr{display:grid;grid-template-columns:12px minmax(0,150px) minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14.5px}.pr:first-child{border-top:0}
 .pr .dot{width:10px;height:10px;border-radius:50%;background:var(--c);margin-top:6px}
 .pr .pn b{display:block}.pr .pn small{color:var(--c);font-size:12.5px;font-weight:600}
@@ -223,10 +248,11 @@ a.si:hover .st{text-decoration:underline}
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></details></header>
  <a class="play" id="play" hidden target="_blank" rel="noopener"><span>▶ Play the current build</span><small id="playNote"></small></a>
  <div class="errbar" id="errbar" hidden></div>
+ <section id="needSec" data-tabs="now"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
+    <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
+ <section id="worksSec" data-tabs="now packages" hidden><div class="fbar"><h2>In the works</h2><span class="note" id="worksSum"></span></div><div class="works" id="works"></div><div class="imsg" id="wmsg"></div></section>
  <div class="cols">
   <div>
-   <section id="needSec" data-tabs="now"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
-    <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
    <section id="revSec" data-tabs="now" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
    <section id="sinceSec" data-tabs="now" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
     <div class="since" id="since"></div>
@@ -364,7 +390,7 @@ function roomOf(pk){
  // tickets in an open milestone first (the nearest due date, then the lowest number), then the package's Next line, then newest
  const msk=i=>{const m=openMs(i);return m?[0,m.due_on||'9999',m.number]:[1,'',0]};
  const cmpMs=(a,b)=>{const x=msk(a),y=msk(b);return x[0]-y[0]||(x[1]<y[1]?-1:x[1]>y[1]?1:0)||x[2]-y[2]};
- const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)&&(msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter))).sort((a,b)=>cmpMs(a,b)||(pri.has(b.number)-pri.has(a.number))||b.number-a.number);
+ const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)&&(msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter))).sort((a,b)=>cmpMs(a,b)||(pri.has(b.number)-pri.has(a.number))||a.number-b.number);
  return {pk,working,waits,decs,next,ready,requested:iss.filter(lab('start: requested'))};
 }
 function drawRoom(){
@@ -385,19 +411,79 @@ function drawRoom(){
   const list=r.ready.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>1?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
    :msFilter!=='all'?'<div class="note">Nothing ready in this milestone.</div>':'<div class="note">Nothing ready. Time to talk about what comes next here.</div>';
   const req=r.requested.length?`<div class="note">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
-  return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small>${sinceTag(r.pk[0])}</span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span><div class="rts">${req}${list}</div></div>`}).join('');
+  return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small>${sinceTag(r.pk[0])}</span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span></div>`}).join('');
+ drawWorks(rs);
 }
 const roomOpen=new Set();
+/* ---- D070 (#726, André 2026-12-07): In the works ----
+   Per package: what is in the works and the approved stack. A ticket is
+   working   = a thread update (not next/done/wait) names it in the last 24 h,
+   in review = status: in review, or its latest such update is a hand-off,
+   quiet     = status: in progress with no update naming it for over 24 h (dimmed, so stalled work shows),
+   blocked   = status: blocked.
+   Waits on André stay in Needs you only. Approved = status: ready, top 3, + for the rest. The milestone filter applies. */
+const W_MS=24*3600e3,worksOpen=new Set(),stackAll=new Set();
+const agoTxt=iso=>{const m=Math.max(1,Math.round((Date.now()-new Date(iso))/6e4));return m<60?m+' min ago':m<48*60?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+function worksOf(pkKey){
+ const L=i=>(i.labels||[]).map(l=>l.name);
+ const inPk=i=>pkKey?L(i).includes('package: '+pkKey):!L(i).some(n=>n.startsWith('package: '));
+ const skip=i=>{const l=L(i);return l.includes('decision')||l.includes('idea')||l.includes('work-status')||l.some(n=>n.startsWith('brainstorm'))||l.includes('status: waiting for André')};
+ const msOk=i=>msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter);
+ const waitN=new Set(openWaits().flatMap(u=>(u.issues||[]).map(Number)));
+ const names=(u,n)=>(u.issues||[]).map(Number).includes(n)||new RegExp('#'+n+'\\b').test(u.line||'');
+ const out=[];
+ openIssues.filter(i=>inPk(i)&&!skip(i)&&!waitN.has(i.number)&&msOk(i)).forEach(i=>{const l=L(i),n=i.number;
+  const u=feed.find(x=>!['next','done','wait'].includes(x.kind)&&names(x,n));          // newest first
+  const fresh=u&&Date.now()-new Date(u.at)<W_MS;
+  let st=null,sub='';
+  if(l.includes('status: blocked')){st='blk';sub='blocked'+(u?' · '+esc(u.role||u.thread)+' '+agoTxt(u.at):'')}
+  else if(l.includes('status: in review')||fresh&&u.kind==='handoff'){st='rev';sub='in review'+(u&&u.kind==='handoff'&&u.to&&u.to.length?': '+u.to.map(esc).join(' + '):'')}
+  else if(fresh){st='work';sub=esc(u.role||u.thread)+' · update '+agoTxt(u.at)}
+  else if(l.includes('status: in progress')){st='quiet';sub=u?'no update for '+agoTxt(u.at).replace(' ago',''):'no update yet'}
+  if(st)out.push({i,st,sub,at:u?u.at:i.updated_at});
+ });
+ const rank={work:0,rev:1,quiet:2,blk:3};
+ return out.sort((a,b)=>rank[a.st]-rank[b.st]||(a.at<b.at?1:-1));
+}
+function drawWorks(rs){
+ if(!openNums)return;
+ const groups=rs.map(r=>({key:r.pk[0],name:r.pk[1],r,works:worksOf(r.pk[0]),ready:r.ready}));
+ const out=worksOf('');if(out.length)groups.push({key:'',name:'Outside the packages',r:null,works:out,ready:[]});
+ const inbox=k=>openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='status: inbox')&&(i.labels||[]).some(l=>l.name==='package: '+k)).length;
+ const start=(i,k)=>(i.labels||[]).some(l=>l.name==='start: requested')?'<span class="tag when">start requested</span>':`<button type="button" class="sbx" data-start="${i.number}" data-pk="${esc(k)}">▶ Start</button>`;
+ const link=n=>`href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener"`;
+ let tw=0,ta=0;
+ $('works').innerHTML=groups.map(g=>{
+  const c=k=>g.works.filter(w=>w.st===k).length,inw=c('work')+c('rev')+c('quiet'),blk=c('blk');tw+=inw;ta+=g.ready.length;
+  const cnt=[inw?`${inw} in the works${inw===c('quiet')?' (quiet)':''}`:'nothing in the works',blk?`${blk} blocked`:'',g.r?(g.ready.length?`${g.ready.length} approved`:'nothing approved'):''].filter(Boolean).join(' · ');
+  const col=g.r?(g.r.waits.length+g.r.decs.length?'var(--warn)':inw?'var(--blue)':'var(--ok)'):'var(--muted)';
+  const top=g.works[0],nx=g.ready[0];
+  const all=stackAll.has(g.key),show=all?g.ready:g.ready.slice(0,3),rest=g.ready.length-show.length;
+  const wk=w=>`<div class="wk ${w.st==='quiet'?'quiet':''}"><span class="st ${w.st==='work'?'':w.st}"></span><a ${link(w.i.number)}><span class="n">#${w.i.number}</span> ${esc(w.i.title)}<small>${w.sub}</small></a>${msTag(w.i)}</div>`;
+  const rk=i=>`<div class="wk"><a ${link(i.number)}><span class="n">#${i.number}</span> ${esc(i.title)}</a>${msTag(i)}${start(i,g.key)}</div>`;
+  const stack=g.r?(g.ready.length?show.map(rk).join('')+(rest>0?`<button type="button" class="more" data-wmore="${esc(g.key)}"><span class="plus">+</span>${rest} more approved</button>`:all&&g.ready.length>3?`<button type="button" class="more" data-wmore="${esc(g.key)}"><span class="plus">−</span>Fewer</button>`:'')
+    :`<div class="empty">Nothing approved yet${inbox(g.key)?`; ${inbox(g.key)} ticket${inbox(g.key)>1?'s':''} wait in the inbox`:''}. Time to talk about what comes next.</div>`):'<div class="empty">Process tickets have no approved stack.</div>';
+  return `<details class="wl" data-wk="${esc(g.key)}"${worksOpen.has(g.key)?' open':''}><summary style="--c:${col}"><span class="dot"></span><span class="nm"><b>${esc(g.name)}</b><small>${cnt}</small></span>
+   <span class="w1"><i>${top?{work:'working',rev:'in review',quiet:'quiet',blk:'blocked'}[top.st]:'working'}</i>${top?`#${top.i.number} ${esc(top.i.title)}`:'—'}</span>
+   ${g.r?`<span class="a1"><i>next</i>${nx?`#${nx.number} ${esc(nx.title)}`:'nothing approved'}</span>`:'<span class="a1"></span>'}${nx?start(nx,g.key):'<span></span>'}</summary>
+   <div class="wcard"><div><i>In the works</i>${g.works.map(wk).join('')||'<div class="empty">Nothing in the works.</div>'}</div><div><i>Up next · approved</i>${stack}</div></div></details>`}).join('');
+ $('worksSec').hidden=false;
+ $('worksSum').textContent=`${tw} in the works · ${ta} approved`+(msFilter!=='all'?' · milestone filter on':'');
+}
+$('works').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('details[data-wk]');if(!d)return;d.open?worksOpen.add(d.dataset.wk):worksOpen.delete(d.dataset.wk)},true);
 $('msf').onclick=e=>{const b=e.target.closest('button[data-ms]');if(!b)return;msFilter=b.dataset.ms;try{localStorage.setItem('ws-room-ms',msFilter)}catch(e){}drawRoom()};
-$('room').onclick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){openSince(sn.dataset.snew);return}const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
+$('works').onclick=e=>{const m=e.target.closest('button[data-wmore]');if(m){const k=m.dataset.wmore;stackAll.has(k)?stackAll.delete(k):stackAll.add(k);drawRoom();return}
+ if(e.target.closest('button[data-start]')){e.preventDefault();roomClick(e)}};
+const roomClick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){openSince(sn.dataset.snew);return}const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
  const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
  rbusy=true;b.disabled=true;$('rmsg').textContent='';
  try{const l=[...new Set([...(i.labels||[]).map(x=>x.name),'start: requested'])];
   Object.assign(i,await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify({labels:l})}));
   await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:`**Start requested** from the Lab: please pick this up (package: ${b.dataset.pk}).\n\n<!-- lab-start ${JSON.stringify({kind:'start',package:b.dataset.pk})} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`})});
   drawRoom();toast(`Start requested for #${n}. The team is told and picks it up.`)}
- catch(err){b.disabled=false;$('rmsg').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
+ catch(err){b.disabled=false;$('rmsg').textContent=$('wmsg').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
  finally{rbusy=false}};
+$('room').onclick=roomClick;
 /* "needs you" only while you still have something to do (same rule as the Work status page): a wait clears once every PR it
    names is merged or closed, every decision it names has your verdict or is closed, and every other ticket it names is
    closed or its thread starts or finishes that ticket again (a live test, an answer); a wait that names nothing clears once
