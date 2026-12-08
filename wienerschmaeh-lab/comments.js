@@ -14,6 +14,7 @@
                   `issue` (a number) sends the comment to that issue instead of the page's own
      restore(at) – "Take me there": reopen that state (the hub links #<page>?at=<at>)
      mark(list)  – show the comments on the page itself (the map workshop puts 💬✓ on the thing)
+     unsaved()  – what an update reload would lose, in words ("the comment you are writing"), or "" (WS #910)
    Pictures: pasted or picked in the sheet (up to 4, shrunk to 1600 px), saved in the private repo on the branch
    lab-uploads, listed as "images" in the block; pages can reuse LabComments.shrink / uploadImages / imageUrl.
    Without hooks the hub uses the decision point (data-point) or the heading you are reading, and the scroll position. */
@@ -371,6 +372,16 @@ async function restore(at,wait){
  if(el){el.scrollIntoView({block:'start'});el.classList.add('lab-flash');setTimeout(()=>el.classList.remove('lab-flash'),1800);return}
  if(k==='y'&&d.scrollingElement){const se=d.scrollingElement;se.scrollTop=(+v||0)*(se.scrollHeight-se.clientHeight)}
 }
+/* here: where the page is now and what a reload would lose (WS #910). The hub and the app shell call it before an update
+   reload and hand `at` back through #…?at=, so the page reopens where it was. Without hooks: the decision point or the
+   scroll position, like a comment's context. */
+async function here(){
+ const h=myHooks(),cap=(f,d)=>Promise.race([Promise.resolve().then(f),new Promise(r=>setTimeout(()=>r(d),300))]).catch(()=>d);
+ let at=null,unsaved='';
+ if(h&&typeof h.context==='function'){const c=await cap(()=>h.context(),null);if(c&&c.at)at=String(c.at)}
+ if(h&&typeof h.unsaved==='function')unsaved=String(await cap(()=>h.unsaved(),'')||'');
+ if(!at){const d=fdoc(),se=d&&d.scrollingElement;if(se&&se.scrollHeight>se.clientHeight+4&&se.scrollTop>0)at='y:'+(se.scrollTop/(se.scrollHeight-se.clientHeight)).toFixed(4)}
+ return {at,unsaved}}
 /* called by the host (hub viewer or app shell) */
 function attach(item,fr,opts){
  page=item;frame=fr;hooks=null;mine=[];seenAns=null;closePanel();if(ui){ui.bar.hidden=!item;drawCount();ui.note.hidden=true;place()}
@@ -391,6 +402,6 @@ async function answersSince(t){
  return out;
 }
 Lab.hooks=h=>{hooks=h&&typeof h==='object'?h:null;if(page)setTimeout(marks,100)};
-window.LabComments={init(o){Object.assign(H,o||{})},shrink,uploadImages,imageUrl,picsAllowed,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
+window.LabComments={init(o){Object.assign(H,o||{})},here,shrink,uploadImages,imageUrl,picsAllowed,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
  unread:()=>lastAll.filter(t=>t.unread.length).length,roleName,kindName,STATE,ROLES,KINDS,ctxLine,go:b=>H.go(b),hasPage:()=>!!page};
 })();
