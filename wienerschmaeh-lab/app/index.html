@@ -145,8 +145,11 @@ function dodge(){if($('app').hidden||$('corner').open)return;
   corner=best;setCorner(best)}catch(e){setCorner(corner)}}
 let dodgeT=0;const dodgeSoon=()=>{if(!dodgeT)dodgeT=setTimeout(()=>{dodgeT=0;dodge()},250)};
 addEventListener('resize',dodgeSoon);
+/* how wide the pill row is (☰ + 💬 n + 💬 Comment), for tools that keep their bottom-left controls clear of it (map workshop, WS #959).
+   Only the app shell has floating pills: in the hub viewer they sit in the header, and Lab.pillsWidth is not there. */
+Lab.pillsWidth=()=>{const r=$('cfab').getBoundingClientRect();return 52+(r.width||190)};
 window.LabPills={dodge,covered:k=>{const n=covered(k);setCorner(corner);return n},get corner(){return corner}};
-function watchFrame(fd){try{new MutationObserver(dodgeSoon).observe(fd.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']});
+function watchFrame(fd){try{new MutationObserver(dodgeSoon).observe(fd.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open']});
  fd.addEventListener('scroll',dodgeSoon,{capture:true,passive:true});fd.defaultView.addEventListener('resize',dodgeSoon)}catch(e){}dodgeSoon()}
 $('paste').onclick=async()=>{try{$('tok').value=(await navigator.clipboard.readText()).trim();$('open').focus()}catch(e){$('msg').textContent='Paste is blocked here: long-press the field and choose Paste.'}};
 $('open').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';start()};
