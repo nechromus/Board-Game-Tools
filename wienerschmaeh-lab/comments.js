@@ -14,6 +14,8 @@
                   `issue` (a number) sends the comment to that issue instead of the page's own
      restore(at) – "Take me there": reopen that state (the hub links #<page>?at=<at>)
      mark(list)  – show the comments on the page itself (the map workshop puts 💬✓ on the thing)
+     part (in context) – which part of the tool you are in, so ? help opens there (D088, help.js)
+     showMe(id) – unfold the panel that holds control #id, for ? help's Show me (D088)
      unsaved()  – what an update reload would lose, in words ("the comment you are writing"), or "" (WS #910)
    Pictures: pasted or picked in the sheet (up to 4, shrunk to 1600 px), saved in the private repo on the branch
    lab-uploads, listed as "images" in the block; pages can reuse LabComments.shrink / uploadImages / imageUrl.
@@ -262,13 +264,16 @@ addEventListener('resize',()=>{if(ui&&page)place()});
 function closePanel(){if(!ui)return;ui.p.hidden=true;panelMode=null;focusId=null}
 /* the sheet */
 let sheet=null;
-async function openCompose(){
+/* o (optional, from ? help's "Ask about this", D088): {kind, ctx:{help:'Tool · Part'}} – a preset kind and extra context */
+async function openCompose(o){
  if(!page||!ui)return;
  const g=await gather();const dkey='ws-lc-draft:'+page.id;
- sheet={g,off:new Set(),kind:'question',to:'producer'};
+ if(o&&o.ctx&&typeof o.ctx==='object')Object.entries(o.ctx).forEach(([k,v])=>{if(v==null||v==='')return;g.ctx[k]=v;g.chips.unshift({k:'ctx.'+k,l:k==='help'?'Help: '+v:`${k}: ${v}`})});
+ const kind0=o&&KINDS.some(k=>k[0]===o.kind)?o.kind:'question';
+ sheet={g,off:new Set(),kind:kind0,to:'producer'};
  panelMode='new';ui.p.hidden=false;ui.p.querySelector('#lcH').textContent='💬 Comment on '+(page.title||page.id);
  const B=ui.p.querySelector('#lcB');
- B.innerHTML=`<div class="lcseg" role="group" aria-label="Kind">${KINDS.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k==='question'}">${l}</button>`).join('')}</div>
+ B.innerHTML=`<div class="lcseg" role="group" aria-label="Kind">${KINDS.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===kind0}">${l}</button>`).join('')}</div>
   <textarea id="lcT" placeholder="What did you notice? (the keyboard's mic works)" aria-label="Your comment"></textarea>
   <div class="lcpics edit" id="lcP"></div><div class="lcpadd" id="lcPA" hidden><button type="button" id="lcA">🖼 Add picture</button><span class="lchint">or paste one into the text</span><input type="file" id="lcF" accept="image/*" multiple hidden></div><div class="lchint" id="lcPN" hidden>Pictures need a key with <b>Contents: write</b> on the project repo; this one can only read. Text comments work as before.</div>
   <div><div class="lchint">Goes along (tap to leave out):</div><div class="lcchips" id="lcC"><span class="fix">${esc(page.title||page.id)}</span>${g.chips.map(c=>`<button type="button" data-c="${esc(c.k)}" aria-pressed="true">${esc(c.l)}</button>`).join('')}</div></div>
@@ -406,6 +411,6 @@ async function answersSince(t){
  return out;
 }
 Lab.hooks=h=>{hooks=h&&typeof h==='object'?h:null;if(page)setTimeout(marks,100)};
-window.LabComments={init(o){Object.assign(H,o||{})},here,shrink,uploadImages,imageUrl,picsAllowed,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
+window.LabComments={init(o){Object.assign(H,o||{})},pageHooks:()=>myHooks(),here,shrink,uploadImages,imageUrl,picsAllowed,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
  unread:()=>lastAll.filter(t=>t.unread.length).length,roleName,kindName,STATE,ROLES,KINDS,ctxLine,go:b=>H.go(b),hasPage:()=>!!page};
 })();

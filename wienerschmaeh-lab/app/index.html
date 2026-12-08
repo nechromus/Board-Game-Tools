@@ -79,6 +79,7 @@ body.pt #corner,body.pt #cfab{bottom:auto;top:max(10px,env(safe-area-inset-top))
 <script src="../zoom.js"></script>
 <script src="../apps.js"></script>
 <script src="../comments.js"></script>
+<script src="../help.js"></script>
 <script src="../refs.js"></script>
 <script>
 {
@@ -117,8 +118,8 @@ async function start(){
  $('lock').hidden=true;$('app').hidden=false;$('corner').hidden=false;$('cfab').hidden=false;
  const f=pageFile(i),fr=$('frame'),at=(location.hash.match(/[?&]at=([^&]+)/)||[])[1];
  try{const html=await Lab.ghRaw(f);seenSha=await blobSha(html);
-  LabComments.attach(i,fr,{at:at?decodeURIComponent(at):null});
-  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]});watchFrame(fd)};fr.srcdoc=html}
+  LabComments.attach(i,fr,{at:at?decodeURIComponent(at):null});LabHelp.attach(i,fr);
+  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded();LabHelp.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]});watchFrame(fd)};fr.srcdoc=html}
  catch(e){locked('Could not load the app ('+e.message+').')}
 }
 /* comments (D080): 💬 lives in the ☰ menu; Take me there stays here for this app, else opens the Lab */
@@ -126,6 +127,9 @@ LabComments.init({toast,go:b=>{const s=String(b||'');const m=s.match(/^#?([^?]+)
   if(m&&m[1]===A){$('corner').open=false;LabComments.restore(decodeURIComponent(m[2]));return}
   location.href='../'+(s.startsWith('#')?s:'#'+s)},versionOf:()=>({sha:seenSha}),hasApp:()=>false});
 LabComments.mount($('cfab'),document.body);
+/* ? help (D088, WS #971): joins 💬 in the pill row, so Lab.pillsWidth() below counts it too */
+LabHelp.init({toast,barBottom:'calc(64px + env(safe-area-inset-bottom))',go:b=>{location.href='../'+(String(b).startsWith('#')?b:'#'+b)},top:12});
+LabHelp.mount($('cfab'),document.body);
 /* WS #958: the ☰ and 💬 pills float over the tool. If they cover one of its buttons, links or fields, they move to the
    first corner that covers none (bottom left, bottom right, top left, top right), else to the one that covers fewest.
    They stay put while their corner is clear, so they never jump around under a finger. */
@@ -145,7 +149,7 @@ function dodge(){if($('app').hidden||$('corner').open)return;
   corner=best;setCorner(best)}catch(e){setCorner(corner)}}
 let dodgeT=0;const dodgeSoon=()=>{if(!dodgeT)dodgeT=setTimeout(()=>{dodgeT=0;dodge()},250)};
 addEventListener('resize',dodgeSoon);
-/* how wide the pill row is (☰ + 💬 n + 💬 Comment), for tools that keep their bottom-left controls clear of it (map workshop, WS #959).
+/* how wide the pill row is (☰ + 💬 n + 💬 Comment + ?, D088), for tools that keep their bottom-left controls clear of it (map workshop, WS #959).
    Only the app shell has floating pills: in the hub viewer they sit in the header, and Lab.pillsWidth is not there. */
 Lab.pillsWidth=()=>{const r=$('cfab').getBoundingClientRect();return 52+(r.width||190)};
 window.LabPills={dodge,covered:k=>{const n=covered(k);setCorner(corner);return n},get corner(){return corner}};
@@ -154,7 +158,7 @@ function watchFrame(fd){try{new MutationObserver(dodgeSoon).observe(fd.body,{chi
 $('paste').onclick=async()=>{try{$('tok').value=(await navigator.clipboard.readText()).trim();$('open').focus()}catch(e){$('msg').textContent='Paste is blocked here: long-press the field and choose Paste.'}};
 $('open').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';start()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('open').click()});
-$('forget').onclick=()=>{Lab.setKey(null);$('corner').open=false;LabComments.detach();$('frame').srcdoc='';locked('')};
+$('forget').onclick=()=>{Lab.setKey(null);$('corner').open=false;LabComments.detach();LabHelp.detach();$('frame').srcdoc='';locked('')};
 /* an update or ↻ reload comes back to the same place in the app (WS #910): its state goes into #?at= first */
 async function reloadHere(){try{const st=await LabComments.here();history.replaceState(null,'',location.pathname+location.search+(st.at?'#?at='+encodeURIComponent(st.at):''))}catch(e){}location.reload()}
 $('reload').onclick=()=>reloadHere();
