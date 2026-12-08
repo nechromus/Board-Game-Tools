@@ -319,6 +319,7 @@ a.si:hover .st{text-decoration:underline}
 <script src="lab.js"></script>
 <script src="decide.js"></script>
 <script src="zoom.js"></script>
+<script src="refs.js"></script>
 <script src="review.js"></script>
 <script src="apps.js"></script>
 <script src="comments.js"></script>
@@ -1094,7 +1095,7 @@ async function route(keep){
    if(current!==i)return;location.hash='';draw();loadFeed();
    toast(`Decision sent: ${String(i.title||i.id).split(':')[0]} · ${res&&res.word||'done'}. The team picks it up from here.`)}})}else LabDecide.close();
  const f=pageFile(i);
- try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);LabComments.attach(i,$('frame'),{at});$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd);LabComments.loaded()};$('frame').srcdoc=html;$('vstate').textContent=''}
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);LabComments.attach(i,$('frame'),{at});$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd);LabComments.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]})};$('frame').srcdoc=html;$('vstate').textContent=''}
  catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
 }
 function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)?' '+decTag(i):''} · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
@@ -1110,7 +1111,7 @@ window.addEventListener('message',e=>{
 const enc=new TextEncoder();
 async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
  const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const SELF=['index.html','lab.js','decide.js','zoom.js','review.js','comments.js','apps.js'];let selfSig=null;const seen={};let snoozed='';
+const SELF=['index.html','lab.js','decide.js','zoom.js','review.js','comments.js','apps.js','refs.js'];let selfSig=null;const seen={};let snoozed='';
 async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
 async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
 function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;

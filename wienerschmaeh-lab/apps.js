@@ -4,6 +4,7 @@
    Work tab, docs on the Docs shelf), the drawing from `icon`. The same drawings give a home-screen app its icon (D078):
    LabApps.png(item) paints the tile on a canvas. Nothing here names project content: names and icons come from lab.json. */
 (function(){
+/* Icon names: WienerSchmaeh tools/check_lab.py keeps a copy of this list (ICONS) to warn about unknown icons; add new ones there too. */
 const G={
  map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
