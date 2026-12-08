@@ -257,7 +257,7 @@ async function saveToIssue(){
  let r;try{r=await stillCurrent(it)}catch(e){r=null;msg(`Kept in this browser, but could not reach the issue (${e.message}).`,'bad');return}
  if(!r)return;persist();
  const done=pts.filter(p=>(S.points[p.id]||{}).v).length;
- const body=`📝 **Draft, not a decision yet.** André is still working through this page; nothing to act on until a "**Decision: …**" comment follows.\n\n${pts.length?`${done} of ${pts.length} points have a verdict so far. `:''}Saved ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC.\n\n<!-- lab-draft ${hidden(S)} -->\n<sub>Saved from the Wiener Schmäh Lab · this comment is replaced on the next save and removed when the decision is sent</sub>`;
+ const body=`📝 **Draft, not a decision yet.** ${Lab.DIRECTOR} is still working through this page; nothing to act on until a "**Decision: …**" comment follows.\n\n${pts.length?`${done} of ${pts.length} points have a verdict so far. `:''}Saved ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC.\n\n<!-- lab-draft ${hidden(S)} -->\n<sub>Saved from the ${Lab.HUB.name} · this comment is replaced on the next save and removed when the decision is sent</sub>`;
  try{const ex=r.draft;
   if(ex)await Lab.gh(`/repos/${Lab.APP}/issues/comments/${ex.id}`,{method:'PATCH',body:JSON.stringify({body})});
   else await Lab.gh(`/repos/${Lab.APP}/issues/${it.issue}/comments`,{method:'POST',body:JSON.stringify({body})});
@@ -316,7 +316,7 @@ function pointText(p){const at=placeFor(p.el);let out=[];
 function ownerOf(p){const o=(p.el.closest('[data-owner]')||doc.querySelector('[data-owner]')||{getAttribute:()=>''}).getAttribute('data-owner');return o?[o.trim()]:roles}
 function prompt(p){const e=S.points[p.id]||{},own=ownerOf(p),L=[];
  const head=(doc.querySelector('h1')||{}).textContent||item.title||item.id,lede=(doc.querySelector('.lede')||{}).textContent||'';
- L.push(`💬 Discuss a point of ${item.id} (decision issue nechromus/WienerSchmaeh#${item.issue}) live with ${own.length?'the '+own[0]:'the role that owns it'}.`,'');
+ L.push(`💬 Discuss a point of ${item.id} (decision issue ${Lab.APP}#${item.issue}) live with ${own.length?'the '+own[0]:'the role that owns it'}.`,'');
  L.push(`Page: ${head.replace(/\s+/g,' ').trim()}`,lede?`What it is about: ${lede.replace(/\s+/g,' ').trim()}`:'',`Page file: lab/${item.id}/index.html`,`Point: "${p.title}" (data-point="${p.id}")`,`Owner: ${own.join(', ')||'unknown, please pick the fitting role'}`,'');
  L.push('## The point on the page',pointText(p),'');
  L.push('## My comment on it so far',(e.c||'').trim()||'(none yet)','');
@@ -330,7 +330,7 @@ function prompt(p){const e=S.points[p.id]||{},own=ownerOf(p),L=[];
   'Talk it through with me, back and forth, until we agree. Then state one **Agreed result** in a sentence or two and say which kind it is:',
   '- **Decided**: this point is settled. It goes into my "Decision made" with the rest of the page and is logged then.',
   '- **Next iteration**: an agreed basis for the next version of this page.',
-  `Read it back to me, then post it on nechromus/WienerSchmaeh#${item.issue} with tools/discussion.py (team/decision-comments.md → "Discuss a point live") for point "${p.id}", so it shows on the decision page under this point. Don't log it or change the page before my "Decision made".`);
+  `Read it back to me, then post it on ${Lab.APP}#${item.issue} with tools/discussion.py (team/decision-comments.md → "Discuss a point live") for point "${p.id}", so it shows on the decision page under this point. Don't log it or change the page before my "Decision made".`);
  return L.filter((x,i,a)=>!(x===''&&a[i-1]==='')).join('\n')}
 async function copyText(t){
  const tries=[()=>doc.defaultView.navigator.clipboard.writeText(t),()=>navigator.clipboard.writeText(t)];

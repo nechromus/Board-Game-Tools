@@ -35,7 +35,7 @@ const G={
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
  share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/>'
 };
-const SHELVES=[['maps','Maps & levels','#2d6a4f'],['light','Light & look','#b8741a'],['play','Play & test','#8b2a1c'],['story','Story & world','#5b3f8c']];
+let SHELVES=[['maps','Maps & levels','#2d6a4f'],['light','Light & look','#b8741a'],['play','Play & test','#8b2a1c'],['story','Story & world','#5b3f8c']];
 const COLOR={maps:'#2d6a4f',light:'#b8741a',play:'#8b2a1c',story:'#5b3f8c',work:'#1f4e78',docs:'#5e5446',lab:'#8b2a1c'};
 const COVERS=['#7a2e22','#8a6a2a','#2f4f6f','#4f3f6e','#3f4a3a','#5e5446','#6a3b4f'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,5 +77,12 @@ function png(i,size){
   x.stroke(p)});
  x.restore();return c.toDataURL('image/png');
 }
-window.LabApps={name,G,svg,SHELVES,COLOR,groups,tile,cover,png,isApp,isDocShelf,stage,short};
+/* a project's own shelves (project.json hub.shelves: key → title, in order). "work" and "docs" are not app shelves.
+   Known keys keep their colour; new ones take the next free one. */
+const SPARE=['#2f4f6f','#6a3b4f','#3f4a3a','#7a2e22','#4f3f6e','#8a6a2a'];
+function setShelves(o){
+ const e=Object.entries(o||{}).filter(([k])=>k!=='work'&&k!=='docs');if(!e.length)return;let n=0;
+ SHELVES=e.map(([k,l])=>{if(!COLOR[k])COLOR[k]=SPARE[n++%SPARE.length];return [k,String(l),COLOR[k]]});window.LabApps.SHELVES=SHELVES;
+}
+window.LabApps={name,G,svg,SHELVES,setShelves,COLOR,groups,tile,cover,png,isApp,isDocShelf,stage,short};
 })();

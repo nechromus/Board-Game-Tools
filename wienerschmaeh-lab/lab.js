@@ -7,9 +7,24 @@
    Deciding point by point (verdict + comment per data-point, drafts, "Decision made"): decide.js
    Every picture (image, canvas, SVG) opens large in an overlay with zoom: zoom.js */
 (function(){
-  const KEY='wienerschmaeh-gh-token';
+  /* One engine, several Labs (WienerSchmaeh #881, D082). A Lab's page sets window.LAB_HUB before loading this file:
+     its name, private repo, key name, storage prefix, director, theme and the modules it shows. Without it, this is the
+     Wiener Schmäh Lab, unchanged. Only public things go here; packages, shelves and roles come from the private
+     project.json (Lab.profile()) once the key is in. tools are in ../lab-hubs/ (README.md, build.py). */
+  const HUB=Object.assign({name:'Wiener Schmäh Lab',short:'WS Lab',url:'https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/',repo:'nechromus/WienerSchmaeh',key:'wienerschmaeh-gh-token',prefix:'',director:'André',modules:null},window.LAB_HUB||{});
+  /* Two Labs share one site (nechromus.github.io), so they share localStorage. A Lab with a prefix keeps all of its
+     keys under "<prefix>:", its own GitHub key, drafts and settings included; the Wiener Schmäh Lab has none, so its
+     stored key, drafts and home-screen apps stay as they are. */
+  if(HUB.prefix&&!Storage.prototype.__labNs){
+    const P=HUB.prefix+':',sp=Storage.prototype,g=sp.getItem,s=sp.setItem,r=sp.removeItem;
+    sp.getItem=function(k){return g.call(this,this===window.localStorage?P+k:k)};
+    sp.setItem=function(k,v){return s.call(this,this===window.localStorage?P+k:k,v)};
+    sp.removeItem=function(k){return r.call(this,this===window.localStorage?P+k:k)};
+    sp.__labNs=P;
+  }
+  const KEY=HUB.key;
   const API='https://api.github.com';
-  const APP='nechromus/WienerSchmaeh';
+  const APP=HUB.repo;
   const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
   /* Every reading asks GitHub "changed since?" (ETag / If-None-Match). An unchanged answer (304) does not count against
      the account's 5,000 requests an hour, so the hub's refreshes cost next to nothing (WienerSchmaeh #482, 2026-12-06:
@@ -58,11 +73,18 @@
                  refine:{label:'decision: refine',word:'Refine',close:false}};
   async function decide(issue,verdict,comment){
     const v=VERDICT[verdict]; if(!v) throw new Error('Unknown verdict');
-    await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`})});
+    await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
     const cur=await gh(`/repos/${APP}/issues/${issue}`);
     const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
     await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});
     return v;
   }
-  window.Lab={KEY,APP,key:()=>ls.get(KEY),setKey:k=>ls.set(KEY,k||null),gh,ghRaw,checks,decide,VERDICT};
+  /* the private project profile (project.json in the repo): packages, shelves, roles, modules. null when there is none */
+  let prof=null;
+  function profile(){if(!prof)prof=ghRaw('project.json').then(t=>JSON.parse(t)).catch(()=>null);return prof}
+  /* a module is on when the profile (or LAB_HUB) lists it; with no list at all, everything is on */
+  let mods=HUB.modules;
+  const has=m=>!mods||mods.includes(m);
+  window.Lab={KEY,APP,HUB,DIRECTOR:HUB.director,key:()=>ls.get(KEY),setKey:k=>ls.set(KEY,k||null),gh,ghRaw,checks,decide,VERDICT,
+    profile:()=>profile().then(p=>{if(p&&p.hub&&Array.isArray(p.hub.modules))mods=p.hub.modules;return p}),has};
 })();

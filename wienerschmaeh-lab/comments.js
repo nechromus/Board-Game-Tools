@@ -21,7 +21,7 @@
    lab-uploads, listed as "images" in the block; pages can reuse LabComments.shrink / uploadImages / imageUrl.
    Without hooks the hub uses the decision point (data-point) or the heading you are reading, and the scroll position. */
 (function(){
-const HUB='https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/';
+const HUB=(window.Lab&&Lab.HUB.url)||'https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/';
 const WAIT='lab: comment',KEEP='lab-comments',TITLE='Lab comments: ';
 const ROLES=[['producer','Producer'],['systems','Systems designer'],['balancing','Balancing analyst'],['level','Level & scenario designer'],
  ['narrative','Narrative & world designer'],['art director','Art director'],['ux-ui','UX/UI designer'],['level artist','Level artist'],
@@ -172,14 +172,14 @@ async function issueFor(j,forced){
  if(forced)return forced;
  const list=await issues(),hit=list.find(i=>i.title===TITLE+j.page);if(hit)return hit.number;
  const r=await Lab.gh(`/repos/${Lab.APP}/issues`,{method:'POST',body:JSON.stringify({title:TITLE+j.page,labels:[KEEP],
-  body:`Comments from the Lab page **${j.title}** (\`lab/${j.page}/\`), written with the 💬 button (D080 #828). One comment block per comment; roles answer with \`tools/lab_comment_answer.py\`. Format: \`team/decision-comments.md\`.\n\n<sub>Made by the Wiener Schmäh Lab</sub>`})});
+  body:`Comments from the Lab page **${j.title}** (\`lab/${j.page}/\`), written with the 💬 button (D080 #828). One comment block per comment; roles answer with \`tools/lab_comment_answer.py\`. Format: \`team/decision-comments.md\`.\n\n<sub>Made by the ${Lab.HUB.name}</sub>`})});
  issueList=null;return r.number;
 }
 function bodyOf(j){
  const head=j.re?`↩ **Reply** on **${j.title}** → ${roleName(j.to)}`:`💬 **${kindName(j.kind)}** on **${j.title}** → ${roleName(j.to)}`;
  const ctx=[ctxLine(j),j.pageVersion?'v'+j.pageVersion:'',j.version?'`'+j.version+'`':'',j.device].filter(Boolean).join(' · ');
  const pics=(j.images||[]).map((p,i)=>`[🖼 ${i+1}](https://github.com/${Lab.APP}/blob/${UP}/${p.split('/').map(encodeURIComponent).join('/')})`).join(' ');
- return `${head}\n\n${String(j.text).split('\n').map(l=>'> '+l).join('\n')}\n\n${pics?pics+'\n\n':''}${ctx?`<sub>${ctx}</sub>\n\n`:''}${j.back?`↪ [Take me there](${HUB}${j.back})\n\n`:''}<!-- lab-comment ${block(j)} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`;
+ return `${head}\n\n${String(j.text).split('\n').map(l=>'> '+l).join('\n')}\n\n${pics?pics+'\n\n':''}${ctx?`<sub>${ctx}</sub>\n\n`:''}${j.back?`↪ [Take me there](${HUB}${j.back})\n\n`:''}<!-- lab-comment ${block(j)} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`;
 }
 async function send(j,forced){
  const n=await issueFor(j,forced);

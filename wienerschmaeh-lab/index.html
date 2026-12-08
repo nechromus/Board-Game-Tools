@@ -217,6 +217,7 @@ img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:non
  .tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
  .tb{position:absolute;top:4px;left:calc(50% + 6px);font-size:11px;padding:0 5px;line-height:16px}}
 main[data-tab=need] [data-tabs]:not([data-tabs~=need]),main[data-tab=work] [data-tabs]:not([data-tabs~=work]),main[data-tab=review] [data-tabs]:not([data-tabs~=review]),
+[data-module].modoff{display:none!important}
 main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data-tabs]:not([data-tabs~=docs]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
 .hh .playb{margin-left:auto}
 @media(max-width:599px){.hh h1{font-size:25px;flex:1}.hh .menu{order:1}.hh .playb{order:2;margin-left:0}.hh #toIdea{order:3}.hh .sum{order:4;flex:1 1 auto}.recent .app{flex:0 0 calc(25% - 8px)}}
@@ -268,39 +269,39 @@ a.si:hover .st{text-decoration:underline}
 </style></head><body>
 
 <section class="lock" id="lock" hidden aria-label="Key">
- <h1>Wiener Schmäh Lab</h1>
+ <h1 class="hubname">Wiener Schmäh Lab</h1>
  <div class="row"><input id="tok" type="password" autocomplete="current-password" name="password" placeholder="GitHub key" aria-label="GitHub key"><input type="text" name="username" autocomplete="username" value="wienerschmaeh-lab" hidden readonly><button class="primary" id="save" type="button">Open</button></div>
  <div class="msg" id="msg"></div>
  <details><summary>Which key?</summary><ol>
   <li>github.com → Settings → Developer settings → Fine-grained tokens.</li>
-  <li>Repository: <code>WienerSchmaeh</code>.</li>
+  <li>Repository: <code class="hubrepo">WienerSchmaeh</code>.</li>
   <li>Permissions: Issues – Read and write; Pull requests – Read and write (the OK / Not yet buttons on a merge); Contents – Read-only.</li>
  </ol><p class="note">The key stays in this browser only and is sent only to api.github.com. It is never stored in the public repo.</p></details>
 </section>
 
 <main id="lab" hidden data-tab="need">
- <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="amode" type="button" hidden aria-pressed="true" title="How tools open while the Lab runs from the home screen"></button><button class="hb" id="toIdea" type="button">+ Idea</button>
+ <header class="hh"><h1 class="hubname">Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" data-module="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="amode" type="button" hidden aria-pressed="true" title="How tools open while the Lab runs from the home screen"></button><button class="hb" id="toIdea" data-module="ideas" type="button">+ Idea</button>
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
- <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
+ <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-module="review" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-module="apps" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-module="ideas" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
  <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
  <section id="pinsSec" data-tabs="work"><div class="pins" id="pins"></div></section>
- <section id="sinceSec" data-tabs="work" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
+ <section id="sinceSec" data-module="since-last-visit" data-tabs="work" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
   <div class="since" id="since"></div>
   <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
- <section id="worksSec" data-tabs="work" hidden><div class="fbar"><h2>In the works</h2><span class="note" id="worksSum"></span></div><div class="works" id="works"></div><div class="imsg" id="wmsg"></div></section>
- <section id="roomSec" data-tabs="work" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span><span class="msf" id="msf" role="group" aria-label="Milestone filter"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
- <p class="latest" id="latest" data-tabs="work" hidden></p>
- <section id="revSec" data-tabs="review" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
- <div class="none" id="revNone" data-tabs="review" style="margin-top:26px">Nothing finished is waiting for your look.</div>
- <section id="appsSec" data-tabs="apps"><div id="apps"></div><p class="note hint2">Long-press an app or a document (or right-click it) to put it on your home screen.</p></section>
+ <section id="worksSec" data-module="in-the-works" data-tabs="work" hidden><div class="fbar"><h2>In the works</h2><span class="note" id="worksSum"></span></div><div class="works" id="works"></div><div class="imsg" id="wmsg"></div></section>
+ <section id="roomSec" data-module="room" data-tabs="work" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span><span class="msf" id="msf" role="group" aria-label="Milestone filter"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
+ <p class="latest" id="latest" data-module="work-status" data-tabs="work" hidden></p>
+ <section id="revSec" data-module="review" data-tabs="review" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
+ <div class="none" id="revNone" data-module="review" data-tabs="review" style="margin-top:26px">Nothing finished is waiting for your look.</div>
+ <section id="appsSec" data-module="apps" data-tabs="apps"><div id="apps"></div><p class="note hint2">Long-press an app or a document (or right-click it) to put it on your home screen.</p></section>
  <section id="docsSec" data-tabs="docs"><h2>Read</h2><div class="shelf" id="shelf"></div><p class="note hint2">Long-press a cover to put it on your home screen.</p>
   <div id="manualsSec" hidden><h2>Tool manuals</h2><div class="shelf" id="manuals"></div><p class="note hint2">Each tool's whole help in one place. Inside a tool, <b>?</b> opens the part you are in.</p></div>
   <h2>Decision record</h2><div class="ltabs" id="ltabs" role="tablist"></div>
   <div class="lsearch" id="lsearch"><input id="lq" type="search" placeholder="Search" aria-label="Search the decision record"><select id="lpk" aria-label="Package"></select></div>
   <div class="llist" id="llist"></div></section>
- <section id="ideasSec" data-tabs="ideas"><div class="fbar"><h2>Ideas</h2><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></div>
+ <section id="ideasSec" data-module="ideas" data-tabs="ideas"><div class="fbar"><h2>Ideas</h2><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></div>
   <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
    <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
    <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"><p class="note">Loading…</p></div></div></section>
@@ -351,12 +352,14 @@ function setPlay(j){const p=j&&j.play,a=$('play');const ok=p&&/^https:\/\/[^\s"<
  a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build')}
 async function open(){
  if(!Lab.key()){locked('');return}
+ const prof=applyProfile();   // in parallel with the catalogue
  try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j)}
  catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
   if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
+ await prof;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
- const fp=loadFeed(),vp=loadVersions();loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});LabReview.load();
+ const fp=loadFeed(),vp=loadVersions();if(Lab.has('ideas'))loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});if(Lab.has('review'))LabReview.load();
  await loadStates();route();Promise.all([fp,vp]).then(loadSince);
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
  const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
@@ -471,7 +474,7 @@ const agoTxt=iso=>{const m=Math.max(1,Math.round((Date.now()-new Date(iso))/6e4)
 function worksOf(pkKey){
  const L=i=>(i.labels||[]).map(l=>l.name);
  const inPk=i=>pkKey?L(i).includes('package: '+pkKey):!L(i).some(n=>n.startsWith('package: '));
- const skip=i=>{const l=L(i);return l.includes('decision')||l.includes('idea')||l.includes('work-status')||l.some(n=>n.startsWith('brainstorm'))||l.includes('status: waiting for André')};
+ const skip=i=>{const l=L(i);return l.includes('decision')||l.includes('idea')||l.includes('work-status')||l.some(n=>n.startsWith('brainstorm'))||l.includes('status: waiting for '+Lab.DIRECTOR)};
  const msOk=i=>msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter);
  const waitN=new Set(openWaits().flatMap(u=>(u.issues||[]).map(Number)));
  const names=(u,n)=>(u.issues||[]).map(Number).includes(n)||new RegExp('#'+n+'\\b').test(u.line||'');
@@ -523,7 +526,7 @@ const roomClick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){openSi
  rbusy=true;b.disabled=true;$('rmsg').textContent='';
  try{const l=[...new Set([...(i.labels||[]).map(x=>x.name),'start: requested'])];
   Object.assign(i,await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify({labels:l})}));
-  await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:`**Start requested** from the Lab: please pick this up (package: ${b.dataset.pk}).\n\n<!-- lab-start ${JSON.stringify({kind:'start',package:b.dataset.pk})} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`})});
+  await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:`**Start requested** from the Lab: please pick this up (package: ${b.dataset.pk}).\n\n<!-- lab-start ${JSON.stringify({kind:'start',package:b.dataset.pk})} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`})});
   drawRoom();toast(`Start requested for #${n}. The team is told and picks it up.`)}
  catch(err){b.disabled=false;$('rmsg').textContent=$('wmsg').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
  finally{rbusy=false}};
@@ -576,9 +579,28 @@ function refineStage(i){
 const stageTag=i=>{if(stateOf(i).cls!=='refine')return '';const g=refineStage(i);if(!g)return '';
  return `<span class="tag stage ${g.cls}"${g.u?` title="${esc(dn(g.u.line))}"`:''}>${esc(g.txt)}</span>`};
 /* work packages: a ticket's `package: …` label; an update's own package, else its tickets' label, else its role */
-const PKGS=[['game design','Game design',['systems','balancing']],['story & missions','Story & missions',['narrative','level']],
+let PKGS=[['game design','Game design',['systems','balancing']],['story & missions','Story & missions',['narrative','level']],
  ['tech architecture','Technical architecture',['developer','tech lead']],['art pipeline','Art pipeline',['ux','art']],['surveys','Play-group surveys',[]],
  ['everything else','Everything else',[]]];
+/* the project's own packages from project.json (#881): title and lead per package. A lead names the package's roles only
+   when no other package has the same lead; known packages keep their role words. Unknown packages join before "everything else". */
+function setPkgs(ps){
+ if(!ps||typeof ps!=='object'||!Object.keys(ps).length)return;
+ const leads={};Object.values(ps).forEach(v=>{const l=String(v&&v.lead||'').toLowerCase();if(l)leads[l]=(leads[l]||0)+1});
+ const old=new Map(PKGS.map(p=>[p[0],p[2]]));
+ PKGS=Object.entries(ps).map(([k,v])=>{k=k.toLowerCase();const l=String(v&&v.lead||'').toLowerCase();
+  return [k,String(v&&v.title||k),old.get(k)||(l&&leads[l]===1?l.split(/[-\s]+/):[])]});
+}
+/* switch off the parts of the hub this project does not use (project.json hub.modules); with no list everything shows */
+function applyModules(){document.querySelectorAll('[data-module]').forEach(e=>e.classList.toggle('modoff',!Lab.has(e.dataset.module)));
+ const t=$('lab').dataset.tab,b=document.querySelector(`#tabbar [data-go="${t}"]`);if(b&&b.classList.contains('modoff'))setTab('need')}
+async function applyProfile(){
+ const p=await Lab.profile();
+ document.querySelectorAll('.hubname').forEach(e=>e.textContent=Lab.HUB.name);document.querySelectorAll('.hubrepo').forEach(e=>e.textContent=Lab.APP.split('/')[1]);
+ if(document.title!==Lab.HUB.name)document.title=Lab.HUB.name;
+ if(p){setPkgs(p.packages);if(p.hub&&p.hub.shelves)LabApps.setShelves(p.hub.shelves)}
+ applyModules();
+}
 function pkgOf(u){
  const k=String(u.package||'').toLowerCase().trim();let p=PKGS.find(x=>x[0]===k);if(p)return p;
  for(const n of u.issues||[])if(pkgOfNum[n])return pkgOfNum[n];
@@ -733,7 +755,7 @@ $('need').onclick=async e=>{
  const kind=v==='ok'?'ok':'not-yet';
  const j={v:1,kind,repo,pr:num,thread:u.thread,role:u.role||'',note:tx};
  const head=kind==='ok'?`✅ **OK to merge** · ${name}`:`⏸ **Not yet** · ${name}`;
- const body=`${head}\n\n${tx?tx.split('\n').map(l=>'> '+l).join('\n'):(kind==='ok'?'André gives his explicit OK to merge this PR.':'_(no note)_')}\n\nFor: ${u.role?u.role+' · ':''}${u.thread}\n\n<!-- lab-ok ${JSON.stringify(j).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`;
+ const body=`${head}\n\n${tx?tx.split('\n').map(l=>'> '+l).join('\n'):(kind==='ok'?Lab.DIRECTOR+' gives an explicit OK to merge this PR.':'_(no note)_')}\n\nFor: ${u.role?u.role+' · ':''}${u.thread}\n\n<!-- lab-ok ${JSON.stringify(j).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`;
  try{const c=await Lab.gh(`/repos/${Lab.APP}/issues/${target}/comments`,{method:'POST',body:JSON.stringify({body})});
   const prev=okSent[k];okSent[k]={kind,at:c&&c.created_at||new Date().toISOString(),note:tx};drawNeed();
   // Undo for 10 s: deletes the comment again, so a stray tap merges nothing (the thread checks the comment still exists)
@@ -950,10 +972,10 @@ $('ilist').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const r
  if(act==='edit'){iedit=n;iflag=null;drawIdeas();const t=$('ietext');t&&t.focus();return}
  if(act==='fsend')return iwrite(async()=>{const r=(document.querySelector('.fpanel button[aria-pressed=true]')||{}).dataset?.role||'producer',note=$('ifnote').value.trim();
   await setLabels(i,['idea: pick up',...(r==='producer'?[]:['role: '+r])],x=>x.startsWith('role: ')||x==='idea: picked up');
-  await icomment(n,`**Idea flagged for pickup** → ${roleName(r)}\n\n${note||'_(no note)_'}\n\nPlease react with a first Lab decision page (CLAUDE.md → Idea board).\n\n<!-- lab-idea ${JSON.stringify({kind:'flag',role:r,note})} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`);
+  await icomment(n,`**Idea flagged for pickup** → ${roleName(r)}\n\n${note||'_(no note)_'}\n\nPlease react with a first Lab decision page (CLAUDE.md → Idea board).\n\n<!-- lab-idea ${JSON.stringify({kind:'flag',role:r,note})} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`);
   iflag=null;drawIdeas()});
  if(act==='unflag')return iwrite(async()=>{await setLabels(i,[],x=>x==='idea: pick up'||x.startsWith('role: '));
-  await icomment(n,`**Idea unflagged**: no pickup needed for now.\n\n<!-- lab-idea {"kind":"unflag"} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`);drawIdeas()});
+  await icomment(n,`**Idea unflagged**: no pickup needed for now.\n\n<!-- lab-idea {"kind":"unflag"} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`);drawIdeas()});
  if(act==='esave')return iwrite(async()=>{const v=$('ietext').value;if(!v.trim())return;
   const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(splitIdea(v))});Object.assign(i,r);iedit=null;drawIdeas()});
  if(act==='drop'||act==='back')return iwrite(async()=>{
@@ -1115,7 +1137,7 @@ async function route(keep,keepAt){
    toast(`Decision sent: ${String(i.title||i.id).split(':')[0]} · ${res&&res.word||'done'}. The team picks it up from here.`)}})}else LabDecide.close();
  const f=pageFile(i);
  try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);LabComments.attach(i,$('frame'),{at});LabHelp.attach(i,$('frame'));$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd);LabComments.loaded();LabHelp.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]})};$('frame').srcdoc=html;$('vstate').textContent=''}
- catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes WienerSchmaeh with Contents: read.':'')}
+ catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Check that your key includes ${Lab.APP.split('/')[1]} with Contents: read.':'')}
 }
 function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)?' '+decTag(i):''} · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
 /* Deciding happens inside the page (decide.js): a verdict and comment per point, one "Decision made" at the end. */
