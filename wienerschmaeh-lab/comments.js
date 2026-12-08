@@ -200,14 +200,19 @@ async function reply(root,text){
    so it leaves every list (nothing is deleted, D061). */
 const open1=t=>t&&t.state==='waiting'&&!t.answers.length&&!t.replies.length&&t.cid;
 const stamp=()=>new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
+/* an answer or reply can land while the list is open: check again just before changing anything */
+async function stillOpen(t){const now=threads(await comments(t.issue),t.issue).find(x=>x.id===t.id);
+ if(!open1(now))throw Object.assign(new Error('Someone answered meanwhile'),{code:'answered'})}
 async function editSent(t,text){
+ await stillOpen(t);
  const j={...t.j,text,edited:new Date().toISOString()};
  await Lab.gh(`/repos/${Lab.APP}/issues/comments/${t.cid}`,{method:'PATCH',body:JSON.stringify({body:bodyOf(j)+`\n\n<sub>✎ Edited before anyone answered, ${stamp()}</sub>`})});
  t.j=j;
 }
 async function withdraw(t){
+ await stillOpen(t);
  const j={...t.j,withdrawn:new Date().toISOString()};
- await Lab.gh(`/repos/${Lab.APP}/issues/comments/${t.cid}`,{method:'PATCH',body:JSON.stringify({body:`~~💬 ${String(t.j.text).replace(/~/g,'').split('\n').join(' ')}~~\n\n**Withdrawn before anyone answered** (${stamp()}). Nothing to do.\n\n<!-- lab-comment ${block(j)} -->`})});
+ await Lab.gh(`/repos/${Lab.APP}/issues/comments/${t.cid}`,{method:'PATCH',body:JSON.stringify({body:`<del>💬 ${esc(String(t.j.text).split('\n').join(' '))}</del>\n\n**Withdrawn before anyone answered** (${stamp()}). Nothing to do.\n\n<!-- lab-comment ${block(j)} -->`})});
  // the page's issue waits for nobody once no comment on it is waiting any more
  try{const left=threads(await comments(t.issue),t.issue).filter(x=>x.state==='waiting'&&x.id!==t.id);
   if(!left.length)await Lab.gh(`/repos/${Lab.APP}/issues/${t.issue}/labels/${encodeURIComponent(WAIT)}`,{method:'DELETE'}).catch(()=>{})}catch(e){}
@@ -359,12 +364,12 @@ function drawList(){
   if(a.dataset.a==='esave'){const d=a.closest('.lcrep'),tx=d.querySelector('textarea').value.trim();if(!tx||busy)return;
    if(qb){setQueued(qn,x=>{x.j.text=tx;return x});drawList();return H.toast('Saved. It still goes out once the Lab has a key.')}
    if(!t)return;busy=true;a.disabled=true;
-   try{await editSent(t,tx);H.toast('Comment changed on its ticket.');drawList()}catch(err){d.querySelector('.lcerr').textContent='Not changed ('+err.message+'). Your text is kept: try again.';a.disabled=false}finally{busy=false}return}
+   try{await editSent(t,tx);H.toast('Comment changed on its ticket.');drawList()}catch(err){if(err.code==='answered'){H.toast('Someone answered meanwhile, so the comment stays as it was. Reply to the answer instead.');refresh(true);return}d.querySelector('.lcerr').textContent='Not changed ('+err.message+'). Your text is kept: try again.';a.disabled=false}finally{busy=false}return}
   if(a.dataset.a==='wd'){
    if(a.dataset.sure!=='1'){a.dataset.sure='1';const was=a.textContent;a.textContent=(qb?'✕ Delete':'✕ Withdraw')+'? Tap again';setTimeout(()=>{if(a.isConnected){a.dataset.sure='';a.textContent=was}},4000);return}
    if(qb){setQueued(qn,()=>null);drawList();drawCount();return H.toast('Deleted. It was never sent.')}
    if(!t||busy)return;busy=true;a.disabled=true;
-   try{await withdraw(t);mine=mine.filter(x=>x!==t);drawList();drawCount();marks();H.toast('Comment withdrawn. It stays on its ticket, struck through.')}catch(err){a.disabled=false;H.toast('Not withdrawn ('+err.message+').')}finally{busy=false}return}
+   try{await withdraw(t);mine=mine.filter(x=>x!==t);drawList();drawCount();marks();H.toast('Comment withdrawn. It stays on its ticket, struck through.')}catch(err){a.disabled=false;if(err.code==='answered'){H.toast('Someone answered meanwhile, so the comment stays. Reply to the answer instead.');refresh(true);return}H.toast('Not withdrawn ('+err.message+').')}finally{busy=false}return}
   if(a.dataset.a==='rsend'&&t){const d=a.closest('.lcrep'),tx=d.querySelector('textarea').value.trim();if(!tx||busy)return;busy=true;a.disabled=true;
    try{await reply(t,tx);H.toast(`Reply sent. The comment waits for the ${roleName(t.j.to)} again.`);await refresh(true)}catch(err){d.querySelector('.lcerr').textContent='Could not send ('+err.message+').';a.disabled=false}finally{busy=false}}};
 }
