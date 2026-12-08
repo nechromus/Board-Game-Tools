@@ -9,7 +9,7 @@
    is never wrapped. Data: lab/refs.json in the project repo, built by tools/build_refs.py, read once per load.
    Pages need no script of their own: the Lab calls LabRefs.attach(document, {self:'D081'}) when a page has loaded. */
 (function(){
-const LAB='https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/';
+const LAB=(window.Lab&&Lab.HUB.url)||'https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/';
 const RX=/\bD\d{3}\b/g, HAS=/\bD\d{3}\b/;
 const SKIP='a,button,script,style,textarea,input,select,option,code,pre,svg,canvas,[contenteditable],[data-noref],.labref,.labrefcard,.labzoom';
 const STATE={accepted:'✓ accepted',refine:'↻ being refined',declined:'✗ declined',open:'waiting for your verdict'};

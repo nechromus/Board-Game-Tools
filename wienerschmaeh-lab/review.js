@@ -108,7 +108,7 @@ async function fill(){
 async function send(c,kind,note,row){
  const i=c.i,[e,w]=KIND[kind];
  const j={v:1,kind,ticket:i.number,note,role:(c.done&&c.done.role)||names(i).filter(n=>n.startsWith('role: ')).map(n=>n.slice(6)).join(' + ')};
- const body=`${e} **Review: ${w}** · #${i.number} · ${i.title}\n\n${note?note.split('\n').map(l=>'> '+l).join('\n'):'_(no comment)_'}\n\nFor: ${j.role||'the role'}\n\n<!-- lab-review ${JSON.stringify(j).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`;
+ const body=`${e} **Review: ${w}** · #${i.number} · ${i.title}\n\n${note?note.split('\n').map(l=>'> '+l).join('\n'):'_(no comment)_'}\n\nFor: ${j.role||'the role'}\n\n<!-- lab-review ${JSON.stringify(j).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`;
  busy=true;row.querySelectorAll('button,textarea').forEach(x=>x.disabled=true);
  try{const r=await Lab.gh(`/repos/${Lab.APP}/issues/${i.number}/comments`,{method:'POST',body:JSON.stringify({body})});
   const prev={rev:c.rev,fol:c.fol};c.rev={...j,at:r&&r.created_at||new Date().toISOString(),id:r&&r.id};c.fol=null;openSet.delete(i.number);draw();
