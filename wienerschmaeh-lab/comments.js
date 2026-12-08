@@ -40,9 +40,17 @@ async function shrink(file){
  return {blob:b,ext,w:c.width,h:c.height,url:URL.createObjectURL(b)}}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function upBranch(){
- try{await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/${UP}`);return}catch(e){if(e.code!==404)throw e}
+ try{return (await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/${UP}`)).object.sha}catch(e){if(e.code!==404)throw e}
  const m=await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/main`);
- await Lab.gh(`/repos/${Lab.APP}/git/refs`,{method:'POST',body:JSON.stringify({ref:'refs/heads/'+UP,sha:m.object.sha})})}
+ await Lab.gh(`/repos/${Lab.APP}/git/refs`,{method:'POST',body:JSON.stringify({ref:'refs/heads/'+UP,sha:m.object.sha})});return null}
+/* can this key save pictures? A no-op write (the upload branch moved to where it already is) answers it without
+   changing anything; the answer is kept for this key until the page reloads */
+let canPics=null;
+function picsAllowed(){
+ const k=Lab.key();if(!k)return Promise.resolve(false);if(canPics&&canPics.k===k)return canPics.p;
+ const p=(async()=>{try{const sha=await upBranch();if(sha)await Lab.gh(`/repos/${Lab.APP}/git/refs/heads/${UP}`,{method:'PATCH',body:JSON.stringify({sha,force:false})});return true}
+  catch(e){return false}})();
+ canPics={k,p};return p}
 async function uploadImages(pics,pageId,id){
  if(!pics||!pics.length)return [];await upBranch();const out=[],day=new Date().toISOString().slice(0,10);
  for(let n=0;n<pics.length;n++){const x=pics[n],path=`comments/${String(pageId||'page').replace(/[^\w.-]/g,'-')}/${day}/${id||newId()}-${n+1}.${x.ext}`;
@@ -54,6 +62,9 @@ function imageUrl(path){
  if(!picCache[path])picCache[path]=fetch(`https://api.github.com/repos/${Lab.APP}/contents/${path}?ref=${UP}`,{headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+Lab.key()}})
   .then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete picCache[path];throw e});
  return picCache[path]}
+function bigPic(src){const o=document.createElement('div');o.className='lcbig';o.setAttribute('role','dialog');o.setAttribute('aria-label','Picture');
+ o.innerHTML=`<img alt="Picture with the comment"><button type="button" aria-label="Close">✕</button>`;o.querySelector('img').src=src;
+ const close=()=>{o.remove();removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};o.onclick=close;addEventListener('keydown',k);document.body.append(o)}
 const picsHtml=j=>(j.images||[]).length?`<div class="lcpics">${j.images.map(p=>`<img data-pic="${esc(p)}" alt="Picture with the comment">`).join('')}</div>`:'';
 function fillPics(root){root.querySelectorAll('img[data-pic]:not([src])').forEach(im=>imageUrl(im.dataset.pic).then(u=>{im.src=u}).catch(()=>{im.alt='Picture (needs a key with access)'}))}
 const block=v=>JSON.stringify(v).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/--/g,'-\\u002d');
@@ -191,6 +202,7 @@ async function markRead(ans){
 const STYLE=`
 .lcpics{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.lcpics img{max-width:120px;max-height:90px;border-radius:6px;border:1px solid var(--line);object-fit:cover;background:var(--surface);cursor:zoom-in}
 .lcpics.edit:empty{display:none}.lcpics.edit span{position:relative}.lcpics.edit button{position:absolute;top:2px;right:2px;min-height:26px;width:26px;padding:0;border-radius:50%;font-size:12px}
+.lcbig{position:fixed;inset:0;z-index:2147483100;background:rgba(10,8,6,.88);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px 12px;cursor:zoom-out}.lcbig img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}.lcbig button{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;font-size:18px}
 .lcpadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #lcbar{display:flex;gap:6px;align-items:center;margin-left:auto}#lcbar~#dbar{margin-left:0}#dbar>#lcbar{margin-left:0}
 #lcbar button{min-height:40px;padding:0 12px;position:relative;gap:4px}
@@ -257,7 +269,7 @@ async function openCompose(){
  const B=ui.p.querySelector('#lcB');
  B.innerHTML=`<div class="lcseg" role="group" aria-label="Kind">${KINDS.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k==='question'}">${l}</button>`).join('')}</div>
   <textarea id="lcT" placeholder="What did you notice? (the keyboard's mic works)" aria-label="Your comment"></textarea>
-  <div class="lcpics edit" id="lcP"></div><div class="lcpadd"><button type="button" id="lcA">🖼 Add picture</button><span class="lchint">or paste one into the text</span><input type="file" id="lcF" accept="image/*" multiple hidden></div>
+  <div class="lcpics edit" id="lcP"></div><div class="lcpadd" id="lcPA" hidden><button type="button" id="lcA">🖼 Add picture</button><span class="lchint">or paste one into the text</span><input type="file" id="lcF" accept="image/*" multiple hidden></div><div class="lchint" id="lcPN" hidden>Pictures need a key with <b>Contents: write</b> on the project repo; this one can only read. Text comments work as before.</div>
   <div><div class="lchint">Goes along (tap to leave out):</div><div class="lcchips" id="lcC"><span class="fix">${esc(page.title||page.id)}</span>${g.chips.map(c=>`<button type="button" data-c="${esc(c.k)}" aria-pressed="true">${esc(c.l)}</button>`).join('')}</div></div>
   <div class="lcto"><label for="lcTo">Goes to:</label><select id="lcTo">${ROLES.map(([k,l])=>`<option value="${esc(k)}"${k==='producer'?' selected':''}>${esc(l)}${k==='producer'?' (default)':''}</option>`).join('')}</select><button type="button" class="primary" id="lcS">Send</button></div>
   <div class="lchint">The producer reads it and passes it on, unless you pick the role. ${g.at?'The comment keeps a ↪ Take me there to this spot.':''}</div><div class="lcerr" id="lcE"></div>`;
@@ -266,8 +278,9 @@ async function openCompose(){
  const addFiles=async fs=>{for(const f of fs){if(!/^image\//.test(f.type)||sheet.pics.length>=MAXN)continue;try{sheet.pics.push(await shrink(f))}catch(e){}}drawP()};
  P.onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;sheet.pics.splice(+b.dataset.x,1);drawP()};
  B.querySelector('#lcA').onclick=()=>B.querySelector('#lcF').click();B.querySelector('#lcF').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
- B.onpaste=e=>{const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}};
- B.ondragover=e=>e.preventDefault();B.ondrop=e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}};T.oninput=()=>ls.set(dkey,T.value||null);setTimeout(()=>T.focus(),50);
+ let picsOk=false;picsAllowed().then(ok=>{picsOk=ok;if(sheet&&B.isConnected){B.querySelector('#lcPA').hidden=!ok;B.querySelector('#lcPN').hidden=ok||!Lab.key()}});
+ B.onpaste=e=>{if(!picsOk)return;const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}};
+ B.ondragover=e=>e.preventDefault();B.ondrop=e=>{if(!picsOk)return;const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}};T.oninput=()=>ls.set(dkey,T.value||null);setTimeout(()=>T.focus(),50);
  B.querySelector('.lcseg').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;sheet.kind=b.dataset.k;B.querySelectorAll('.lcseg button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
  B.querySelector('#lcC').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;const k=b.dataset.c,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);on?sheet.off.delete(k):sheet.off.add(k)};
  T.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();B.querySelector('#lcS').click()}});
@@ -305,7 +318,7 @@ function drawList(){
   (mine.length?mine.map(threadHtml).join(''):'<div class="lchint">No comments on this page yet.</div>');
  fillPics(B);
  const f=focusId&&B.querySelector(`[data-t="${CSS.escape(focusId)}"]`);f&&f.scrollIntoView({block:'nearest'});
- B.onclick=async e=>{const im=e.target.closest('img[data-pic]');if(im&&im.src){window.open(im.src,'_blank');return}const a=e.target.closest('[data-a]');if(!a)return;const box=a.closest('[data-t]'),t=box&&mine.find(x=>x.id===box.dataset.t);
+ B.onclick=async e=>{const im=e.target.closest('img[data-pic]');if(im&&im.src){bigPic(im.src);return}const a=e.target.closest('[data-a]');if(!a)return;const box=a.closest('[data-t]'),t=box&&mine.find(x=>x.id===box.dataset.t);
   if(a.dataset.a==='new')return openCompose();
   if(a.dataset.a==='app'){closePanel();return H.go('#comments')}
   if(a.dataset.a==='go'&&t){closePanel();return H.go(t.j.back)}

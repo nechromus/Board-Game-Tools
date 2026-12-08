@@ -27,7 +27,8 @@ input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:
 .row{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 .msg{color:var(--bad);font-size:14px;min-height:1.4em}
 details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer;color:var(--accent);font-weight:600}
-#app{position:fixed;inset:0;display:flex;flex-direction:column}
+/* the tool keeps clear of the iPad status bar and home indicator (a frame inside cannot read the safe area itself) */
+#app{position:fixed;inset:0;display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#17140f}
 #frame{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
 /* bottom left: the tools keep their own bars at the top */
 #corner{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:15}
