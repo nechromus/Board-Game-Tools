@@ -391,6 +391,6 @@ async function answersSince(t){
  return out;
 }
 Lab.hooks=h=>{hooks=h&&typeof h==='object'?h:null;if(page)setTimeout(marks,100)};
-window.LabComments={init(o){Object.assign(H,o||{})},shrink,uploadImages,imageUrl,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
+window.LabComments={init(o){Object.assign(H,o||{})},shrink,uploadImages,imageUrl,picsAllowed,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
  unread:()=>lastAll.filter(t=>t.unread.length).length,roleName,kindName,STATE,ROLES,KINDS,ctxLine,go:b=>H.go(b),hasPage:()=>!!page};
 })();
