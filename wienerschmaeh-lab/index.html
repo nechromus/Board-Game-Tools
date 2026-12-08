@@ -1031,8 +1031,9 @@ function libRows(){
  return dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).filter(hit).map(i=>row(i,stageTag(i)||'<span class="tag refine">being refined</span>'));
 }
 let cUnread=0;
+const PINMODS=['work-status','comments','time-machine'];   // a pin that is a module shows only when the module is on (#881 review)
 function drawPins(){
- const ws=items.filter(i=>i.shelf==='work'||['m1-path','work-status'].includes(i.id)).filter((i,k,a)=>a.indexOf(i)===k);
+ const ws=items.filter(i=>i.shelf==='work'||['m1-path','work-status'].includes(i.id)).filter((i,k,a)=>a.indexOf(i)===k).filter(i=>!PINMODS.includes(i.id)||Lab.has(i.id));
  $('pins').innerHTML=ws.map(i=>`<a class="pin" href="#${esc(i.id)}"><span class="pic" style="background:${LabApps.COLOR.work}">${LabApps.svg(i.icon)}${i.id==='comments'&&cUnread?'<i class="adot"></i>':''}</span><span>${esc(LabApps.name(i))}</span><small>${i.id==='comments'&&cUnread?esc(cUnread+' new answer'+(cUnread>1?'s':'')):esc(i.status||'')}</small></a>`).join('');
 }
 function drawApps(){

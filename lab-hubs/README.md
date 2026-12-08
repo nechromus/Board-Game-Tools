@@ -35,7 +35,7 @@ project's private `project.json`.
 | Modules shown | `project.json` → `hub.modules`, else this config's `modules`, else all |
 | Catalogue, pages, decisions | `lab/lab.json` and `lab/<id>/` in the private repo, as before |
 
-Modules the hub knows today: `since-last-visit`, `in-the-works`, `room` (packages and ▶ Start), `work-status`,
-`review`, `apps`, `ideas`, `play`. Needs you, Docs and the decision pages are the core and always on.
+Modules the hub knows today: `since-last-visit`, `in-the-works`, `room` (packages and ▶ Start), `work-status`
+(the latest line and its pin), `comments` and `time-machine` (their pins), `review`, `apps`, `ideas`, `play`. Needs you, Docs and the decision pages are the core and always on.
 
 In a script: `Lab.HUB` (the config), `Lab.APP` (repo), `Lab.DIRECTOR`, `Lab.profile()` (project.json, cached) and `Lab.has(module)`.
