@@ -31,13 +31,17 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 #app{position:fixed;inset:0;display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#17140f}
 #frame{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
 /* bottom left: the tools keep their own bars at the top */
-#corner{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:15}
+#corner{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:15;width:44px;height:44px}
 #corner>summary{list-style:none;width:44px;height:44px;font-size:18px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--raise) 80%,transparent);border:1px solid var(--line);font-weight:700;cursor:pointer;opacity:.7;box-shadow:0 2px 8px #0003}
 #corner>summary::-webkit-details-marker{display:none}#corner[open]>summary{opacity:1}
 #corner .mp{position:absolute;left:0;bottom:52px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;min-width:230px;box-shadow:0 8px 28px #0004}
 #corner .mp button,#corner .mp a{justify-content:flex-start}
 /* 💬 always in sight beside the ☰, not inside it (André, 2026-12-08) */
 #cfab{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:calc(max(10px,env(safe-area-inset-left)) + 52px);z-index:15}
+/* the pills keep clear of the tool's own controls (WS #958): body.pr = right side, body.pt = top; dodge() picks the corner */
+body.pr #corner{left:auto;right:max(10px,env(safe-area-inset-right))}body.pr #corner .mp{left:auto;right:0}
+body.pr #cfab{left:auto;right:calc(max(10px,env(safe-area-inset-right)) + 52px)}
+body.pt #corner,body.pt #cfab{bottom:auto;top:max(10px,env(safe-area-inset-top))}body.pt #corner .mp{bottom:auto;top:52px}
 #cfab #lcbar{margin:0}#cfab #lcbar button{height:44px;min-height:44px;border-radius:22px;background:color-mix(in srgb,var(--raise) 85%,transparent);border:1px solid var(--line);box-shadow:0 2px 8px #0003}
 #update{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px #0005}
 #toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:16px;z-index:31;max-width:calc(100vw - 32px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;font-size:15px}
@@ -114,7 +118,7 @@ async function start(){
  const f=pageFile(i),fr=$('frame'),at=(location.hash.match(/[?&]at=([^&]+)/)||[])[1];
  try{const html=await Lab.ghRaw(f);seenSha=await blobSha(html);
   LabComments.attach(i,fr,{at:at?decodeURIComponent(at):null});
-  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]})};fr.srcdoc=html}
+  fr.onload=()=>{const fd=fr.contentDocument;try{LabZoom.attach(fd,{tap:false})}catch(e){}LabComments.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]});watchFrame(fd)};fr.srcdoc=html}
  catch(e){locked('Could not load the app ('+e.message+').')}
 }
 /* comments (D080): 💬 lives in the ☰ menu; Take me there stays here for this app, else opens the Lab */
@@ -122,6 +126,28 @@ LabComments.init({toast,go:b=>{const s=String(b||'');const m=s.match(/^#?([^?]+)
   if(m&&m[1]===A){$('corner').open=false;LabComments.restore(decodeURIComponent(m[2]));return}
   location.href='../'+(s.startsWith('#')?s:'#'+s)},versionOf:()=>({sha:seenSha}),hasApp:()=>false});
 LabComments.mount($('cfab'),document.body);
+/* WS #958: the ☰ and 💬 pills float over the tool. If they cover one of its buttons, links or fields, they move to the
+   first corner that covers none (bottom left, bottom right, top left, top right), else to the one that covers fewest.
+   They stay put while their corner is clear, so they never jump around under a finger. */
+const CORNERS=[['',''],['pr',''],['','pt'],['pr','pt']],HIT='button,a[href],input,select,textarea,summary,label,[role=button],[role=tab],[role=link],[role=menuitem],[contenteditable=true]';
+let corner=0;
+function setCorner(k){const [r,t]=CORNERS[k];document.body.classList.toggle('pr',!!r);document.body.classList.toggle('pt',!!t)}
+function covered(k){const fr=$('frame'),fd=fr.contentDocument;if(!fd||!fd.body)return 0;setCorner(k);
+ const fb=fr.getBoundingClientRect(),big=fb.width*fb.height*.25,seen=new Set();
+ for(const el of [$('corner').querySelector('summary'),...$('cfab').querySelectorAll('button')]){const r=el.getBoundingClientRect();if(!r.width)continue;
+  for(let x=r.left-4;x<=r.right+4;x+=8)for(let y=r.top-4;y<=r.bottom+4;y+=8){
+   const e=fd.elementFromPoint(x-fb.left,y-fb.top),c=e&&e.closest&&e.closest(HIT);if(!c||seen.has(c))continue;
+   const cr=c.getBoundingClientRect();if(cr.width*cr.height<big&&getComputedStyle(c).visibility!=='hidden')seen.add(c)}}
+ return seen.size}
+function dodge(){if($('app').hidden||$('corner').open)return;
+ try{if(!covered(corner)){setCorner(corner);return}let best=corner,bn=1e9;
+  for(let k=0;k<CORNERS.length;k++){const n=covered(k);if(n<bn){bn=n;best=k}if(!n)break}
+  corner=best;setCorner(best)}catch(e){setCorner(corner)}}
+let dodgeT=0;const dodgeSoon=()=>{if(!dodgeT)dodgeT=setTimeout(()=>{dodgeT=0;dodge()},250)};
+addEventListener('resize',dodgeSoon);
+window.LabPills={dodge,covered:k=>{const n=covered(k);setCorner(corner);return n},get corner(){return corner}};
+function watchFrame(fd){try{new MutationObserver(dodgeSoon).observe(fd.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']});
+ fd.addEventListener('scroll',dodgeSoon,{capture:true,passive:true});fd.defaultView.addEventListener('resize',dodgeSoon)}catch(e){}dodgeSoon()}
 $('paste').onclick=async()=>{try{$('tok').value=(await navigator.clipboard.readText()).trim();$('open').focus()}catch(e){$('msg').textContent='Paste is blocked here: long-press the field and choose Paste.'}};
 $('open').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';start()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('open').click()});
