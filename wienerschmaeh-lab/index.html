@@ -1087,11 +1087,13 @@ function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultP
 // WS #788 (D073): the map workshop's Focus asks the hub to hide its bar ({type:'lab-focus',on}); the page's own Exit focus brings it back
 addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='lab-focus'||e.source!==$('frame').contentWindow)return;$('viewer').classList.toggle('focus',!!d.on)});
 /* #<page id>, or #<page id>?at=<state> for "Take me there" (D080): the page reopens in that state (LabComments.restore) */
+/* before the Lab reloads itself for an update, the open page's place goes into the hash, so it comes back there (WS #910) */
+async function stayHere(){if(!current||$('viewer').hidden)return;try{const st=await LabComments.here();history.replaceState(null,'','#'+encodeURIComponent(current.id)+(st.at?'?at='+encodeURIComponent(st.at):''))}catch(e){}}
 function hashParts(){const h=location.hash.slice(1),q=h.indexOf('?');const id=decodeURIComponent(q<0?h:h.slice(0,q));
  let at=null;if(q>=0)try{at=new URLSearchParams(h.slice(q+1)).get('at')}catch(e){}return {id,at}}
 let routed='';
-async function route(keep){
- const {id,at}=hashParts();if(id.startsWith('tab=')){setTab(id.slice(4));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();return}
+async function route(keep,keepAt){
+ const {id,at:at0}=hashParts(),at=keepAt||at0;if(id.startsWith('tab=')){setTab(id.slice(4));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();return}
  const i=items.find(x=>x.id===id);
  if(!keep&&i&&current===i&&routed===id&&!$('viewer').hidden){if(at)LabComments.restore(at);return}   // same page, another spot
  current=i||null;routed=i?id:'';if(i)opened(i);
@@ -1128,12 +1130,13 @@ function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textConte
  $('ugo').onclick=async()=>{$('update').hidden=true;await act()};$('ulater').onclick=()=>{snoozed=kind+text;$('update').hidden=true}}
 async function checkUpdates(){
  if(document.hidden)return;
- try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){offer('self','A new version of the Lab is available.',async()=>location.reload());return}selfSig=selfSig||sig}catch(e){}
+ try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){{const st=current&&!$('viewer').hidden?await LabComments.here():{};offer('self','A new version of the Lab is available.'+(current&&!$('viewer').hidden?' The page reopens where you are.':'')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{await stayHere();location.reload()})};return}selfSig=selfSig||sig}catch(e){}
  if(!Lab.key()||!items.length)return;
  const cat=await remoteSha('lab/lab.json');
- if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j);await loadStates();draw();route()});return}
+ if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j);await loadStates();draw();route(true,st.at)});return}
  if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
-  if(sh&&seen[f]&&sh!==seen[f])offer('page:'+f,'A new version of this page is available. Your verdicts and comments are kept.',async()=>{await route(true)})}
+  if(sh&&seen[f]&&sh!==seen[f]){const st=await LabComments.here();
+   offer('page:'+f,'A new version of this page is available. It reopens where you are'+(current.kind==='decision'?', and your verdicts and comments are kept.':'.')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{const s2=await LabComments.here();await route(true,s2.at)})}}
 }
 setInterval(checkUpdates,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()});

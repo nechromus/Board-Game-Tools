@@ -126,12 +126,14 @@ $('paste').onclick=async()=>{try{$('tok').value=(await navigator.clipboard.readT
 $('open').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';start()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('open').click()});
 $('forget').onclick=()=>{Lab.setKey(null);$('corner').open=false;LabComments.detach();$('frame').srcdoc='';locked('')};
-$('reload').onclick=()=>location.reload();
+/* an update or ↻ reload comes back to the same place in the app (WS #910): its state goes into #?at= first */
+async function reloadHere(){try{const st=await LabComments.here();history.replaceState(null,'',location.pathname+location.search+(st.at?'#?at='+encodeURIComponent(st.at):''))}catch(e){}location.reload()}
+$('reload').onclick=()=>reloadHere();
 document.addEventListener('click',e=>{const c=$('corner');if(c.open&&!c.contains(e.target))c.open=false});
 /* always the latest: check the app's file on main every 2 minutes and when the app comes back */
 async function check(){if(document.hidden||!Lab.key()||$('app').hidden||!seenSha)return;
- try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${pageFile(item)}?t=${Date.now()}`);if(j&&j.sha&&j.sha!==seenSha){$('update').hidden=false}}catch(e){}}
-$('ugo').onclick=()=>location.reload();$('ulater').onclick=()=>{$('update').hidden=true;seenSha='later'};
+ try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${pageFile(item)}?t=${Date.now()}`);if(j&&j.sha&&j.sha!==seenSha){const st=await LabComments.here();$('utext').textContent='A new version is available. It reopens where you are.'+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:'');$('update').hidden=false}}catch(e){}}
+$('ugo').onclick=()=>reloadHere();$('ulater').onclick=()=>{$('update').hidden=true;seenSha='later'};
 setInterval(check,120e3);document.addEventListener('visibilitychange',check);
 start();
 }
