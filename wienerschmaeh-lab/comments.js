@@ -95,7 +95,7 @@ async function comments(n){
 function threads(list,issue){
  const roots=new Map(),late=[];
  list.forEach(c=>{
-  tags(c.body,'lab-comment').forEach(j=>{const x={j,at:c.created_at,cid:c.id,url:c.html_url};if(j.re)late.push(['reply',x]);else roots.set(j.id,{...x,id:j.id,issue,replies:[],answers:[]})});
+  tags(c.body,'lab-comment').forEach(j=>{if(j.withdrawn)return;const x={j,at:c.created_at,cid:c.id,url:c.html_url};if(j.re)late.push(['reply',x]);else roots.set(j.id,{...x,id:j.id,issue,replies:[],answers:[]})});
   tags(c.body,'lab-comment-answer').forEach(j=>late.push(['answer',{j,at:c.created_at,cid:c.id,url:c.html_url,read:!!(c.reactions&&c.reactions.eyes>0)}]));
  });
  late.forEach(([k,x])=>{const r=roots.get(x.j.re);if(r)(k==='reply'?r.replies:r.answers).push(x)});
@@ -195,6 +195,31 @@ async function reply(root,text){
  const j={v:1,id:newId(),kind:'reply',re:root.id,page:root.page,title:root.j.title,when:new Date().toISOString(),text,to:root.j.to||'producer',back:root.j.back};
  return send(j,root.issue);
 }
+/* ✎ Edit and ✕ Withdraw (#1100): a comment nobody has answered or replied to yet can still change. The GitHub
+   comment is edited in place with a note; a withdrawn one stays there struck through, its block marked "withdrawn",
+   so it leaves every list (nothing is deleted, D061). */
+const open1=t=>t&&t.state==='waiting'&&!t.answers.length&&!t.replies.length&&t.cid;
+const stamp=()=>new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
+/* an answer or reply can land while the list is open: check again just before changing anything */
+async function stillOpen(t){const now=threads(await comments(t.issue),t.issue).find(x=>x.id===t.id);
+ if(!open1(now))throw Object.assign(new Error('Someone answered meanwhile'),{code:'answered'})}
+async function editSent(t,text){
+ await stillOpen(t);
+ const j={...t.j,text,edited:new Date().toISOString()};
+ await Lab.gh(`/repos/${Lab.APP}/issues/comments/${t.cid}`,{method:'PATCH',body:JSON.stringify({body:bodyOf(j)+`\n\n<sub>✎ Edited before anyone answered, ${stamp()}</sub>`})});
+ t.j=j;
+}
+async function withdraw(t){
+ await stillOpen(t);
+ const j={...t.j,withdrawn:new Date().toISOString()};
+ await Lab.gh(`/repos/${Lab.APP}/issues/comments/${t.cid}`,{method:'PATCH',body:JSON.stringify({body:`<del>💬 ${esc(String(t.j.text).split('\n').join(' '))}</del>\n\n**Withdrawn before anyone answered** (${stamp()}). Nothing to do.\n\n<!-- lab-comment ${block(j)} -->`})});
+ // the page's issue waits for nobody once no comment on it is waiting any more
+ try{const left=threads(await comments(t.issue),t.issue).filter(x=>x.state==='waiting'&&x.id!==t.id);
+  if(!left.length)await Lab.gh(`/repos/${Lab.APP}/issues/${t.issue}/labels/${encodeURIComponent(WAIT)}`,{method:'DELETE'}).catch(()=>{})}catch(e){}
+}
+/* comments saved without a key (QKEY): still in this browser, so they can change or go */
+const queued=id=>(ls.get(QKEY,[])||[]).map((x,n)=>({...x,n})).filter(x=>x.j&&x.j.page===id);
+function setQueued(n,fn){const q=ls.get(QKEY,[])||[];if(!q[n])return;const r=fn(q[n]);if(r===null)q.splice(n,1);ls.set(QKEY,q.length?q:null)}
 async function markRead(ans){
  const todo=(ans||[]).filter(a=>!a.read);
  await Promise.all(todo.map(async a=>{try{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${a.cid}/reactions`,{method:'POST',body:JSON.stringify({content:'eyes'})});a.read=true}catch(e){}}));
@@ -252,7 +277,7 @@ function mount(header,host){
  (host||document.body).append(p);
  const note=document.createElement('div');note.id='lcnote';note.hidden=true;note.setAttribute('role','status');document.body.append(note);
  ui={bar,p,note,header,n:bar.querySelector('#lcN'),add:bar.querySelector('#lcNew')};
- ui.add.onclick=()=>openCompose();ui.n.onclick=()=>panelMode?closePanel():(!mine.length&&innerWidth<600?openCompose():openList());
+ ui.add.onclick=()=>openCompose();ui.n.onclick=()=>panelMode?closePanel():(!mine.length&&!(page&&queued(page.id).length)&&innerWidth<600?openCompose():openList());
  p.querySelector('#lcX').onclick=closePanel;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden)closePanel()});
  return ui;
@@ -309,8 +334,8 @@ function threadHtml(t){
  const ev=[...t.replies.map(x=>['r',x]),...t.answers.map(x=>['a',x])].sort((a,b)=>a[1].at<b[1].at?-1:1);
  const evh=ev.map(([k,x])=>k==='r'?`<div class="lcre"><span class="mt">You · ${esc(ago(x.at))}</span><div class="tx">${esc(x.j.text)}</div></div>`
   :`<div class="lcan ${esc(x.j.state||'answered')}${x.read?'':' unread'}"><b>${esc((STATE[x.j.state]||STATE.answered)[1])} ${esc(x.j.role||'The team')}${x.j.state==='ticket'&&x.j.ticket?` · 🎫 <a href="https://github.com/${Lab.APP}/issues/${+x.j.ticket}" target="_blank" rel="noopener">#${+x.j.ticket}</a>`:x.j.state==='not'?' · not doing':''}</b> <span class="mt">${esc(ago(x.at))}</span><div class="tx">${esc(x.j.text||'')}</div></div>`).join('');
- return `<div class="lct${focusId===t.id?' focus':''}" data-t="${esc(t.id)}"><div class="mt">${meta}<span class="lcst ${t.state}">${esc(st[0])}</span></div><div class="tx">${esc(j.text)}</div>${picsHtml(j)}${evh}
-  <div class="lcacts">${j.back?'<button type="button" data-a="go">↪ Take me there</button>':''}${t.answers.length?'<button type="button" data-a="reply">Reply</button>':''}<a href="${esc(t.url)}" target="_blank" rel="noopener" class="lchint" style="align-self:center">on GitHub</a></div></div>`;
+ return `<div class="lct${focusId===t.id?' focus':''}" data-t="${esc(t.id)}"><div class="mt">${meta}<span class="lcst ${t.state}">${esc(st[0])}</span></div><div class="tx">${esc(j.text)}</div>${j.edited?'<div class="lchint">✎ edited</div>':''}${picsHtml(j)}${evh}
+  <div class="lcacts">${j.back?'<button type="button" data-a="go">↪ Take me there</button>':''}${t.answers.length?'<button type="button" data-a="reply">Reply</button>':''}${open1(t)?'<button type="button" data-a="edit">✎ Edit</button><button type="button" data-a="wd">✕ Withdraw</button>':''}<a href="${esc(t.url)}" target="_blank" rel="noopener" class="lchint" style="align-self:center">on GitHub</a></div></div>`;
 }
 async function openList(id){
  if(!page||!ui)return;panelMode='list';ui.note.hidden=true;focusId=id||null;ui.p.hidden=false;
@@ -321,7 +346,8 @@ function drawList(){
  if(panelMode!=='list'||!ui)return;const B=ui.p.querySelector('#lcB');
  const app=!!(H.hasApp&&H.hasApp('comments'));
  B.innerHTML=`<div class="lctop"><button type="button" class="primary" data-a="new">💬 New comment</button>${app?'<a data-a="app">All in the Comments app ›</a>':''}</div>`+
-  (mine.length?mine.map(threadHtml).join(''):'<div class="lchint">No comments on this page yet.</div>');
+  queued(page.id).map(x=>`<div class="lct" data-q="${x.n}"><div class="mt">You · ${esc(kindName(x.j.kind))} · → ${esc(roleName(x.j.to))}<span class="lcst waiting">not sent yet</span></div><div class="tx">${esc(x.j.text)}</div><div class="lchint">Saved in this browser without a key; it goes out once the Lab has one.</div><div class="lcacts"><button type="button" data-a="edit">✎ Edit</button><button type="button" data-a="wd">✕ Delete</button></div></div>`).join('')+
+  (mine.length?mine.map(threadHtml).join(''):queued(page.id).length?'':'<div class="lchint">No comments on this page yet.</div>');
  fillPics(B);
  const f=focusId&&B.querySelector(`[data-t="${CSS.escape(focusId)}"]`);f&&f.scrollIntoView({block:'nearest'});
  B.onclick=async e=>{const im=e.target.closest('img[data-pic]');if(im&&im.src){bigPic(im.src);return}const a=e.target.closest('[data-a]');if(!a)return;const box=a.closest('[data-t]'),t=box&&mine.find(x=>x.id===box.dataset.t);
@@ -331,11 +357,24 @@ function drawList(){
   if(a.dataset.a==='reply'&&t){if(box.querySelector('.lcrep'))return;const d=document.createElement('div');d.className='lcrep';
    d.innerHTML=`<textarea placeholder="Not quite, I meant…" aria-label="Your reply"></textarea><div class="lcacts"><button type="button" class="primary" data-a="rsend">Send reply</button><button type="button" data-a="rx">Cancel</button></div><div class="lcerr"></div>`;box.append(d);d.querySelector('textarea').focus();return}
   if(a.dataset.a==='rx'){a.closest('.lcrep').remove();return}
+  const qb=a.closest('[data-q]'),qn=qb?+qb.dataset.q:-1;
+  if(a.dataset.a==='edit'&&(t||qb)){const host=box||qb;if(host.querySelector('.lcrep'))return;const d=document.createElement('div');d.className='lcrep';
+   d.innerHTML=`<textarea aria-label="Your comment"></textarea><div class="lcacts"><button type="button" class="primary" data-a="esave">Save</button><button type="button" data-a="rx">Cancel</button></div><div class="lcerr"></div>`;
+   d.querySelector('textarea').value=t?t.j.text:(queued(page.id).find(x=>x.n===qn)||{j:{}}).j.text||'';host.append(d);d.querySelector('textarea').focus();return}
+  if(a.dataset.a==='esave'){const d=a.closest('.lcrep'),tx=d.querySelector('textarea').value.trim();if(!tx||busy)return;
+   if(qb){setQueued(qn,x=>{x.j.text=tx;return x});drawList();return H.toast('Saved. It still goes out once the Lab has a key.')}
+   if(!t)return;busy=true;a.disabled=true;
+   try{await editSent(t,tx);H.toast('Comment changed on its ticket.');drawList()}catch(err){if(err.code==='answered'){H.toast('Someone answered meanwhile, so the comment stays as it was. Reply to the answer instead.');refresh(true);return}d.querySelector('.lcerr').textContent='Not changed ('+err.message+'). Your text is kept: try again.';a.disabled=false}finally{busy=false}return}
+  if(a.dataset.a==='wd'){
+   if(a.dataset.sure!=='1'){a.dataset.sure='1';const was=a.textContent;a.textContent=(qb?'✕ Delete':'✕ Withdraw')+'? Tap again';setTimeout(()=>{if(a.isConnected){a.dataset.sure='';a.textContent=was}},4000);return}
+   if(qb){setQueued(qn,()=>null);drawList();drawCount();return H.toast('Deleted. It was never sent.')}
+   if(!t||busy)return;busy=true;a.disabled=true;
+   try{await withdraw(t);mine=mine.filter(x=>x!==t);drawList();drawCount();marks();H.toast('Comment withdrawn. It stays on its ticket, struck through.')}catch(err){a.disabled=false;if(err.code==='answered'){H.toast('Someone answered meanwhile, so the comment stays. Reply to the answer instead.');refresh(true);return}H.toast('Not withdrawn ('+err.message+').')}finally{busy=false}return}
   if(a.dataset.a==='rsend'&&t){const d=a.closest('.lcrep'),tx=d.querySelector('textarea').value.trim();if(!tx||busy)return;busy=true;a.disabled=true;
    try{await reply(t,tx);H.toast(`Reply sent. The comment waits for the ${roleName(t.j.to)} again.`);await refresh(true)}catch(err){d.querySelector('.lcerr').textContent='Could not send ('+err.message+').';a.disabled=false}finally{busy=false}}};
 }
 function drawCount(){
- if(!ui)return;const n=mine.length,un=mine.some(t=>t.unread.length);
+ if(!ui)return;const n=mine.length+(page?queued(page.id).length:0),un=mine.some(t=>t.unread.length);
  ui.n.hidden=!n;ui.n.querySelector('b').textContent=n||'';ui.n.title=n?'Comments on this page':'Comment on this page';ui.n.querySelector('i').hidden=!un;
  ui.n.setAttribute('aria-label',`${n} comment${n===1?'':'s'} on this page${un?', new answer':''}`);
 }
