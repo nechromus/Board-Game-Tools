@@ -44,3 +44,7 @@ In a script: `Lab.HUB` (the config), `Lab.APP` (repo), `Lab.DIRECTOR`, `Lab.prof
 
 A catalogue entry with `"href"` is a tool elsewhere on the site (TWOW's GitHub Kanban): the hub and the home-screen
 app open that link instead of a page from the repo.
+
+Pages inside the hub (prototypes, tools, decision pages) run in a frame with their own `localStorage`, so the
+prefix does not cover them: a page that stores its own keys should name them after itself (for example `seen:<key>`
+in the map workshop) so they don't clash with another Lab's pages.
