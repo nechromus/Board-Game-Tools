@@ -1070,7 +1070,7 @@ document.addEventListener('pointerdown',e=>{const m=$('hmenu');if(!m.hidden&&!m.
 const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,AMKEY='ws-lab-appmode';
 const fullApps=i=>STANDALONE&&localStorage.getItem(AMKEY)!=='lab'&&i&&i.kind!=='decision';
 function drawAmode(){const b=$('amode');b.hidden=!STANDALONE;const on=localStorage.getItem(AMKEY)!=='lab';b.setAttribute('aria-pressed',on);
- b.textContent=on?'⛶ Full screen':'▭ In the Lab';b.title=on?'Tools open full screen, like a home-screen app. Tap to open them inside the Lab instead.':'Tools open inside the Lab. Tap to open them full screen.'}
+ b.textContent=on?'Tools: ⛶ full screen':'Tools: ▭ in the Lab';b.title=on?'Tools open full screen, like a home-screen app. Tap to open them inside the Lab instead.':'Tools open inside the Lab. Tap to open them full screen.'}
 $('amode').onclick=()=>{localStorage.setItem(AMKEY,localStorage.getItem(AMKEY)==='lab'?'full':'lab');drawAmode();
  toast(localStorage.getItem(AMKEY)==='lab'?'Tools now open inside the Lab, with its bar on top.':'Tools now open full screen, like an app on the home screen. ☰ in the corner brings you back.')};
 drawAmode();
