@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
-/* Layout: one-screen board, six columns side by side (iPad landscape), packages drawer on the right, ticket sheet as an overlay. */
+/* Layout: one-screen board, eight columns side by side (iPad landscape), packages drawer on the right, ticket sheet as an overlay. */
 :root{
   --bg:#e9ece7; --surface:#f8f9f6; --raise:#ffffff; --ink:#1d2320; --muted:#5f6a64; --line:#cfd5cf;
   --accent:#8c2f2a; --accent-soft:#f1dedb;
@@ -88,7 +88,7 @@ input.search{border:1px solid var(--line);background:var(--surface);border-radiu
 .rbtn:hover{color:var(--ink)}
 @media (max-width:700px){.card.row .ws,.card.row .meta,.rhead .c-ws,.rhead .c-meta{display:none}}
 .main{flex:1;min-height:0;display:flex;gap:12px;padding-block:0 12px}
-.board{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(176px,1fr));gap:10px;overflow-x:auto;overflow-y:hidden}
+.board{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(176px,1fr));gap:10px;overflow-x:auto;overflow-y:hidden}
 .col{display:flex;flex-direction:column;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .col.over{border-color:var(--accent);background:var(--accent-soft)}
 .col-h{padding:10px 12px 8px;border-bottom:1px solid var(--line)}
@@ -188,7 +188,7 @@ details.edit summary{cursor:pointer;font-size:13px;color:var(--muted);padding-bl
 pre.prompt{white-space:pre-wrap;font-family:var(--f-mono);font-size:12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:8px;margin:0;max-height:240px;overflow:auto}
 
 @media (max-width:900px){aside.drawer{display:none}aside.drawer.open{display:flex;position:fixed;inset:12px;width:auto;z-index:30}}
-@media (max-width:600px){body{overflow:auto}.main{flex-direction:column}.board{grid-template-columns:repeat(7,78vw);min-height:70vh}}
+@media (max-width:600px){body{overflow:auto}.main{flex-direction:column}.board{grid-template-columns:repeat(8,78vw);min-height:70vh}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -222,11 +222,12 @@ const COLS=[
   {id:"ready",name:"Ready",hint:"Bundled in a package, next up.",who:"you",act:"Tell the chat \"start WP-nn\" – it fetches the prompt from this board and moves the cards itself."},
   {id:"progress",name:"In progress",hint:"Prompt sent to the chat.",who:"hub",act:"The chat saves its report in Messages. Tell the Hub \"check chat replies\"; it moves the cards."},
   {id:"review",name:"Review",hint:"Done by the chat, waits for your check.",who:"you",act:"Check the result, then drag to Done. Not OK: tell the Hub."},
+  {id:"waiting",name:"Waiting for André",hint:"At one of your four gates: a decision page or an OK.",who:"you",act:"Decide on the page; the thread moves the card on."},
   {id:"done",name:"Done",hint:"Checked and reported.",who:null,act:"Finished."},
   {id:"hold",name:"On hold",hint:"Paused. Resume puts the ticket back in its old lane and place.",who:null,act:"Open a ticket and tap Resume, or use ▶ on the card."}];
-const FLOW=COLS.filter(c=>c.id!=="hold");
+const FLOW=COLS.filter(c=>c.id!=="hold"&&c.id!=="waiting"); // "waiting" sits beside the flow: Review → Done stays one step (TW-315)
 const WHO={you:"You",hub:"Hub"};
-const SHORT={inbox:"approve",backlog:"package",ready:"send to chat",progress:"report",review:"check"};
+const SHORT={inbox:"approve",backlog:"package",ready:"send to chat",progress:"report",review:"check",waiting:"decide"};
 const whoPill=w=>`<span class="who ${w}">${WHO[w]}</span>`;
 function renderFlow(){
   $("#flow").innerHTML=FLOW.map((c,i)=>{
@@ -558,7 +559,8 @@ $("#newBtn").addEventListener("click",()=>{if(!db){openKey();return}openTicket(n
 const MOVE_LABEL={inbox:"Approve → Backlog",backlog:"Move to Ready →",ready:"Mark In progress →",progress:"Move to Review →",review:"Checked → Done"};
 function moveBar(t){
   if(t.column==="hold")return `<div class="movebar"><span class="where">Now <b>On hold</b>${t.heldAt?` since ${esc(new Date(t.heldAt).toLocaleDateString())}`:""} · was in <b>${esc(colName(t.heldFrom||"backlog"))}</b></span><span class="spacer"></span><button type="button" class="btn primary" data-resume="${esc(t.id)}">▶ Resume → ${esc(colName(t.heldFrom||"backlog"))}</button></div>`;
-  const i=FLOW.findIndex(c=>c.id===(t.column||"inbox")), cur=FLOW[i], next=FLOW[i+1], prev=FLOW[i-1];
+  const i=FLOW.findIndex(c=>c.id===(t.column||"inbox"));let cur=FLOW[i], next=FLOW[i+1], prev=FLOW[i-1];
+  if(t.column==="waiting"){cur=COLS.find(c=>c.id==="waiting");prev=FLOW.find(c=>c.id==="review");next=FLOW.find(c=>c.id==="done")}
   const who=cur&&cur.who;
   const hint=who==="you"?`<span class="who you">Your move</span>`:who==="hub"?`<span class="who hub">Normally the Hub's move</span>`:"";
   return `<div class="movebar"><span class="where">Now in <b>${esc(cur?cur.name:"")}</b></span>${hint}
@@ -713,7 +715,9 @@ const GH={owner:"nechromus",repo:"twow-campaign-app",api:"https://api.github.com
 const LS_KEY="twow-gh-kanban-token";
 let ghToken=null;try{ghToken=localStorage.getItem(LS_KEY)}catch{}
 const WS_LABELS=["campaign1","campaign2","campaign3","app","rules","sim","translation","user","hub"];
-const COL_IDS=["inbox","backlog","ready","progress","review","hold"];
+const COL_IDS=["inbox","backlog","ready","progress","review","waiting","hold"];
+// TW-315 (André 2026-12-08, S-1 to S-3): lanes are the kit's status: labels; col: is still read for old tickets. Hold = "status: blocked", shown as "On hold".
+const LANE={inbox:"status: inbox",backlog:"status: backlog",ready:"status: ready",progress:"status: in progress",review:"status: in review",waiting:"status: waiting for André",hold:"status: blocked"};
 let issuesById={}, milestonesByWp={}, ghLogin="";
 
 async function gh(path,opts={}){
@@ -735,7 +739,7 @@ function issueToTicket(is){
   if(is.state_reason==="not_planned")return null;
   const L=lbl(is);const m=is.title.match(/^(TW-\d+):\s*(.*)$/);if(!m)return null;
   const {detail,tail,rank}=splitBody(is.body);const meta=parseMeta(tail);
-  let column=is.state==="closed"?"done":(COL_IDS.find(c=>L.includes("col:"+c))||"inbox");
+  let column=is.state==="closed"?"done":(COL_IDS.find(c=>L.includes(LANE[c]))||COL_IDS.find(c=>L.includes("col:"+c))||"inbox");
   const held=L.find(x=>x.startsWith("from:"));
   const pr=(L.find(x=>/^P[123]$/.test(x))||"");
   const t={id:m[1],title:m[2],column,workstream:(L.find(x=>x.startsWith("ws:"))||"ws:hub").slice(3),priority:pr,type:(L.find(x=>x.startsWith("type:"))||"").slice(5).replace(/-/g," "),
@@ -776,7 +780,7 @@ function buildBody(t,tail){
 }
 function labelsFor(t){
   const L=[`ws:${t.workstream||"hub"}`];if(t.priority)L.push(t.priority);if(t.type)L.push("type:"+t.type.replace(/\s+/g,"-"));
-  if(t.column&&t.column!=="done")L.push("col:"+t.column);if(t.column==="hold"&&t.heldFrom)L.push("from:"+t.heldFrom);return L;
+  if(t.column&&t.column!=="done"&&LANE[t.column])L.push(LANE[t.column]);if(t.column==="hold"&&t.heldFrom)L.push("from:"+t.heldFrom);return L;
 }
 const listeners={tickets:[],packages:[],messages:[],reports:[]};
 let cache={tickets:[],packages:[],messages:[]};
@@ -807,7 +811,7 @@ async function writeTicket(id,changes,replace){
   if("title" in changes)patch.title=`${t.id}: ${t.title}`;
   if(["detail","rank","source","blockedBy","pkg"].some(k=>k in changes))patch.body=buildBody(t,cur._tail||"");
   if(["column","workstream","priority","type","heldFrom"].some(k=>k in changes)){
-    const keep=lbl(is).filter(x=>!/^(col:|from:|ws:|P[123]$|type:)/.test(x));patch.labels=[...keep,...labelsFor(t)];
+    const keep=lbl(is).filter(x=>!/^(col:|status: |from:|ws:|P[123]$|type:)/.test(x));patch.labels=[...keep,...labelsFor(t)];
     if(t.column==="done"&&is.state==="open")patch.state="closed";
     if(t.column!=="done"&&is.state==="closed")patch.state="open";
   }
@@ -863,7 +867,7 @@ async function connect(){
     db.collection("tickets").onSnapshot(s=>{tickets=s.docs.map(d=>d.data());render();refreshComments();
       const n=c=>tickets.filter(t=>t.column===c).length;
       const ch=tickets.filter(t=>openTo(t,"hub")).length;
-      setStatus(`${tickets.filter(t=>t.column!=="done").length} open tickets · ${n("inbox")} in Inbox · ${n("progress")} in progress · ${n("review")} to review`+(ch?` · ${ch} with comments for the Hub (tell it "check comments")`:"")+`. Long-press a card to drag it; tap to open. Updates every 45 s.`)});
+      setStatus(`${tickets.filter(t=>t.column!=="done").length} open tickets · ${n("inbox")} in Inbox · ${n("progress")} in progress · ${n("review")} to review`+(n("waiting")?` · ${n("waiting")} waiting for you`:"")+(ch?` · ${ch} with comments for the Hub (tell it "check comments")`:"")+`. Long-press a card to drag it; tap to open. Updates every 45 s.`)});
     db.collection("packages").onSnapshot(s=>{pkgs=s.docs.map(d=>d.data());renderPkgs()});
     db.collection("messages").onSnapshot(s=>{msgs=s.docs.map(d=>({...d.data()}));renderMsgBtn();if(msgOpen())openMsgs()});
   }
