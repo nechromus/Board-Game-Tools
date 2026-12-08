@@ -279,7 +279,7 @@ a.si:hover .st{text-decoration:underline}
 </section>
 
 <main id="lab" hidden data-tab="need">
- <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="toIdea" type="button">+ Idea</button>
+ <header class="hh"><h1>Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="amode" type="button" hidden aria-pressed="true" title="How tools open while the Lab runs from the home screen"></button><button class="hb" id="toIdea" type="button">+ Idea</button>
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
@@ -1065,6 +1065,15 @@ const tileItem=el=>{const a=el&&el.closest&&el.closest('.app,.cover');if(!a)retu
  el.addEventListener('click',e=>{if(lpFired){e.preventDefault();lpFired=false}},true);
  el.addEventListener('contextmenu',e=>{const i=tileItem(e.target);if(!i)return;e.preventDefault();hmenu(i,e.clientX,e.clientY)})});
 document.addEventListener('pointerdown',e=>{const m=$('hmenu');if(!m.hidden&&!m.contains(e.target)&&!tileItem(e.target))m.hidden=true});
+/* Lab on the home screen (standalone): tools open full screen in the app page, like a home-screen app, with its
+   ☰ corner menu to come back (André, 2026-12-08). The ⛶ toggle in the header switches back to the viewer. */
+const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,AMKEY='ws-lab-appmode';
+const fullApps=i=>STANDALONE&&localStorage.getItem(AMKEY)!=='lab'&&i&&i.kind!=='decision';
+function drawAmode(){const b=$('amode');b.hidden=!STANDALONE;const on=localStorage.getItem(AMKEY)!=='lab';b.setAttribute('aria-pressed',on);
+ b.textContent=on?'⛶ Full screen':'▭ In the Lab';b.title=on?'Tools open full screen, like a home-screen app. Tap to open them inside the Lab instead.':'Tools open inside the Lab. Tap to open them full screen.'}
+$('amode').onclick=()=>{localStorage.setItem(AMKEY,localStorage.getItem(AMKEY)==='lab'?'full':'lab');drawAmode();
+ toast(localStorage.getItem(AMKEY)==='lab'?'Tools now open inside the Lab, with its bar on top.':'Tools now open full screen, like an app on the home screen. ☰ in the corner brings you back.')};
+drawAmode();
 $('homeLab').onclick=()=>{$('menu').open=false;putOnHome({id:'lab'})};
 $('toIdea').onclick=()=>{setTab('ideas');const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
 document.addEventListener('click',e=>{const m=$('menu');if(m.open&&!m.contains(e.target))m.open=false});
@@ -1087,6 +1096,7 @@ async function route(keep){
  if(!keep&&i&&current===i&&routed===id&&!$('viewer').hidden){if(at)LabComments.restore(at);return}   // same page, another spot
  current=i||null;routed=i?id:'';if(i)opened(i);
  if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();return}
+ if(!keep&&fullApps(i)){routed='';current=null;location.replace('app/?'+new URLSearchParams({a:i.id,from:'lab'})+(at?'#?at='+encodeURIComponent(at):''));return}
  $('viewer').hidden=false;$('viewer').classList.remove('focus');$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
  const dec=i.kind==='decision';$('dbar').hidden=!dec;
  if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async res=>{$('dstate').innerHTML=stateTag(i)+' · sent';

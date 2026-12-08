@@ -78,6 +78,8 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search),A=(q.get('a')||'lab').replace(/[^\w.-]/g,'');
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+/* opened from the Lab on the home screen: ⌂ goes back to the tab you came from */
+if(new URLSearchParams(location.search).get('from')==='lab'){const t=localStorage.getItem('ws-lab-tab')||'apps';document.getElementById('tolab').href='../#tab='+encodeURIComponent(t);document.getElementById('tolab').textContent='⌂ Back to the Lab'}
 let item={id:A,title:q.get('t')||(A==='lab'?'WS Lab':A),shelf:q.get('s')||'',icon:q.get('i')||(A==='lab'?'lab':'grid')};
 if(A==='lab')item={id:'lab',title:'WS Lab',shelf:'lab',icon:'lab'};
 function brand(i){
