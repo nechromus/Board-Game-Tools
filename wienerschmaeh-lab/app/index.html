@@ -35,7 +35,9 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 #corner>summary::-webkit-details-marker{display:none}#corner[open]>summary{opacity:1}
 #corner .mp{position:absolute;left:0;bottom:52px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;min-width:230px;box-shadow:0 8px 28px #0004}
 #corner .mp button,#corner .mp a{justify-content:flex-start}
-#corner header{display:flex;flex-wrap:wrap;gap:6px}#corner #lcbar{margin:0;width:100%}#corner #lcbar button{flex:1;justify-content:flex-start}
+/* 💬 always in sight beside the ☰, not inside it (André, 2026-12-08) */
+#cfab{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:calc(max(10px,env(safe-area-inset-left)) + 52px);z-index:15}
+#cfab #lcbar{margin:0}#cfab #lcbar button{height:44px;min-height:44px;border-radius:22px;background:color-mix(in srgb,var(--raise) 85%,transparent);border:1px solid var(--line);box-shadow:0 2px 8px #0003}
 #update{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px #0005}
 #toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:16px;z-index:31;max-width:calc(100vw - 32px);background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;font-size:15px}
 .add{position:fixed;inset:0;z-index:40;background:#000a;display:grid;place-items:center;padding:20px}
@@ -59,10 +61,10 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 </section>
 <div id="app" hidden><iframe id="frame" title="Lab app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe></div>
 <details id="corner" hidden><summary aria-label="Menu">☰</summary><div class="mp">
- <header id="chead"></header>
  <button type="button" id="reload">↻ Reload / update</button>
  <a class="btn" id="tolab" href="../">⌂ Open the Lab</a>
  <button type="button" id="forget">🔒 Lock (forget key)</button></div></details>
+<div id="cfab" hidden></div>
 <div id="update" hidden role="status"><span id="utext">A new version is available.</span><button class="primary" id="ugo" type="button">Reload</button><button id="ulater" type="button">Later</button></div>
 <div id="toast" hidden role="status"></div>
 <div class="add" id="add" hidden><span class="arrow" aria-hidden="true">⬆</span><div class="card"><span class="ic" id="aic"></span><b id="aname" style="font-size:19px"></b>
@@ -91,7 +93,7 @@ function brand(i){
 }
 brand(item);
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true},6000)}
-function locked(why){$('app').hidden=true;$('corner').hidden=true;$('lock').hidden=false;$('msg').textContent=why||''}
+function locked(why){$('app').hidden=true;$('corner').hidden=true;$('cfab').hidden=true;$('lock').hidden=false;$('msg').textContent=why||''}
 /* "Put on home screen" from the Lab opens ?a=<id>&add=1 in the browser: show the two taps */
 if(q.get('add')==='1'&&!standalone){$('add').hidden=false;$('addok').onclick=()=>{$('add').hidden=true;if(A==='lab')location.replace('../')}}
 const pageFile=i=>`lab/${i.id}/${i.file||'index.html'}`;
@@ -107,7 +109,7 @@ async function start(){
   if(e.code==='ratelimit'&&e.reset)setTimeout(start,Math.max(5e3,e.reset-Date.now()+5e3));return}
  const i=items.find(x=>x.id===A);if(!i){locked(`There is no app “${A}” in the Lab any more. Open the Lab to find it.`);$('tok').hidden=true;return}
  item=i;brand(i);
- $('lock').hidden=true;$('app').hidden=false;$('corner').hidden=false;
+ $('lock').hidden=true;$('app').hidden=false;$('corner').hidden=false;$('cfab').hidden=false;
  const f=pageFile(i),fr=$('frame'),at=(location.hash.match(/[?&]at=([^&]+)/)||[])[1];
  try{const html=await Lab.ghRaw(f);seenSha=await blobSha(html);
   LabComments.attach(i,fr,{at:at?decodeURIComponent(at):null});
@@ -118,7 +120,7 @@ async function start(){
 LabComments.init({toast,go:b=>{const s=String(b||'');const m=s.match(/^#?([^?]+)\?at=(.*)$/);
   if(m&&m[1]===A){$('corner').open=false;LabComments.restore(decodeURIComponent(m[2]));return}
   location.href='../'+(s.startsWith('#')?s:'#'+s)},versionOf:()=>({sha:seenSha}),hasApp:()=>false});
-LabComments.mount($('chead'),document.body);
+LabComments.mount($('cfab'),document.body);
 $('paste').onclick=async()=>{try{$('tok').value=(await navigator.clipboard.readText()).trim();$('open').focus()}catch(e){$('msg').textContent='Paste is blocked here: long-press the field and choose Paste.'}};
 $('open').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';start()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('open').click()});
