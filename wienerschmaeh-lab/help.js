@@ -121,8 +121,9 @@ const STYLE=`
 .lhb h2{text-transform:none;letter-spacing:0;color:var(--ink);font:600 21px "IBM Plex Sans Condensed",system-ui,sans-serif;margin:22px 0 6px;padding-top:8px;border-top:1px solid var(--line)}.lhb h2:first-child{border:0;margin-top:0}
 .lhb h4{margin:12px 0 4px;font-size:15px;text-transform:none;letter-spacing:0}.lhb li{font-size:inherit;margin:2px 0}.lhb p{margin:4px 0 8px}.lhb ol,.lhb ul{margin:4px 0 8px;padding-left:22px}.lhb code{font-size:.92em;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .lhb a{color:var(--accent)}.lhb img,.lhb video{max-width:100%;border-radius:6px;border:1px solid var(--line);background:var(--surface)}.lhb figure{margin:8px 0}.lhb figcaption{font-size:13px;color:var(--muted)}
-.lhc{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin:4px 0 8px}
-.lhc .nm{font-weight:600;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}.lhc .tx small{display:block;color:var(--muted);font-size:13px}
+.lhc{display:grid;grid-template-columns:minmax(0,30%) 1fr auto;gap:4px 10px;align-items:center;margin:4px 0 8px}
+.lhc .nm{font-weight:600;overflow-wrap:anywhere}
+@media(max-width:420px){.lhc{grid-template-columns:1fr auto;row-gap:0}.lhc .nm{grid-column:1/-1;margin-top:6px}}.lhc .tx small{display:block;color:var(--muted);font-size:13px}
 .lhc button{min-height:36px;padding:0 10px;font-size:13.5px;font-weight:500}.lhc .flash{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:6px}
 .lhk{display:flex;flex-wrap:wrap;gap:6px}.lhk span{border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:14px;background:var(--surface)}
 .lhnew{font-size:14px;color:var(--muted);border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:12px 0 4px}
@@ -152,6 +153,10 @@ function mount(header,host,opts){
   <div class="lhf"><button type="button" id="lhE">☝ ? Explain</button><button type="button" id="lhM">📖 Full manual</button><button type="button" id="lhA">💬 Ask about this</button></div>`;
  (host||document.body).append(p);
  ui={q,p,B:p.querySelector('#lhB'),host:host||document.body};
+ /* the manual's part tab follows the section you are reading (UX review) */
+ let sf=0;ui.B.addEventListener('scroll',()=>{if(mode!=='manual'||sf)return;sf=requestAnimationFrame(()=>{sf=0;let cur='';
+  for(const h of ui.B.querySelectorAll('h2[data-part]')){if(h.offsetTop-ui.B.offsetTop<=ui.B.scrollTop+40)cur=h.dataset.part;else break}
+  if(cur&&cur!==partId){partId=cur;ui.p.querySelectorAll('#lhP button').forEach(b=>b.setAttribute('aria-current',b.dataset.p===cur))}})},{passive:true});
  q.onclick=()=>p.hidden?open():close();
  p.querySelector('#lhX').onclick=close;
  p.querySelector('#lhS').onclick=()=>setSize(size==='big'?'side':'big',true);
@@ -311,7 +316,7 @@ function startExplain(){
  barEl.querySelector('button').onclick=stopExplain;
 }
 function stopExplain(){explaining=false;const d=fdoc();d&&d.documentElement.classList.remove('lab-help-explain');barEl&&barEl.remove();barEl=null}
-let lastShow='';
+let lastShow='',glowEl=null,glowT=0;
 async function showMe(id){
  lastShow=id;
  const d=fdoc();if(!d)return;let el=d.getElementById(id);
@@ -321,7 +326,10 @@ async function showMe(id){
  const wasBig=size==='big';
  if(phone())close();else if(wasBig)setSize('side');   // the tool must be visible; ⤢ takes you back to where you were reading
  el.scrollIntoView({block:'center',inline:'center'});
- el.classList.add('lab-help-glow');setTimeout(()=>el.classList.remove('lab-help-glow'),2000);
+ /* one glow at a time (UX review) */
+ if(glowEl)glowEl.classList.remove('lab-help-glow');clearTimeout(glowT);glowEl=el;
+ el.classList.add('lab-help-glow');glowT=setTimeout(()=>{el.classList.remove('lab-help-glow');glowEl=null},2000);
+ document.querySelectorAll('.lhtip.show').forEach(x=>x.remove());
  setTimeout(()=>{const c=help.controls.get(id),t=document.createElement('div');t.className='lhtip show';t.textContent='Show me: '+(c?label(c):id);document.body.append(t);place(t,frameRect(el));setTimeout(()=>t.remove(),2000)},60);
  if(phone()){backPill()}
 }
