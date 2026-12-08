@@ -1,0 +1,21 @@
+{
+  "$comment": "The TWOW Lab (WienerSchmaeh #882, D090). Packages, shelves and modules come from twow-campaign-app/project.json.",
+  "name": "TWOW Lab",
+  "short": "TWOW Lab",
+  "path": "twow-lab",
+  "repo": "nechromus/twow-campaign-app",
+  "data": "nechromus/twow-playtest-data",
+  "key": "twow-gh-kanban-token",
+  "key_shared": true,
+  "prefix": "twow",
+  "director": "André",
+  "theme": {
+    "vars": {
+      "--bg": "light-dark(#e9ece7,#161b19)", "--surface": "light-dark(#f8f9f6,#1e2522)", "--raise": "light-dark(#fff,#26302c)",
+      "--ink": "light-dark(#1d2320,#e3e8e4)", "--muted": "light-dark(#5f6a64,#9aa59f)", "--line": "light-dark(#cfd5cf,#34403b)",
+      "--accent": "light-dark(#8c2f2a,#d0675e)", "--ok": "light-dark(#2f7a3a,#6cc47a)", "--bad": "light-dark(#a3322b,#e07068)"
+    },
+    "fonts_css": "https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap",
+    "head_font": "Cinzel,Georgia,serif"
+  }
+}

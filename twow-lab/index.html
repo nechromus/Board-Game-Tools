@@ -1,24 +1,27 @@
 <!doctype html>
+<!-- Built by lab-hubs/build.py from wienerschmaeh-lab/ for lab-hubs/twow-lab.json. Do not edit: change the engine or the config. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>TWOW Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
 <style>
 /* A locked door: without a working key this page shows only the key field.
-   Catalogue and prototypes live in the private repo and load with the key. */
-:root{color-scheme:light dark;--bg:light-dark(#e9ece7,#161b19);--surface:light-dark(#f8f9f6,#1e2522);--raise:light-dark(#fff,#26302c);--ink:light-dark(#1d2320,#e3e8e4);--muted:light-dark(#5f6a64,#9aa59f);--line:light-dark(#cfd5cf,#34403b);--accent:light-dark(#8c2f2a,#d0675e);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068)}
+   Catalogue, prototypes and decision pages live in the private repo and load with the key. */
+:root{color-scheme:light dark;--bg:light-dark(#efe7d6,#17140f);--surface:light-dark(#f8f3e8,#211c15);--raise:light-dark(#fffdf7,#2a241b);--ink:light-dark(#2b2118,#ece3d3);--muted:light-dark(#6b5d4c,#a99a84);--line:light-dark(#d6c9b1,#3d3428);--accent:light-dark(#8b2a1c,#d97a62);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068);--warn:light-dark(#9a6a12,#e0b25a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Condensed",system-ui,sans-serif;overflow-x:clip}
 main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
-h1{font:600 26px/1.1 Cinzel,Georgia,serif;letter-spacing:.04em;margin:0 0 14px}
+h1{font:400 30px/1.1 "IM Fell English SC",Georgia,serif;letter-spacing:.02em;margin:0 0 14px}
 h2{font:600 15px/1.2 "IBM Plex Sans Condensed";text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
 .lock{max-width:520px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-input{flex:1 1 260px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:16px ui-monospace,Menlo,monospace;background:var(--raise);color:var(--ink)}
-button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:600 15px "IBM Plex Sans Condensed";cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+input,textarea{flex:1 1 260px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:16px "IBM Plex Sans Condensed",system-ui,sans-serif;background:var(--raise);color:var(--ink)}
+input#tok{font:16px ui-monospace,Menlo,monospace}
+button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:600 15px "IBM Plex Sans Condensed";cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button[disabled]{opacity:.5;cursor:not-allowed}
 .msg{margin-top:10px;font-size:14px;color:var(--bad);min-height:1.4em}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .checks{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
@@ -30,71 +33,1169 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .card .t{font-weight:600;font-size:17px}
 .m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}.tag.st{border-color:var(--accent);color:var(--accent)}
+.tag.ver{border-color:var(--ink);color:var(--ink);font-weight:600}.tag.new{border-color:var(--accent);color:var(--accent);font-weight:600}.tag.stage.idle{color:var(--muted);border-style:dashed}.tag.stage.work{border-color:var(--ok);color:var(--ok)}.tag.stage.rev{border-color:var(--ink);color:var(--ink);font-weight:600}
+.tag.when{color:var(--ink)}.tag.seen{color:var(--muted)}
+.tag.open{border-color:var(--warn);color:var(--warn)}.tag.accepted{border-color:var(--ok);color:var(--ok)}.tag.declined{border-color:var(--bad);color:var(--bad)}.tag.refine{border-color:var(--warn);color:var(--warn)}
 .note{font-size:13px;color:var(--muted)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
 ol{padding-left:20px;font-size:14px}
 code{font:13px ui-monospace,Menlo,monospace}
 #viewer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
-#viewer header{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
-#viewer iframe{flex:1;border:0;width:100%;background:#fff}
+#viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
+.vbody{flex:1;display:flex;min-height:0}
+#viewer.focus>header{display:none} /* WS #788 (D073): a page in Focus hides the Lab bar */
+#viewer iframe{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
+#dbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+#dbar button{min-height:40px;padding:0 12px}
+#dstate{font-size:13px;color:var(--muted)}
+#update{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--raise);border:2px solid var(--accent);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#update button.later{border:0;background:none;color:var(--muted)}
+#toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:16px;z-index:31;max-width:calc(100vw - 32px);overflow-wrap:anywhere;background:var(--raise);border:2px solid var(--ok);border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px}
+#toast[hidden]{display:none}
+#toast button{min-height:36px;margin-left:10px;padding:0 12px}
+/* recent activity: threads' updates from the private repo (comments on the open work-status issue), loaded with the key */
+.feed{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+.ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.ev:last-child{border-bottom:0}
+.ev time{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;padding-top:1px}
+.ev .k{display:inline-block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;border-radius:9px;padding:0 6px;margin-right:6px;border:1px solid var(--line);color:var(--muted)}
+.ev .k.handoff,.ev .k.review{color:var(--warn);border-color:var(--warn)}
+.ev .k.wait{color:var(--bad);border-color:var(--bad)}
+.ev a.k.go,a.tag.go{text-decoration:none;cursor:pointer}.ev a.k.go:hover,a.tag.go:hover{background:var(--bad);border-color:var(--bad);color:#fff}
+.ev .k.cleared{color:var(--muted);border-style:dashed;text-transform:none;letter-spacing:0}
+.ev .k.done{color:var(--ok);border-color:var(--ok)}
+.ev .pk{display:inline-block;font-size:11.5px;font-weight:600;border-radius:9px;padding:0 6px;margin-right:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.ev .w{display:block;color:var(--muted);font-size:12.5px}
+.fbar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between}
+.fbar h2{margin:26px 0 10px}
+.more{min-height:36px;padding:0 4px;border:0;background:none;color:var(--accent);gap:8px}
+.more .plus{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--accent);font-size:17px;line-height:1}
+.fbar a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:none}
+/* idea board: one issue per idea in the private repo (label `idea`), loaded and written with the key */
+.room{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+.rp{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.rp.free{border-color:var(--ok)}
+.rp .rh{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.rp .rh .m{display:flex;flex-wrap:wrap;gap:4px}
+.tag.rfree{border-color:var(--ok);color:var(--ok);font-weight:600}.tag.rbusy{border-color:var(--warn);color:var(--warn)}
+.rp .rw,.rp .rn{color:var(--muted);margin:4px 0;overflow-wrap:anywhere}.rp .rn b{color:var(--ink)}
+.rp .rt{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
+.rp .rt a{color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.rp .rt a:hover{text-decoration:underline}
+.rp .rt button{flex:none;min-height:36px;padding:0 12px;font-size:14px}
+.ideas{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:12px}
+.iadd{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.iadd textarea{flex:1 1 300px;min-height:48px;max-height:40vh;resize:vertical;line-height:1.4}
+.iadd .hint{flex-basis:100%;font-size:12.5px;color:var(--muted)}
+.ilist{margin-top:10px}
+.idea{border-top:1px solid var(--line);padding:9px 0}
+.idea .top{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.idea .tt{font-weight:600;cursor:pointer;flex:1 1 220px;overflow-wrap:anywhere}
+.idea .tx{color:var(--muted);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idea.open .tx{display:block}
+.idea .m{margin-top:4px;align-items:center}
+.idea .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.idea .acts button{min-height:38px;padding:0 12px;font-size:14px}
+.idea .acts button.quiet{border-color:transparent;background:none;color:var(--muted)}
+.idea .acts a{color:var(--muted);font-size:13px;font-weight:400;text-decoration:none;align-self:center;padding:0 4px}
+.tag.flag{border-color:var(--warn);color:var(--warn);font-weight:600}.tag.up{border-color:var(--ok);color:var(--ok);font-weight:600}.tag.gone{text-decoration:line-through}
+a.tag.up{text-decoration:none;cursor:pointer}
+.fpanel{margin-top:8px;border:1px dashed var(--warn);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.fpanel .q{font-weight:600;font-size:14px}
+.roles{display:flex;flex-wrap:wrap;gap:6px}
+.roles button{min-height:38px;padding:0 12px;font-size:14px;font-weight:500;border-radius:999px}
+.roles button[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
+.fpanel textarea,.idea .edit textarea{flex:none;min-height:44px;resize:vertical;width:100%}
+.idea.fresh{animation:fresh 2.4s ease-out}@keyframes fresh{from{background:color-mix(in srgb,var(--warn) 28%,transparent)}to{background:transparent}}
+.idea .sent{font-size:13px;color:var(--muted);margin-top:4px}
+.imsg{font-size:13px;color:var(--bad);min-height:0}
+
+/* D045 (#418, #422): a calmer hub. Needs you first, packages as one row each, everything else in a library;
+   two columns from 900 px, four bottom tabs below. */
+:root{--blue:light-dark(#1f4e78,#7fb0dd)}
+.hh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.hh h1{margin:0}
+.hh .sum{flex:1 1 200px;color:var(--muted);font-size:14px}.hh .sum b{color:var(--accent)}
+.hb{min-height:40px;padding:0 12px}
+/* Play the current build (André, 2026-12-06): the link comes from the private lab.json ("play"), never from this repo */
+.play{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px;padding:14px 18px;border-radius:12px;background:#2f5d3a;color:#fff;text-decoration:none;font-size:20px;font-weight:600;min-height:56px}
+.play small{font-size:14px;font-weight:400;opacity:.9}.play:hover,.play:focus-visible{filter:brightness(1.08)}
+.menu{position:relative}.menu>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:var(--raise);cursor:pointer;font-weight:600;margin:0;color:var(--ink)}
+.menu>summary::-webkit-details-marker{display:none}
+.mpanel{position:absolute;right:0;top:46px;z-index:5;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:240px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.errbar{background:var(--bad);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;margin:6px 0}
+.cnt{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;letter-spacing:0;margin-left:4px;vertical-align:1px}
+.need{display:grid;gap:6px}
+.nr{display:grid;grid-template-columns:72px minmax(0,1fr) 14px;gap:10px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:inherit;text-decoration:none}
+.nr:hover{border-color:var(--accent)}
+.nr .k{font-size:12px;font-weight:600;text-align:center;border-radius:6px;padding:3px 0;color:light-dark(#fff,#17140f);background:var(--accent)}.nr .k.ok{background:var(--blue)}.nr .k.ask{background:var(--warn)}
+.nr .tt{overflow-wrap:anywhere;line-height:1.35}.nr .tt b{margin-right:4px}.nr small{display:block;color:var(--muted);font-size:12.5px}.nr .go{color:var(--muted)}
+.nr.okr{grid-template-columns:72px minmax(0,1fr);align-items:start}.nr.okr:hover{border-color:var(--line)}.nr.okr .k{margin-top:2px}
+.nr.okr.sent{opacity:.75}.nr .tt a.t{color:inherit;font-weight:600}
+.okw{margin:6px 0 2px;font-size:14px}.okw ul{margin:4px 0 0;padding-left:18px}.okw li{margin:2px 0}.okw .pt{color:var(--muted);font-size:13px;margin:0}
+.okl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin:4px 0}.okl a{color:var(--blue)}
+.okb{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.okb button{min-height:40px}
+.okb button.yes{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#17140f)}
+.oknote{display:grid;gap:6px;margin-top:6px}.oknote textarea{min-height:64px}.oknote[hidden]{display:none}
+.oks{display:inline-block;font-size:12.5px;color:var(--muted);margin-top:4px}.okm{font-size:13px;color:var(--bad)}
+/* Review finished work (WienerSchmaeh D069): review.js */
+.rvpk{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}
+.rvrow{background:var(--raise);border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}.rvrow.new{border-color:var(--accent)}
+.rvhead{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:10px;align-items:center;width:100%;padding:9px 11px;cursor:pointer;min-height:44px}
+.rvhead .tt{overflow-wrap:anywhere;line-height:1.35}.rvhead small{display:block;color:var(--muted);font-size:12.5px}.rvhead .plus{color:var(--accent);font-weight:600}
+.rvst{font-size:12.5px;color:var(--muted);text-align:right;max-width:46%}
+.rvcard{border-top:1px solid var(--line)}
+.rvshots{padding:10px 11px 0}.rvmain{display:block;width:100%;min-height:120px;max-height:80vh;object-fit:contain;background:#0b0907;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.rvthumbs{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.rvthumbs button{all:unset;cursor:pointer;border:2px solid transparent;border-radius:8px;font-size:12px;color:var(--muted);text-align:center;flex:0 0 auto}
+.rvthumbs button[aria-current=true]{border-color:var(--accent);color:var(--accent)}.rvthumbs img{display:block;height:60px;width:auto;max-width:120px;object-fit:cover;border-radius:6px}
+img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:none}
+.rvtext{padding:8px 11px}.rvtext h4{margin:6px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.rvtext p{margin:0 0 6px}.rvtext ul{margin:0 0 8px;padding-left:18px}
+.rvtry{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.rvtry a{border:1px solid var(--blue);color:var(--blue);border-radius:8px;padding:4px 10px;text-decoration:none;font-size:14px}
+.rvmiss{color:var(--warn)}.rvrow.wait{opacity:.7}.fl.wait{color:var(--muted)}
+.rvfb{display:grid;gap:6px;padding:10px 11px;border-top:1px solid var(--line);background:var(--surface)}.rvfb[hidden]{display:none}.rvfb textarea{min-height:56px}
+.rvfb.sent{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}.rvfb.sent[hidden]{display:none}.rvfb q{color:var(--muted)}
+.rvb{display:flex;flex-wrap:wrap;gap:8px}.rvb button{min-height:42px}.rvb button.yes{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#17140f)}
+.fl{display:inline-block;font-size:11.5px;border:1px solid;border-radius:9px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}.fl.new{color:var(--accent)}.fl.draft{color:var(--warn)}
+.none{background:var(--raise);border:1px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted)}
+.pk{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+/* D070 (#726): In the works. One compact line per package that taps open to its card: in the works | up next (approved) */
+.works{display:grid;gap:6px}
+.wl{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.wl>summary{list-style:none;display:grid;grid-template-columns:12px minmax(0,13em) minmax(0,1fr) minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:4px 10px;cursor:pointer;min-height:52px;font-size:14.5px}
+.wl>summary::-webkit-details-marker{display:none}
+.wl>summary .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.wl>summary{color:var(--ink);font-weight:400;margin-top:0}
+.wl>summary .nm b{display:block;font-weight:700}.wl>summary .nm small{color:var(--muted);font-size:12.5px}
+.wl>summary .w1,.wl>summary .a1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl>summary .w1 i,.wl>summary .a1 i{font-style:normal;color:var(--muted);font-size:12.5px;margin-right:5px}
+.wl[open]>summary{border-bottom:1px solid var(--line)}
+.wl .sbx,.wk .sbx{flex:none;min-height:44px;min-width:44px;padding:0 12px;font-size:14px;white-space:nowrap}
+.wcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:8px 12px 10px}
+.wcard>div>i{display:block;font-style:normal;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+.wk{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.3;padding:5px 0;border-top:1px solid var(--line)}
+.wcard>div>i+.wk{border-top:0}
+.wk .st{flex:none;width:9px;height:9px;border-radius:50%;background:var(--blue);align-self:flex-start;margin-top:5px}
+.wk .st.rev{background:transparent;border:2px solid var(--blue)}.wk .st.quiet{background:var(--muted);opacity:.5}.wk .st.blk{background:var(--accent)}
+.wk.quiet{opacity:.7}
+.wk a{flex:1;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.wk a:hover{text-decoration:underline}
+.wk a small{display:block;color:var(--muted);font-size:12.5px}
+.wk .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.wcard .empty{font-size:13px;color:var(--muted);padding:4px 0}
+.wcard .more{min-height:44px;font-size:13.5px}
+@media(max-width:700px){.wl>summary{grid-template-columns:12px minmax(0,1fr) auto;row-gap:2px}.wl>summary .w1,.wl>summary .a1{grid-column:2/3}.wl>summary .sbx{grid-row:1/4;grid-column:3}.wcard{grid-template-columns:1fr}}
+.pr{display:grid;grid-template-columns:12px minmax(0,150px) minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14.5px}.pr:first-child{border-top:0}
+.pr .dot{width:10px;height:10px;border-radius:50%;background:var(--c);margin-top:6px}
+.pr .pn b{display:block}.pr .pn small{color:var(--c);font-size:12.5px;font-weight:600}
+.pr .nx{color:var(--ink)}.pr .nx .w{display:block;color:var(--muted);font-size:13px}
+.pr .rts{grid-column:2/-1;display:grid;gap:4px}
+.pr .rt{display:flex;gap:10px;align-items:center}.pr .rt a{color:var(--muted);text-decoration:none;font-size:13.5px;flex:1;overflow-wrap:anywhere}.pr .rt a:hover{text-decoration:underline}
+.tag.ms{border-color:var(--c,var(--accent));color:var(--c,var(--accent));font-weight:600;flex:none;font-size:12px}
+.msf{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.msf button{min-height:30px;padding:0 10px;font-size:13px}.msf button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pr .rt button{flex:none;min-height:34px;padding:0 12px;font-size:13.5px;white-space:nowrap}
+.pr .more{min-height:30px;font-size:13.5px;justify-self:start}
+@media(max-width:600px){.pr{grid-template-columns:12px minmax(0,1fr)}.pr .nx,.pr .rts{grid-column:2}}
+.pins{display:grid;gap:6px}.pin{display:flex;justify-content:space-between;gap:8px;background:var(--raise);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:8px 12px;color:inherit;text-decoration:none;font-weight:600}.pin:hover{border-color:var(--blue)}.pin small{color:var(--ok);font-weight:500}
+.ltabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}
+.ltabs button{min-height:34px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:500}
+.ltabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lsearch{display:flex;gap:6px;margin-bottom:8px}.lsearch input{min-height:38px;flex:1 1 140px}.lsearch select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font:15px "IBM Plex Sans Condensed";padding:0 6px;max-width:48%}
+.llist{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 12px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:14.5px}.lr:first-child{border-top:0}.lr:hover{background:var(--surface)}
+.lr small{grid-column:1;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .tag{grid-row:1;grid-column:2;align-self:start;font-size:12px}
+.llist .note{padding:10px 12px;margin:0}
+.latest{font-size:13.5px;color:var(--muted);margin-top:16px}.latest a{color:var(--accent);font-weight:600;text-decoration:none}
+/* D077 (#813): six tabs on every width. From 900 px a sticky strip under the header, below it the bottom bar with icons. */
+.tabbar{display:flex;gap:2px;position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -16px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+.tabbar button{flex:none;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:0;background:none;min-height:48px;padding:0 14px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabbar button[aria-selected=true]{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
+.tabbar .ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;font-weight:700;line-height:18px}
+@media(min-width:900px){.tabbar .ti{display:none}}
+@media(max-width:899px){main{padding-bottom:96px}
+ .tabbar{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:0 0 env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(6,1fr);gap:0;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;overflow:visible}
+ .tabbar button{flex-direction:column;justify-content:center;gap:2px;min-height:58px;padding:4px 0 6px;font-size:12px;border-bottom:0;margin:0;position:relative}
+ .tabbar button[aria-selected=true]{box-shadow:inset 0 3px var(--accent)}
+ .tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .tb{position:absolute;top:4px;left:calc(50% + 6px);font-size:11px;padding:0 5px;line-height:16px}}
+main[data-tab=need] [data-tabs]:not([data-tabs~=need]),main[data-tab=work] [data-tabs]:not([data-tabs~=work]),main[data-tab=review] [data-tabs]:not([data-tabs~=review]),
+[data-module].modoff{display:none!important}
+main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data-tabs]:not([data-tabs~=docs]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
+.hh .playb{margin-left:auto}
+@media(max-width:599px){.hh h1{font-size:25px;flex:1}.hh .menu{order:1}.hh .playb{order:2;margin-left:0}.hh #toIdea{order:3}.hh .sum{order:4;flex:1 1 auto}.recent .app{flex:0 0 calc(25% - 8px)}}
+.playb{background:#2f5d3a;border-color:#2f5d3a;color:#fff;text-decoration:none;font-weight:600}
+/* Apps: an icon grid by purpose (D077 point 3/4), Opened lately on top */
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px 8px}
+.app{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;font-size:13px;line-height:1.2;color:inherit;text-decoration:none;position:relative;padding:4px 2px;border-radius:12px;min-height:44px}
+.app:hover .ic{filter:brightness(1.1)}.app:focus-visible{outline:2px solid var(--accent)}
+.app .ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 -3px 0 #0002,0 1px 3px #0003;position:relative}
+.app .gl{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app .an{font-size:13px;overflow-wrap:anywhere;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.app .ast{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:0 6px;line-height:16px}
+.adot{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.recent .app{flex:0 0 88px}
+.agrp{display:flex;align-items:center;gap:8px}.agrp i{width:10px;height:10px;border-radius:3px}
+@media(max-width:599px){.apps{grid-template-columns:repeat(4,1fr);gap:14px 4px}.app .ic{width:54px;height:54px;border-radius:14px}.app .gl{width:28px;height:28px}.app .an{font-size:12px}}
+/* D078 (#819): long-press menu on an app or cover */
+.app,.cover{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hmenu{position:fixed;z-index:35;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;min-width:230px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.hmenu b{padding:2px 6px;font-size:14px}.hmenu button{justify-content:flex-start}
+.hint2{margin-top:18px}
+/* Docs: covers on a shelf, the decision record below */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.cover{border-radius:4px 10px 10px 4px;padding:12px 10px 10px 16px;min-height:150px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-decoration:none;box-shadow:inset 6px 0 0 #0003,0 2px 6px #0003}
+.cover b{font:400 19px/1.15 "IM Fell English SC",Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cover small{font-size:12.5px;opacity:.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal}.cover:hover{filter:brightness(1.08)}
+@media(max-width:599px){.shelf{grid-template-columns:repeat(2,1fr)}}
+.pin .pic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;color:#fff;flex:none;position:relative}.pin .pic .gl{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pin{align-items:center}.pin>span:nth-child(2){flex:1}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;margin-top:16px}
+/* Since your last visit: what changed since you last marked the hub as seen, per device, grouped by package */
+.since{background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.sp{border-top:1px solid var(--line)}.sp:first-child{border-top:0}
+.sh{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 24px;gap:4px 10px;align-items:center;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:0;background:none;text-align:left;font:inherit;font-size:14.5px;color:inherit}
+.sh:hover{background:var(--surface)}.sh b{font-weight:600}.sh .sc{color:var(--muted);font-size:13.5px}.sh .sc b{color:var(--ink);font-weight:600}
+.sh .plus{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font-size:15px;line-height:1}
+@media(max-width:600px){.sh{grid-template-columns:minmax(0,1fr) 24px}.sh .sc{grid-row:2;grid-column:1}.sh .plus{grid-row:1/3;grid-column:2}}
+.sl{padding:0 12px 8px}
+.si{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.35;color:inherit;text-decoration:none}
+a.si:hover .st{text-decoration:underline}
+.si .sk{font-size:11.5px;font-weight:600;text-align:center;border-radius:6px;padding:2px 0;border:1px solid var(--line);color:var(--muted);align-self:start}
+.si .sk.accepted{color:var(--ok);border-color:var(--ok)}.si .sk.declined{color:var(--bad);border-color:var(--bad)}.si .sk.refine{color:var(--warn);border-color:var(--warn)}
+.si .sk.page{color:var(--accent);border-color:var(--accent)}.si .sk.mg{color:var(--blue);border-color:var(--blue)}.si .sk.wait{color:var(--bad);border-color:var(--bad)}
+.si small{display:block;color:var(--muted);font-size:12.5px}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:8px}
+.sfoot .note{flex:1 1 200px}
+.tag.snew{border-color:var(--accent);color:var(--accent);font-weight:600;cursor:pointer;background:none;font:600 12px "IBM Plex Sans Condensed";min-height:0;padding:0 8px;margin-top:4px}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-</style></head><body>
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap">
+<style id="hubtheme">/* theme of this hub, from lab-hubs/ */
+:root{--bg:light-dark(#e9ece7,#161b19);--surface:light-dark(#f8f9f6,#1e2522);--raise:light-dark(#fff,#26302c);--ink:light-dark(#1d2320,#e3e8e4);--muted:light-dark(#5f6a64,#9aa59f);--line:light-dark(#cfd5cf,#34403b);--accent:light-dark(#8c2f2a,#d0675e);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068)}
+h1{font-family:Cinzel,Georgia,serif}
+</style>
+</head><body>
 
 <section class="lock" id="lock" hidden aria-label="Key">
- <h1>TWOW Lab</h1>
- <div class="row"><input id="tok" type="password" autocomplete="current-password" name="password" placeholder="GitHub key" aria-label="GitHub key"><input type="text" name="username" autocomplete="username" value="twow-github-kanban" hidden readonly><button class="primary" id="save" type="button">Open</button></div>
+ <h1 class="hubname">TWOW Lab</h1>
+ <div class="row"><input id="tok" type="password" autocomplete="current-password" name="password" placeholder="GitHub key" aria-label="GitHub key"><input type="text" name="username" autocomplete="username" value="twow-lab" hidden readonly><button class="primary" id="save" type="button">Open</button></div>
  <div class="msg" id="msg"></div>
  <details><summary>Which key?</summary><ol>
   <li>github.com → Settings → Developer settings → Fine-grained tokens.</li>
-  <li>Repositories: <code>twow-campaign-app</code> and <code>twow-playtest-data</code>.</li>
-  <li>Permissions: Issues – Read and write; Contents – Read and write.</li>
- </ol><p class="note">The same key opens the GitHub Kanban and the Story Explorer. It stays in this browser only.</p></details>
+  <li>Repository: <code class="hubrepo">twow-campaign-app</code>.</li>
+  <li>Permissions: Issues – Read and write; Pull requests – Read and write (the OK / Not yet buttons on a merge); Contents – Read-only.</li>
+ </ol><p class="note">The key stays in this browser only and is sent only to api.github.com. It is never stored in the public repo.</p></details>
 </section>
 
-<main id="lab" hidden>
- <div class="bar"><h1>TWOW Lab</h1><div class="row"><div class="checks" id="checks"></div><button id="forget" type="button">Lock (forget key)</button></div></div>
- <h2>Prototypes and trials</h2><div class="grid" id="protos"></div>
- <h2>Tools</h2><div class="grid" id="tools"></div>
- <p class="note" style="margin-top:20px">Catalogue and prototypes live in the private repo (<code>lab/</code> in twow-campaign-app) and load with your key.</p>
+<main id="lab" hidden data-tab="need">
+ <header class="hh"><h1 class="hubname">TWOW Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" data-module="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="amode" type="button" hidden aria-pressed="true" title="How tools open while the Lab runs from the home screen"></button><button class="hb" id="toIdea" data-module="ideas" type="button">+ Idea</button>
+  <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
+ <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-module="review" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-module="apps" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-module="ideas" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
+ <div class="errbar" id="errbar" hidden></div>
+ <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
+    <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
+ <section id="pinsSec" data-tabs="work"><div class="pins" id="pins"></div></section>
+ <section id="sinceSec" data-module="since-last-visit" data-tabs="work" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
+  <div class="since" id="since"></div>
+  <div class="sfoot"><span class="note" id="sinceNote"></span><button id="markSeen" type="button">✓ Mark as seen</button></div></section>
+ <section id="worksSec" data-module="in-the-works" data-tabs="work" hidden><div class="fbar"><h2>In the works</h2><span class="note" id="worksSum"></span></div><div class="works" id="works"></div><div class="imsg" id="wmsg"></div></section>
+ <section id="roomSec" data-module="room" data-tabs="work" hidden><div class="fbar"><h2>Packages</h2><span class="note" id="roomSum"></span><span class="msf" id="msf" role="group" aria-label="Milestone filter"></span></div><div class="pk" id="room"></div><div class="imsg" id="rmsg"></div></section>
+ <p class="latest" id="latest" data-module="work-status" data-tabs="work" hidden></p>
+ <section id="revSec" data-module="review" data-tabs="review" hidden><div class="fbar"><h2>Review finished work <span class="cnt" id="revN" hidden></span></h2><span class="note">What the roles built. Your feedback goes back to them.</span></div><div id="rev"></div></section>
+ <div class="none" id="revNone" data-module="review" data-tabs="review" style="margin-top:26px">Nothing finished is waiting for your look.</div>
+ <section id="appsSec" data-module="apps" data-tabs="apps"><div id="apps"></div><p class="note hint2">Long-press an app or a document (or right-click it) to put it on your home screen.</p></section>
+ <section id="docsSec" data-tabs="docs"><h2>Read</h2><div class="shelf" id="shelf"></div><p class="note hint2">Long-press a cover to put it on your home screen.</p>
+  <div id="manualsSec" hidden><h2>Tool manuals</h2><div class="shelf" id="manuals"></div><p class="note hint2">Each tool's whole help in one place. Inside a tool, <b>?</b> opens the part you are in.</p></div>
+  <h2>Decision record</h2><div class="ltabs" id="ltabs" role="tablist"></div>
+  <div class="lsearch" id="lsearch"><input id="lq" type="search" placeholder="Search" aria-label="Search the decision record"><select id="lpk" aria-label="Package"></select></div>
+  <div class="llist" id="llist"></div></section>
+ <section id="ideasSec" data-module="ideas" data-tabs="ideas"><div class="fbar"><h2>Ideas</h2><span class="note" id="icount"></span><button class="more" id="moreIdeas" type="button" aria-expanded="false" hidden><span class="plus" aria-hidden="true">+</span><span id="moreITxt"></span></button></div>
+  <div class="ideas"><div class="iadd"><textarea id="inew" rows="2" placeholder="A loose idea… the first line becomes its title" aria-label="New idea"></textarea><button class="primary" id="iadd" type="button">Add idea</button>
+   <span class="hint">Just a note, not a decision. Flag an idea when you want the fitting role to react to it with a decision page.</span></div>
+   <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"><p class="note">Loading…</p></div></div></section>
 </main>
 
-<div id="viewer" hidden><header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span></header><iframe id="frame" title="Prototype" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe></div>
+<div id="viewer" hidden>
+ <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span>
+  <span id="dbar" hidden><span id="dstate"></span><button id="dsave" type="button">Save draft</button><button class="primary" id="djump" type="button">Your decision ↓</button></span></header>
+ <div class="vbody"><iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+ </div>
+</div>
 
-<script src="lab.js"></script>
+<div id="toast" hidden role="status"></div>
+<div id="hmenu" class="hmenu" hidden role="menu"></div>
+<div id="update" hidden role="status"><span id="utext"></span><button class="primary" id="ugo" type="button">Reload</button><button class="later" id="ulater" type="button">Later</button></div>
+
+<script>window.LAB_HUB={"data": "nechromus/twow-playtest-data", "director": "André", "key": "twow-gh-kanban-token", "key_shared": true, "name": "TWOW Lab", "path": "twow-lab", "prefix": "twow", "repo": "nechromus/twow-campaign-app", "short": "TWOW Lab", "url": "https://nechromus.github.io/Board-Game-Tools/twow-lab/"};</script>
+<script src="../wienerschmaeh-lab/lab.js"></script>
+<script src="../wienerschmaeh-lab/decide.js"></script>
+<script src="../wienerschmaeh-lab/zoom.js"></script>
+<script src="../wienerschmaeh-lab/refs.js"></script>
+<script src="../wienerschmaeh-lab/review.js"></script>
+<script src="../wienerschmaeh-lab/apps.js"></script>
+<script src="../wienerschmaeh-lab/comments.js"></script>
+<script src="../wienerschmaeh-lab/help.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NEED={issues:'Board',contents:'Repo files',pack:'Card pack'};
-let items=[],res={};
+const NEED={issues:'Decisions (issues)',contents:'Repo files'};if(Lab.DATA)NEED.pack='Card pack';
+let items=[],states={},current=null;
+/* "D071" -> "D071 “The map workshop”" wherever a line names a decision page without its name (André, 2026-12-07) */
+let dnMap=null,dnKey='';
+function dn(txt){txt=String(txt||'');if(!/\bD\d{3}\b/.test(txt))return txt;
+ const key=items.length+'/'+(typeof openIssues!=='undefined'?openIssues.length:0);
+ if(!dnMap||dnKey!==key){dnMap={};dnKey=key;const add=t=>{const m=String(t||'').match(/^(D\d{3})\s*[:·–-]\s*(.+)$/i);if(m)dnMap[m[1].toUpperCase()]=m[2].replace(/\s*\([^)]*\)\s*$/,'').trim()};
+  items.forEach(it=>{if(it.kind==='decision')add(it.title)});(typeof openIssues!=='undefined'?openIssues:[]).forEach(i=>add(i.title))}
+ const low=txt.toLowerCase();
+ return txt.replace(/\bD(\d{3})\b(?![-\w])/g,(x,n)=>{const t=dnMap['D'+n];return t&&!low.includes(t.toLowerCase())?`${x} “${t}”`:x})}
 function locked(msg){$('lab').hidden=true;$('viewer').hidden=true;$('lock').hidden=false;$('msg').textContent=msg||''}
+function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
+ const l=(s.labels||[]).map(x=>x.name);
+ if(l.includes('decision: accepted'))return{cls:'accepted',txt:'accepted'};
+ if(l.includes('decision: declined'))return{cls:'declined',txt:'declined'};
+ if(l.includes('decision: refine'))return s.newVersion?{cls:'open',txt:'new version for you'}:{cls:'refine',txt:'being refined'};
+ return s.state==='closed'?{cls:'accepted',txt:'closed'}:{cls:'open',txt:'waiting for you'}}
+/* only an http(s) link is shown; anything else hides the button */
+function setPlay(j){const p=j&&j.play,a=$('play');const ok=p&&/^https:\/\/[^\s"<>]+$/.test(String(p.url||''));
+ a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build')}
 async function open(){
  if(!Lab.key()){locked('');return}
- try{const t=await Lab.ghRaw(Lab.APP,'lab/lab.json');items=(JSON.parse(t).items)||[]}
- catch(e){locked(e.code==='nokey'?'':'This key does not open the Lab ('+e.message+').');return}
- $('lock').hidden=true;$('lab').hidden=false;draw();route();
- res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
+ const prof=applyProfile();   // in parallel with the catalogue
+ try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j)}
+ catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
+  if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
+ $('lock').hidden=true;$('lab').hidden=false;
+ await prof;
+ // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
+ const fp=loadFeed(),vp=loadVersions();if(Lab.has('ideas'))loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});if(Lab.has('review'))LabReview.load();
+ await loadStates();route();Promise.all([fp,vp]).then(loadSince);
+ const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
+ const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
+ $('errbar').textContent=bad.length?`Your key can't reach: ${bad.join(', ')}. Open ☰ to lock and enter another key.`:'';
 }
+/* Recent = decided, closed or touched in the last 3 days; older decisions sit behind "+ older" and load their details on demand */
+const RECENT_MS=3*864e5,DKEY='wienerschmaeh-decat';let olderOpen=false;
+const isRecent=s=>!s||Date.now()-new Date(s.decidedAt||s.updated_at||s.closed_at||0)<RECENT_MS;
+async function loadStates(){
+ const dec=items.filter(i=>i.kind==='decision'&&i.issue);
+ await Promise.all(dec.map(async i=>{try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`),o=states[i.issue];
+  if(o&&o.detailed&&o.updated_at===s.updated_at)Object.assign(s,{decidedAt:o.decidedAt,newVersion:o.newVersion,detailed:true});states[i.issue]=s}catch(e){}}));
+ draw();await loadDetails();
+}
+async function loadDetails(){
+ const cache=jget(DKEY);
+ await Promise.all(items.filter(i=>i.kind==='decision'&&i.issue).map(async i=>{const s=states[i.issue];if(!s||s.detailed)return;
+  const c=cache[i.issue];
+  if(c&&c.u===s.updated_at)s.decidedAt=c.at;                       // unchanged since last time: no comment reading
+  else if(!isRecent(s)&&!olderOpen)return;                          // old and folded away: load when opened
+  else{s.decidedAt=await decidedAt(s);cache[i.issue]={u:s.updated_at,at:s.decidedAt}}
+  s.detailed=true;
+  if(s.decidedAt&&(s.labels||[]).some(x=>x.name==='decision: refine')){
+   try{const c=await Lab.gh(`/repos/${Lab.APP}/commits?path=${encodeURIComponent(pageFile(i))}&per_page=1`);
+    const d=c&&c[0]&&c[0].commit&&c[0].commit.committer&&c[0].commit.committer.date;s.newVersion=!!(d&&d>s.decidedAt)}catch(e){}}
+  }));
+ jset(DKEY,cache);draw();
+}
+/* when you made the decision: your latest "**Decision: …**" comment on the issue (drafts don't count) */
+async function decidedAt(s){
+ const l=(s.labels||[]).map(x=>x.name);if(!l.some(x=>x.startsWith('decision: '))||!s.comments)return null;
+ try{const last=Math.ceil(s.comments/100),pages=last>1?[last-1,last]:[1];let at=null;
+  for(const pg of pages){const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${s.number}/comments?per_page=100&page=${pg}`);
+   (cs||[]).forEach(c=>{if(/^\s*\*\*Decision:/.test(c.body||'')&&(!at||c.created_at>at))at=c.created_at})}
+  return at}catch(e){return null}
+}
+const when=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+const decTag=i=>{const s=states[i.issue];return s&&s.decidedAt?`<span class="tag when" title="${esc(new Date(s.decidedAt).toLocaleString())}">decided ${esc(when(s.decidedAt))}</span>`:''};
+/* ---- recent activity: same data as the Work status page (CLAUDE.md → Work status updates) ---- */
+const KIND={start:'started',note:'update',review:'reviewing',handoff:'handed over for review',wait:'needs you',done:'finished',next:'next decision'};
+let threadLink={};let feed=[],feedAll=false,pkgOfNum={},openPRs=[],openNums=null,openIssues=[];
+/* ---- room for work: per package, is a thread working on it, does it wait on you, and what is ready next ----
+   Working = a thread whose latest update is a start or note under 90 minutes old, or a review still under way (no pass/changes
+   in its line) under 60 minutes old. Hand-offs, finished reviews, done and wait don't count: nobody is working on the package then.
+   ▶ Start = label `start: requested` + a `**Start requested**` comment on the ticket; the verdict watcher routes it (CLAUDE.md). */
+const BUSY_MS=90*60e3,REVIEW_MS=60*60e3;let rbusy=false;
+/* a start or hand-off whose tickets are all closed is over: it no longer shows as work going on (same rule as a stale Next line) */
+const overNow=u=>['start','handoff'].includes(u.kind)&&!!openNums&&(u.issues||[]).length>0&&u.issues.every(n=>!openNums.has(+n));
+/* Milestones (André, 2026-12-06): a ready ticket in any open GitHub milestone gets that milestone's tag ("M1" from "M1 · First playtest night"),
+   sorts first in its package, and the chips above the packages show only one milestone's tickets. Read live; nothing is hardcoded. */
+const openMs=i=>i.milestone&&i.milestone.state==='open'?i.milestone:null;
+const msShort=m=>String(m.title).split(' · ')[0].trim()||('Milestone '+m.number);
+const MS_HUES=['var(--accent)','var(--ok)','var(--warn)','var(--blue)'];
+const msColor=m=>MS_HUES[(m.number-1)%MS_HUES.length];
+const msTag=i=>{const m=openMs(i);return m?`<span class="tag ms" style="--c:${msColor(m)}" title="${esc(m.title)}">${esc(msShort(m))}</span>`:''};
+let msFilter=(()=>{try{return localStorage.getItem('ws-room-ms')||'all'}catch(e){return 'all'}})();
+function drawMsFilter(){
+ const ms=[...new Map(openIssues.map(openMs).filter(Boolean).map(m=>[m.number,m])).values()].sort((a,b)=>a.number-b.number);
+ if(msFilter!=='all'&&!ms.some(m=>String(m.number)===msFilter))msFilter='all';
+ $('msf').innerHTML=ms.length?[['all','All']].concat(ms.map(m=>[String(m.number),msShort(m)+' only'])).map(([k,l])=>`<button type="button" data-ms="${k}" aria-pressed="${msFilter===k}">${esc(l)}</button>`).join(''):'';
+}
+function roomOf(pk){
+ const lastBy={};feed.filter(u=>u.kind!=='next').forEach(u=>{if(!lastBy[u.thread])lastBy[u.thread]=u});   // feed is newest first
+ const mine=u=>pkgOf(u)[0]===pk[0];
+ const age=u=>Date.now()-new Date(u.at);
+ const working=Object.values(lastBy).filter(u=>mine(u)&&!overNow(u)&&(['start','note'].includes(u.kind)&&age(u)<BUSY_MS||u.kind==='review'&&!/\b(pass|passed|changes)\b/i.test(u.line||'')&&age(u)<REVIEW_MS));
+ const waits=openWaits().filter(mine);
+ const iss=openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='package: '+pk[0]));
+ const lab=n=>i=>(i.labels||[]).some(l=>l.name===n);
+ const decs=iss.filter(lab('decision')).filter(i=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===i.number);return it&&stateOf(it).cls==='open'});
+ // a Next line whose tickets are all closed is done: skip it and show the package's previous one, or none
+ const stale=u=>openNums&&(u.issues||[]).length&&u.issues.every(n=>!openNums.has(+n));
+ const next=feed.find(u=>u.kind==='next'&&mine(u)&&!stale(u));
+ const pri=new Set((next&&next.issues)||[]);
+ // tickets in an open milestone first (the nearest due date, then the lowest number), then the package's Next line, then newest
+ const msk=i=>{const m=openMs(i);return m?[0,m.due_on||'9999',m.number]:[1,'',0]};
+ const cmpMs=(a,b)=>{const x=msk(a),y=msk(b);return x[0]-y[0]||(x[1]<y[1]?-1:x[1]>y[1]?1:0)||x[2]-y[2]};
+ const ready=iss.filter(i=>lab('status: ready')(i)&&!lab('decision')(i)&&(msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter))).sort((a,b)=>cmpMs(a,b)||(pri.has(b.number)-pri.has(a.number))||a.number-b.number);
+ return {pk,working,waits,decs,next,ready,requested:iss.filter(lab('start: requested'))};
+}
+function drawRoom(){
+ if(!openNums){return}
+ drawMsFilter();
+ const rs=PKGS.map(roomOf),free=rs.filter(r=>!r.working.length);
+ $('roomSec').hidden=false;
+ $('roomSum').textContent=free.length?`${free.length} of ${rs.length} have room`:'Every package is busy';
+ const tk=(i,r)=>{const req=(i.labels||[]).some(l=>l.name==='start: requested');
+  return `<div class="rt"><a href="https://github.com/${Lab.APP}/issues/${i.number}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a>${msTag(i)}${req?'<span class="tag when">start requested</span>':`<button type="button" data-start="${i.number}" data-pk="${esc(r.pk[0])}">▶ Start</button>`}</div>`};
+ // D045 point 2: one row per package, in a fixed order; the state dot says working, waits on you or room
+ $('room').innerHTML=rs.map(r=>{
+  const busy=r.working.length,you=r.waits.length+r.decs.length;
+  const [lab,col]=you?['waits on you','var(--warn)']:busy?['working','var(--blue)']:['room','var(--ok)'];
+  const line=r.next?esc(dn(r.next.line)):busy?esc(r.working[0].line||''):'';
+  const who=busy?`<span class="w">${r.working.map(u=>esc(u.role||u.thread)).join(', ')} working</span>`:'';
+  const all=roomOpen.has(r.pk[0]),show=all?r.ready:r.ready.slice(0,1),rest=r.ready.length-show.length;
+  const list=r.ready.length?show.map(i=>tk(i,r)).join('')+(rest>0?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">+</span>${rest} more ready</button>`:all&&r.ready.length>1?`<button type="button" class="more" data-rmore="${esc(r.pk[0])}"><span class="plus">−</span>Fewer</button>`:'')
+   :msFilter!=='all'?'<div class="note">Nothing ready in this milestone.</div>':'<div class="note">Nothing ready. Time to talk about what comes next here.</div>';
+  const req=r.requested.length?`<div class="note">Start requested: ${r.requested.map(i=>'#'+i.number).join(', ')}</div>`:'';
+  return `<div class="pr" style="--c:${col}"><span class="dot"></span><span class="pn"><b>${esc(r.pk[1])}</b><small>${lab}</small>${sinceTag(r.pk[0])}</span><span class="nx">${line||'<span class="w">No next line yet</span>'}${who}</span></div>`}).join('');
+ drawWorks(rs);
+}
+const roomOpen=new Set();
+/* ---- D070 (#726, André 2026-12-07): In the works ----
+   Per package: what is in the works and the approved stack. A ticket is
+   working   = a thread update (not next/done/wait) names it in the last 24 h,
+   in review = status: in review, or its latest such update is a hand-off,
+   quiet     = status: in progress with no update naming it for over 24 h (dimmed, so stalled work shows),
+   blocked   = status: blocked.
+   Waits on André stay in Needs you only. Approved = status: ready, top 3, + for the rest. The milestone filter applies. */
+const W_MS=24*3600e3,worksOpen=new Set(),stackAll=new Set();
+const agoTxt=iso=>{const m=Math.max(1,Math.round((Date.now()-new Date(iso))/6e4));return m<60?m+' min ago':m<48*60?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+function worksOf(pkKey){
+ const L=i=>(i.labels||[]).map(l=>l.name);
+ const inPk=i=>pkKey?L(i).includes('package: '+pkKey):!L(i).some(n=>n.startsWith('package: '));
+ const skip=i=>{const l=L(i);return l.includes('decision')||l.includes('idea')||l.includes('work-status')||l.some(n=>n.startsWith('brainstorm'))||l.includes('status: waiting for '+Lab.DIRECTOR)};
+ const msOk=i=>msFilter==='all'||(openMs(i)&&String(openMs(i).number)===msFilter);
+ const waitN=new Set(openWaits().flatMap(u=>(u.issues||[]).map(Number)));
+ const names=(u,n)=>(u.issues||[]).map(Number).includes(n)||new RegExp('#'+n+'\\b').test(u.line||'');
+ const out=[];
+ openIssues.filter(i=>inPk(i)&&!skip(i)&&!waitN.has(i.number)&&msOk(i)).forEach(i=>{const l=L(i),n=i.number;
+  const u=feed.find(x=>!['next','done','wait'].includes(x.kind)&&names(x,n));          // newest first
+  const fresh=u&&Date.now()-new Date(u.at)<W_MS;
+  let st=null,sub='';
+  if(l.includes('status: blocked')){st='blk';sub='blocked'+(u?' · '+esc(u.role||u.thread)+' '+agoTxt(u.at):'')}
+  else if(l.includes('status: in review')||fresh&&u.kind==='handoff'){st='rev';sub='in review'+(u&&u.kind==='handoff'&&u.to&&u.to.length?': '+u.to.map(esc).join(' + '):'')}
+  else if(fresh){st='work';sub=esc(u.role||u.thread)+' · update '+agoTxt(u.at)}
+  else if(l.includes('status: in progress')){st='quiet';sub=u?'no update for '+agoTxt(u.at).replace(' ago',''):'no update yet'}
+  if(st)out.push({i,st,sub,at:u?u.at:i.updated_at});
+ });
+ const rank={work:0,rev:1,quiet:2,blk:3};
+ return out.sort((a,b)=>rank[a.st]-rank[b.st]||(a.at<b.at?1:-1));
+}
+function drawWorks(rs){
+ if(!openNums)return;
+ const groups=rs.map(r=>({key:r.pk[0],name:r.pk[1],r,works:worksOf(r.pk[0]),ready:r.ready}));
+ const out=worksOf('');if(out.length)groups.push({key:'',name:'Outside the packages',r:null,works:out,ready:[]});
+ const inbox=k=>openIssues.filter(i=>(i.labels||[]).some(l=>l.name==='status: inbox')&&(i.labels||[]).some(l=>l.name==='package: '+k)).length;
+ const start=(i,k)=>(i.labels||[]).some(l=>l.name==='start: requested')?'<span class="tag when">start requested</span>':`<button type="button" class="sbx" data-start="${i.number}" data-pk="${esc(k)}">▶ Start</button>`;
+ const link=n=>`href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener"`;
+ let tw=0,ta=0;
+ $('works').innerHTML=groups.map(g=>{
+  const c=k=>g.works.filter(w=>w.st===k).length,inw=c('work')+c('rev')+c('quiet'),blk=c('blk');tw+=inw;ta+=g.ready.length;
+  const cnt=[inw?`${inw} in the works${inw===c('quiet')?' (quiet)':''}`:'nothing in the works',blk?`${blk} blocked`:'',g.r?(g.ready.length?`${g.ready.length} approved`:'nothing approved'):''].filter(Boolean).join(' · ');
+  const col=g.r?(g.r.waits.length+g.r.decs.length?'var(--warn)':inw?'var(--blue)':'var(--ok)'):'var(--muted)';
+  const top=g.works[0],nx=g.ready[0];
+  const all=stackAll.has(g.key),show=all?g.ready:g.ready.slice(0,3),rest=g.ready.length-show.length;
+  const wk=w=>`<div class="wk ${w.st==='quiet'?'quiet':''}"><span class="st ${w.st==='work'?'':w.st}"></span><a ${link(w.i.number)}><span class="n">#${w.i.number}</span> ${esc(dn(w.i.title))}<small>${w.sub}</small></a>${msTag(w.i)}</div>`;
+  const rk=i=>`<div class="wk"><a ${link(i.number)}><span class="n">#${i.number}</span> ${esc(i.title)}</a>${msTag(i)}${start(i,g.key)}</div>`;
+  const stack=g.r?(g.ready.length?show.map(rk).join('')+(rest>0?`<button type="button" class="more" data-wmore="${esc(g.key)}"><span class="plus">+</span>${rest} more approved</button>`:all&&g.ready.length>3?`<button type="button" class="more" data-wmore="${esc(g.key)}"><span class="plus">−</span>Fewer</button>`:'')
+    :`<div class="empty">Nothing approved yet${inbox(g.key)?`; ${inbox(g.key)} ticket${inbox(g.key)>1?'s':''} wait in the inbox`:''}. Time to talk about what comes next.</div>`):'<div class="empty">Process tickets have no approved stack.</div>';
+  return `<details class="wl" data-wk="${esc(g.key)}"${worksOpen.has(g.key)?' open':''}><summary style="--c:${col}"><span class="dot"></span><span class="nm"><b>${esc(g.name)}</b><small>${cnt}</small></span>
+   <span class="w1"><i>${top?{work:'working',rev:'in review',quiet:'quiet',blk:'blocked'}[top.st]:'working'}</i>${top?`#${top.i.number} ${esc(top.i.title)}`:'—'}</span>
+   ${g.r?`<span class="a1"><i>next</i>${nx?`#${nx.number} ${esc(nx.title)}`:'nothing approved'}</span>`:'<span class="a1"></span>'}${nx?start(nx,g.key):'<span></span>'}</summary>
+   <div class="wcard"><div><i>In the works</i>${g.works.map(wk).join('')||'<div class="empty">Nothing in the works.</div>'}</div><div><i>Up next · approved</i>${stack}</div></div></details>`}).join('');
+ $('worksSec').hidden=false;
+ $('worksSum').textContent=`${tw} in the works · ${ta} approved`+(msFilter!=='all'?' · milestone filter on':'');
+}
+$('works').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('details[data-wk]');if(!d)return;d.open?worksOpen.add(d.dataset.wk):worksOpen.delete(d.dataset.wk)},true);
+$('msf').onclick=e=>{const b=e.target.closest('button[data-ms]');if(!b)return;msFilter=b.dataset.ms;try{localStorage.setItem('ws-room-ms',msFilter)}catch(e){}drawRoom()};
+$('works').onclick=e=>{const m=e.target.closest('button[data-wmore]');if(m){const k=m.dataset.wmore;stackAll.has(k)?stackAll.delete(k):stackAll.add(k);drawRoom();return}
+ if(e.target.closest('button[data-start]')){e.preventDefault();roomClick(e)}};
+const roomClick=async e=>{const sn=e.target.closest('[data-snew]');if(sn){openSince(sn.dataset.snew);return}const m=e.target.closest('button[data-rmore]');if(m){const k=m.dataset.rmore;roomOpen.has(k)?roomOpen.delete(k):roomOpen.add(k);drawRoom();return}
+ const b=e.target.closest('button[data-start]');if(!b||rbusy)return;const n=+b.dataset.start,i=openIssues.find(x=>x.number===n);if(!i)return;
+ rbusy=true;b.disabled=true;$('rmsg').textContent='';
+ try{const l=[...new Set([...(i.labels||[]).map(x=>x.name),'start: requested'])];
+  Object.assign(i,await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify({labels:l})}));
+  await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:`**Start requested** from the Lab: please pick this up (package: ${b.dataset.pk}).\n\n<!-- lab-start ${JSON.stringify({kind:'start',package:b.dataset.pk})} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`})});
+  drawRoom();toast(`Start requested for #${n}. The team is told and picks it up.`)}
+ catch(err){b.disabled=false;$('rmsg').textContent=$('wmsg').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
+ finally{rbusy=false}};
+$('room').onclick=roomClick;
+/* "needs you" only while you still have something to do (same rule as the Work status page): a wait clears once every PR it
+   names is merged or closed, every decision it names has your verdict or is closed, and every other ticket it names is
+   closed or its thread starts or finishes that ticket again (a live test, an answer); a wait that names nothing clears once
+   its thread posts anything newer */
+/* where a live "needs you" sends you: an open decision's Lab page, else an open PR on GitHub, else the thread, else its ticket */
+function waitGo(u){
+ const dec=(u.issues||[]).map(n=>items.find(x=>x.kind==='decision'&&+x.issue===+n)).find(i=>i&&stateOf(i).cls==='open');
+ if(dec)return `href="#${esc(dec.id)}"`;
+ const prs=waitPRs(u);
+ const pr=[...prs].find(n=>openNums&&openNums.has(n));if(pr)return `href="https://github.com/${Lab.APP}/pull/${pr}" target="_blank" rel="noopener"`;
+ const th=u.link||threadLink[u.thread];if(th)return `href="${esc(th)}" target="_blank" rel="noopener"`;
+ const n=(u.issues||[])[0];return n?`href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener"`:'';
+}
+function waitCleared(u){
+ if(u.kind!=='wait'||!openNums)return null;
+ const prs=waitPRs(u);
+ const ws=[],tks=[];prs.forEach(n=>ws.push({done:!openNums.has(n),txt:`PR #${n} done`}));
+ bgtPRs(u).forEach(n=>{const b=bgtPR[n];ws.push({done:!!b&&b.state==='closed',txt:`BGT PR #${n} done`})});
+ (u.issues||[]).forEach(n=>{const i=items.find(x=>x.kind==='decision'&&+x.issue===+n);if(!i){tks.push(+n);return}const s=states[i.issue]||{};
+  const fresh=s.decidedAt&&s.decidedAt>u.at;ws.push({done:!!fresh||!openNums.has(+n),txt:fresh?`you decided ${String(i.title||i.id).split(':')[0]}`:`${String(i.title||i.id).split(':')[0]} closed`})});
+ // only when it names no PR and no decision: a plain ticket (a live test, a question) holds the wait until it closes or
+ // its thread starts or finishes it again
+ if(!ws.length)tks.forEach(n=>{const on=feed.some(x=>x.thread===u.thread&&(x.kind==='done'||x.kind==='start')&&x.at>u.at&&(x.issues||[]).map(Number).includes(n));
+  ws.push({done:on||!openNums.has(n),txt:on?`#${n} picked up again`:`#${n} closed`})});
+ if(ws.length)return ws.every(w=>w.done)?ws.map(w=>w.txt).join(', '):null;
+ return feed.some(x=>x.thread===u.thread&&x.kind!=='next'&&x.at>u.at)?'the thread has moved on':null;
+}
+/* where a refinement stands: thread updates on #105 and open PRs that name the decision, newer than your verdict */
+function refineStage(i){
+ const s=states[i.issue]||{},t=s.decidedAt;if(!t)return null;
+ const did=(String(i.id).match(/^D\d+/i)||[''])[0].toUpperCase();
+ const names=x=>{const txt=String(x||'');return txt.includes('#'+i.issue)||(did&&new RegExp('\\b'+did+'\\b','i').test(txt))};
+ const ups=feed.filter(u=>u.at>t&&((u.issues||[]).includes(+i.issue)||names(u.line)));   // newest first
+ const pr=openPRs.filter(p=>p.created_at>t&&(names(p.title)||names(p.body))).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
+ const u=ups.find(x=>x.kind!=='next');
+ const who=r=>(r||[]).join(' + ');
+ if(u&&u.kind==='handoff')return{cls:'rev',txt:`in review · ${who(u.to)||'reviewer'}`,u};
+ if(u&&u.kind==='review')return{cls:'rev',txt:`in review · ${u.role}`,u};
+ if(u&&u.kind==='done')return{cls:'rev',txt:`new version done · ${u.role}`,u};
+ if(pr&&(!u||pr.created_at>u.at))return{cls:'rev',txt:`new version in PR #${pr.number}`};
+ if(u)return{cls:'work',txt:`picked up · ${u.role}`,u};
+ const l=(s.labels||[]).map(x=>x.name);
+ if(l.includes('status: in review'))return{cls:'rev',txt:'in review'};
+ return{cls:'idle',txt:'not picked up yet'};
+}
+const stageTag=i=>{if(stateOf(i).cls!=='refine')return '';const g=refineStage(i);if(!g)return '';
+ return `<span class="tag stage ${g.cls}"${g.u?` title="${esc(dn(g.u.line))}"`:''}>${esc(g.txt)}</span>`};
+/* work packages: a ticket's `package: …` label; an update's own package, else its tickets' label, else its role */
+let PKGS=[['game design','Game design',['systems','balancing']],['story & missions','Story & missions',['narrative','level']],
+ ['tech architecture','Technical architecture',['developer','tech lead']],['art pipeline','Art pipeline',['ux','art']],['surveys','Play-group surveys',[]],
+ ['everything else','Everything else',[]]];
+/* the project's own packages from project.json (#881): title and lead per package. A lead names the package's roles only
+   when no other package has the same lead; known packages keep their role words. Unknown packages join before "everything else". */
+function setPkgs(ps){
+ if(!ps||typeof ps!=='object'||!Object.keys(ps).length)return;
+ const leads={};Object.values(ps).forEach(v=>{const l=String(v&&v.lead||'').toLowerCase();if(l)leads[l]=(leads[l]||0)+1});
+ const old=new Map(PKGS.map(p=>[p[0],p[2]]));
+ PKGS=Object.entries(ps).map(([k,v])=>{k=k.toLowerCase();const l=String(v&&v.lead||'').toLowerCase();
+  return [k,String(v&&v.title||k.replace(/^./,c=>c.toUpperCase())),old.get(k)||(l&&leads[l]===1?l.split(/[-\s]+/):[]),v&&v.label?String(v.label):'']});
+}
+/* the package a label names: "package: <key>", or the package's own label from project.json (TWOW: "ws:campaign2") */
+const pkgByLabel=n=>{n=String(n||'');return PKGS.find(p=>n==='package: '+p[0]||(p[3]&&n===p[3]))||null};
+const pkgLabelOf=ls=>(ls||[]).map(x=>String(x.name||x)).find(pkgByLabel);
+/* switch off the parts of the hub this project does not use (project.json hub.modules); with no list everything shows */
+function applyModules(){document.querySelectorAll('[data-module]').forEach(e=>e.classList.toggle('modoff',!Lab.has(e.dataset.module)));
+ const t=$('lab').dataset.tab,b=document.querySelector(`#tabbar [data-go="${t}"]`);if(b&&b.classList.contains('modoff'))setTab('need')}
+async function applyProfile(){
+ const p=await Lab.profile();
+ document.querySelectorAll('.hubname').forEach(e=>e.textContent=Lab.HUB.name);document.querySelectorAll('.hubrepo').forEach(e=>e.textContent=Lab.APP.split('/')[1]);
+ if(document.title!==Lab.HUB.name)document.title=Lab.HUB.name;
+ if(p){setPkgs(p.packages);if(p.hub&&p.hub.shelves)LabApps.setShelves(p.hub.shelves)}
+ applyModules();
+}
+function pkgOf(u){
+ const k=String(u.package||'').toLowerCase().trim();let p=PKGS.find(x=>x[0]===k);if(p)return p;
+ for(const n of u.issues||[])if(pkgOfNum[n])return pkgOfNum[n];
+ const r=String(u.role||'').toLowerCase();return PKGS.find(x=>x[2].some(y=>r.includes(y)))||['','Outside the packages',[]];
+}
+async function loadFeed(){
+ try{
+  const iss=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&labels=work-status&per_page=5`);
+  if(!iss||!iss.length)return;
+  workIssue=iss[0].number;
+  try{const m=String(iss[0].body||'').match(/```json\s*([\s\S]*?)```/);threadLink={};
+   const j=m?JSON.parse(m[1]):{};threadLink={...(j.links||{})};(j.threads||[]).forEach(t=>{if(t.title&&t.link)threadLink[t.title]=t.link})}catch(e){}
+  const out=[];
+  const side=Promise.all([
+   (async()=>{try{const op=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=open&per_page=100&page=${pg}`);op.push(...r);if(r.length<100)break}return op}catch(e){return null}})(),
+   Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`).catch(()=>null)]);
+  // reach back to the oldest open PR or open decision, so an older wait for it still shows (at least 48 h, at most 21 days)
+  const [op0,prs0]=await side;
+  const oldest=[...(prs0||[]).map(p=>p.created_at),...(op0||[]).filter(i=>!i.pull_request&&(i.labels||[]).some(l=>l.name==='decision')).map(i=>i.created_at)].sort()[0];
+  const floor=Date.now()-21*864e5,since=new Date(Math.max(floor,Math.min(Date.now()-2*864e5,sinceBase().t,oldest?new Date(oldest).getTime():Infinity))).toISOString();
+  // a busy day fills several pages: read the first three side by side, more only if they are all full
+  const pageOf=pg=>Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);
+  const first=await Promise.all([1,2,3].map(pageOf));
+  for(let pg=1;pg<=30;pg++){
+   const cs=pg<=3?first[pg-1]:await pageOf(pg);
+   cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*work-status\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;
+    try{const u=JSON.parse(m[1]);if(u&&u.thread)out.push({...u,at:c.created_at})}catch(e){}});
+   if(cs.length<100)break}
+  const [op,prs]=await side;if(prs)openPRs=prs;
+  if(op)try{pkgOfNum={};openIssues=op.filter(i=>!i.pull_request);openNums=new Set(op.map(i=>i.number));
+   op.forEach(i=>{const p=pkgByLabel(pkgLabelOf(i.labels));if(p)pkgOfNum[i.number]=p})}catch(e){}
+  feed=out.sort((a,b)=>a.at<b.at?1:-1);await loadOK();drawFeed();draw();drawRoom();
+ }catch(e){/* no access or no data: keep the Lab as it was */}
+}
+/* Needs you (D045 point 1): decisions waiting for you plus every open "needs André" (wait) line, oldest first.
+   A wait that points to an open decision is that decision's row; a wait clears as before (waitCleared). */
+let needAll=false;
+const NEED_SHOW=6;
+function hasDraft(i){try{const d=JSON.parse(localStorage.getItem('wienerschmaeh-draft:'+i.issue)||'null');if(!d||!d.points)return false;
+ return Object.values(d.points).some(e=>e&&(e.v||(e.c||'').trim()))||Object.keys(d.picks||{}).length>0||!!(d.overall&&(d.overall.v||(d.overall.c||'').trim()))}catch(e){return false}}
+function decFlag(i){if(hasDraft(i))return '<span class="fl draft">draft saved</span>';
+ const cur=vers[i.id],me=jget(VKEY)[i.id];
+ if(stateOf(i).txt==='new version for you')return '<span class="fl new">new version</span>';
+ if(!me)return '<span class="fl new">new</span>';
+ if(cur&&cur.v&&me.v&&cur.v>me.v)return `<span class="fl new">new · you saw v${esc(me.v)}</span>`;
+ if(cur&&me.sha&&cur.sha!==me.sha)return '<span class="fl new">changed</span>';
+ return ''}
+function pkgName(issue){const s=states[issue];const p=s&&pkgByLabel(pkgLabelOf(s.labels));return p?p[1]:''}
+function needRows(){
+ const dec=items.filter(i=>i.kind==='decision'),rows=[];
+ dec.filter(i=>stateOf(i).cls==='open').forEach(i=>{const s=states[i.issue]||{};const [code,...rest]=String(i.title||i.id).split(':');
+  const fl=decFlag(i)||(isNewSince(s.created_at)?'<span class="fl new">new</span>':'');
+   rows.push({k:'decide',at:s.created_at||'',html:`<a class="nr" href="#${esc(i.id)}"><span class="k">Decide</span><span class="tt"><b>${esc(rest.length?code:'')}</b>${esc(rest.length?rest.join(':').trim():code)}${fl}<small>${esc(pkgName(i.issue)||'Lab')}</small></span><span class="go">›</span></a>`})});
+ const okBy=new Map();   // one "Your OK" row per open PR, from the newest wait that names it
+ openWaits().forEach(u=>{
+  if((u.issues||[]).some(n=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===+n);return it&&stateOf(it).cls==='open'}))return;   // already a Decide row
+  const prs=[...[...waitPRs(u)].filter(n=>openPRs.some(p=>p.number===n)).map(n=>({repo:Lab.APP,n})),...[...bgtPRs(u)].filter(n=>!bgtPR[n]||bgtPR[n].state!=='closed').map(n=>({repo:BGT,n}))];
+  if(prs.length){prs.forEach(r=>{const k=r.repo+'#'+r.n,o=okBy.get(k);if(!o||u.at>o.u.at)okBy.set(k,{...r,u,at:o&&o.at<u.at?o.at:u.at})});return}
+  const g=waitGo(u);
+  rows.push({k:'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ask">Answer</span><span class="tt">${esc(dn(u.line||''))}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
+ okBy.forEach(r=>{const sent=okSentFor(r);if(sent&&sent.kind==='not-yet'&&sent.at>r.u.at)return;   // "Not yet": back with the thread until it asks again
+  rows.push({k:sent?'sent':'ok',at:r.at,html:okRow(r,sent,okBy.size===1)})});
+ // a merge OK is one quick tap and goes stale within minutes, so OK rows lead (D045 keeps the rest oldest first);
+ // otherwise they sank below the first six behind "+ more"
+ return rows.sort((a,b)=>((b.k==='ok')-(a.k==='ok'))||(a.at<b.at?-1:a.at>b.at?1:0));
+}
+function drawNeed(){
+ const all=needRows(),rows=all.filter(r=>r.k!=='sent').concat(all.filter(r=>r.k==='sent')),n=rows.length-all.filter(r=>r.k==='sent').length,dec=rows.filter(r=>r.k==='decide').length;
+ $('needN').hidden=!n;$('needN').textContent=n;
+ $('need').innerHTML=(n?'':'<div class="none">Nothing needs you right now.</div>')+(needAll?rows:rows.slice(0,Math.max(NEED_SHOW,1))).map(r=>r.html).join('');
+ const b=$('moreNeed');b.hidden=rows.length<=NEED_SHOW;b.querySelector('.plus').textContent=needAll?'−':'+';$('moreNTxt').textContent=needAll?'Show fewer':`${rows.length-NEED_SHOW} more`;
+ const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ $('hsum').innerHTML=(n?`<b>${dec?dec+' to decide':''}</b>${dec&&n>dec?' · ':''}${n>dec?(n-dec)+(n-dec>1?' asks':' ask'):''}`:'Nothing needs you')+` · updated ${esc(t)}`;
+}
+$('moreNeed').onclick=()=>{needAll=!needAll;drawNeed()};
+/* every wait that is still open, not just each thread's latest update: a thread that moves on to a review keeps its
+   wait for an open PR. Deduplicated by the PRs and tickets it names (the oldest copy keeps its time); a wait that names
+   nothing clears once its thread posts anything newer (waitCleared) */
+/* "BGT PR #33", "Board-Game-Tools #30" or bgt_prs:[…] name a hub PR in the public repo; they never count as PRs of the private repo */
+const BGT='nechromus/Board-Game-Tools',BGT_RE=/\b(?:BGT|Board-Game-Tools)\s+(?:PRs?\s+)?((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi;
+function bgtPRs(u){const prs=new Set((u.bgt_prs||[]).map(Number));for(const m of String(u.line||'').matchAll(BGT_RE))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);return prs}
+function waitPRs(u){const prs=new Set((u.prs||[]).map(Number));if(!prs.size)for(const m of String(u.line||'').replace(BGT_RE,'').matchAll(/\bPRs?\s+((?:#\d+(?:\s*,\s*|\s+and\s+|\s*\+\s*)?)+)/gi))for(const k of m[1].matchAll(/#(\d+)/g))prs.add(+k[1]);return prs}
+function openWaits(){const by=new Map();
+ const idsOf=u=>[...waitPRs(u)].map(n=>'p'+n).concat([...bgtPRs(u)].map(n=>'b'+n),(u.issues||[]).map(n=>'i'+n));
+ // a newer wait from the same thread that names everything this one names replaces it ("UI B and D" → "UI B, D and F")
+ const waits=feed.filter(u=>u.kind==='wait');
+ const superseded=u=>{const a=idsOf(u);return a.length&&waits.some(v=>v!==u&&v.thread===u.thread&&v.at>u.at&&(b=>a.every(x=>b.includes(x)))(idsOf(v)))};
+ waits.filter(u=>!superseded(u)&&!waitCleared(u)).forEach(u=>{const ids=idsOf(u).sort().join(',');
+  const k=ids||'t:'+u.thread+':'+u.line;const o=by.get(k);if(!o)by.set(k,u);else if(u.at<o.at)by.set(k,{...o,at:u.at})});
+ return [...by.values()]}
+/* ---- Your OK on a merge, right here (WienerSchmaeh #482). A "Your OK" row is one open PR that a thread asked you to OK (a wait naming
+   "PR #N", "BGT PR #N" or prs/bgt_prs). It says what the PR changes (the bullets under "## What's in it" in its description),
+   links a preview (a "**Preview:** <url>" line in the description), the changes and the thread, and has two buttons:
+   ✓ OK, merge   posts "✅ **OK to merge** …" with <!-- lab-ok {"kind":"ok",…} -->
+   Not yet       posts "⏸ **Not yet** …" with your note and <!-- lab-ok {"kind":"not-yet",…} -->
+   on the PR itself (private repo) or, for a hub PR, on the ticket the wait names (else the work-status issue). The verdict
+   watcher forwards it to the owning thread, which merges on an OK as your explicit OK (CLAUDE.md → Git). After an OK the row
+   stays, greyed and not counted, until the PR is merged; after Not yet it leaves until the thread asks again. ---- */
+let bgtPR={},okSent={},okBusy=false;
+const okKey=r=>r.repo+'#'+r.n;
+function okSentFor(r){return okSent[okKey(r)]||null}
+function prInfo(r){return r.repo===BGT?bgtPR[r.n]:openPRs.find(p=>p.number===r.n)}
+const mdText=t=>String(t||'').replace(/<!--[\s\S]*?-->/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`]/g,'').trim();
+function prSummary(body){
+ const b=String(body||'');const m=b.match(/^##+\s*(?:What'?s in it|What it does|Summary|What changes)[^\n]*\n([\s\S]*?)(?=^##+\s|\n---|$(?![\s\S]))/mi);
+ const sec=m?m[1]:'';const bul=sec.split('\n').filter(l=>/^\s{0,1}[-*]\s+\S/.test(l)).map(l=>mdText(l.replace(/^\s*[-*]\s+/,'')).replace(/:$/,'')).filter(Boolean);
+ if(bul.length)return {bul:bul.slice(0,5),more:bul.length>5};
+ const para=(m?sec:b).split(/\n\s*\n/).map(x=>x.trim()).find(x=>x&&!/claude-projects-attribution|^_Requested by|^\*\*PR type|^- \[[ x]\]|^🤖/.test(x));
+ return {para:para?mdText(para).slice(0,280):''}}
+const prPreview=body=>{const m=String(body||'').match(/\*\*Preview:?\*\*:?\s*<?(https:\/\/[^\s>)]+)/i);return m?m[1]:''};
+function okRow(r,sent,solo){
+ const p=prInfo(r)||{},u=r.u,hub=r.repo===BGT;
+ const name=`${hub?'Lab hub ':''}PR #${r.n}`,url=p.html_url||`https://github.com/${r.repo}/pull/${r.n}`;
+ const sm=prSummary(p.body),pv=prPreview(p.body),th=u.link||threadLink[u.thread];
+ const what=sm.bul?`<ul>${sm.bul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${sm.more?`<p class="pt">…and more in the PR.</p>`:''}`:`<p class="pt">${esc(sm.para||'Open the changes to see what is in it.')}</p>`;
+ const links=[th&&p.title&&`<a href="${esc(th)}" target="_blank" rel="noopener" title="${esc(u.thread)}">Thread ›</a>`,pv&&`<a href="${esc(pv)}" target="_blank" rel="noopener">Preview ›</a>`,`<a href="${esc(url)}/files" target="_blank" rel="noopener">Changes on GitHub ›</a>`,th&&!p.title&&`<a href="${esc(th)}" target="_blank" rel="noopener">Thread ›</a>`].filter(Boolean).join('');
+ const st=sent?`<span class="oks">${sent.kind==='ok'?'✓ OK sent':'Not yet sent'} ${esc(when(sent.at))} · ${sent.kind==='ok'?`${esc(u.role||'the thread')} merges it next`:'the thread picks it up'}</span>`:'';
+ return `<div class="nr okr${sent?' sent':''}" data-ok="${esc(okKey(r))}"><span class="k ok">Your OK</span><span class="tt">`+
+  `<a class="t" href="${esc(url)}" target="_blank" rel="noopener">Merge ${esc(name)}${p.title?': '+esc(p.title):''}</a>${!sent&&isNewSince(r.u.at)?'<span class="fl new">new</span>':''}`+
+  (p.title?`<small>${esc(pkgOf(u)[1])}${th?'':' · '+esc(u.thread)}</small>`:`<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)} asks: ${esc(dn(u.line||''))}</small>`)+
+  `<details class="okw"${sent||!solo?'':' open'}><summary>What merging it changes${sm.bul?` (${sm.bul.length}${sm.more?'+':''})`:''}</summary>${what}</details><span class="okl">${links}</span>`+
+  (sent?st:`<span class="okb"><button type="button" class="yes" data-okv="ok">✓ OK, merge</button><button type="button" data-okv="no">Not yet…</button></span>`+
+   `<div class="oknote" hidden><textarea placeholder="What should change first? (optional)"></textarea><span class="okb"><button type="button" data-okv="not-yet">Send “Not yet”</button><button type="button" data-okv="cancel">Cancel</button></span></div>`)+
+  `<div class="okm"></div></span></div>`}
+/* where the OK goes: the PR itself in the private repo; for a hub PR the wait's ticket, else the work-status issue */
+function okTarget(r){if(r.repo!==BGT)return r.n;const t=(r.u.issues||[]).map(Number).find(n=>!openPRs.some(p=>p.number===n));return t||workIssue}
+let workIssue=null;
+async function loadOK(){
+ const ws=openWaits(),need=new Set();
+ ws.forEach(u=>bgtPRs(u).forEach(n=>{if(!bgtPR[n]||bgtPR[n].state!=='closed')need.add(n)}));
+ // the hub repo is public: read its PRs without the key (the key may only open the private repo)
+ await Promise.all([...need].map(async n=>{try{const r=await fetch(`https://api.github.com/repos/${BGT}/pulls/${n}`,{headers:{Accept:'application/vnd.github+json'}});if(r.ok)bgtPR[n]=await r.json()}catch(e){}}));
+ // OKs already sent: newest lab-ok comment per PR on the issues they go to
+ const tg=new Set();ws.forEach(u=>{[...waitPRs(u)].filter(n=>openPRs.some(p=>p.number===n)).forEach(n=>tg.add(n));if(bgtPRs(u).size){const t=okTarget({repo:BGT,u});if(t)tg.add(t)}});
+ const found={};
+ await Promise.all([...tg].map(async n=>{try{const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments?per_page=100`);
+  (cs||[]).forEach(c=>{const m=String(c.body||'').match(/<!--\s*lab-ok\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;try{const j=JSON.parse(m[1]);const k=(j.repo||Lab.APP)+'#'+j.pr;
+   if(!found[k]||found[k].at<c.created_at)found[k]={kind:j.kind,at:c.created_at,note:j.note||''}}catch(e){}})}catch(e){}}));
+ okSent={...found};
+}
+$('need').onclick=async e=>{
+ const b=e.target.closest('button[data-okv]');if(!b)return;const row=b.closest('[data-ok]');const k=row.dataset.ok;
+ const [repo,num]=[k.slice(0,k.lastIndexOf('#')),+k.slice(k.lastIndexOf('#')+1)];const v=b.dataset.okv,note=row.querySelector('.oknote');
+ if(v==='no'){note.hidden=false;note.querySelector('textarea').focus();return}
+ if(v==='cancel'){note.hidden=true;return}
+ if(okBusy)return;
+ const u=openWaits().filter(w=>(repo===BGT?bgtPRs(w):waitPRs(w)).has(num)).sort((a,b)=>a.at<b.at?1:-1)[0];if(!u)return;
+ const r={repo,n:num,u},p=prInfo(r)||{},tx=(note.querySelector('textarea').value||'').trim();
+ const target=okTarget(r);if(!target){row.querySelector('.okm').textContent='No ticket to send this to. Tell the thread in the project chat.';return}
+ okBusy=true;row.querySelectorAll('button').forEach(x=>x.disabled=true);row.querySelector('.okm').textContent='';
+ const name=`${repo===BGT?'Lab hub PR ':'PR '}${repo===BGT?BGT+'#'+num:'#'+num}${p.title?' · '+p.title:''}`;
+ const kind=v==='ok'?'ok':'not-yet';
+ const j={v:1,kind,repo,pr:num,thread:u.thread,role:u.role||'',note:tx};
+ const head=kind==='ok'?`✅ **OK to merge** · ${name}`:`⏸ **Not yet** · ${name}`;
+ const body=`${head}\n\n${tx?tx.split('\n').map(l=>'> '+l).join('\n'):(kind==='ok'?Lab.DIRECTOR+' gives an explicit OK to merge this PR.':'_(no note)_')}\n\nFor: ${u.role?u.role+' · ':''}${u.thread}\n\n<!-- lab-ok ${JSON.stringify(j).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`;
+ try{const c=await Lab.gh(`/repos/${Lab.APP}/issues/${target}/comments`,{method:'POST',body:JSON.stringify({body})});
+  const prev=okSent[k];okSent[k]={kind,at:c&&c.created_at||new Date().toISOString(),note:tx};drawNeed();
+  // Undo for 10 s: deletes the comment again, so a stray tap merges nothing (the thread checks the comment still exists)
+  const undo=c&&c.id?async()=>{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${c.id}`,{method:'DELETE'});if(prev)okSent[k]=prev;else delete okSent[k];drawNeed()}:null;
+  toast(kind==='ok'?`OK sent for ${repo===BGT?'hub ':''}PR #${num}. ${u.role||'The thread'} merges it.`:`“Not yet” sent for PR #${num}. The thread picks it up.`,undo)}
+ catch(err){row.querySelectorAll('button').forEach(x=>x.disabled=false);row.querySelector('.okm').textContent='Could not save to GitHub ('+err.message+'). Try again.'}
+ finally{okBusy=false}};
+/* ---- Since your last visit: what changed since you last tapped "Mark as seen" on this device (localStorage), grouped by
+   package. Five kinds, all read with the key from the private repo: your verdicts (**Decision:** comments), decision and tool
+   pages that are new or have a new version (files changed on main, first-parent, since then; pages you already opened at that
+   version don't count), merged PRs, new tickets and thread updates (the work-status feed). The baseline only moves when you
+   tap Mark as seen, so a reload never loses anything; the first visit on a device shows the last 24 hours. ---- */
+const LVKEY='wienerschmaeh-lastvisit';let sinceCmp=null,sinceVerd={},sinceData=null,sinceOpen=new Set(),sinceAll=new Set(),sinceUndo=null,sinceBusy=false;const firstT=Date.now()-864e5;
+function sinceBase(){try{const v=localStorage.getItem(LVKEY);const t=v?new Date(v).getTime():NaN;if(t>0)return{t,first:false}}catch(e){}return{t:firstT,first:true}}
+const isNewSince=iso=>!!iso&&new Date(iso).getTime()>sinceBase().t;
+const OTHER=['','Other',[]];
+function pkgOfLabels(ls){return pkgByLabel(pkgLabelOf(ls))}
+function pkgOfNumAll(n,extra){n=+n;const i=(extra&&extra[n])||openIssues.find(x=>x.number===n)||states[n];return (i&&pkgOfLabels(i.labels))||pkgOfNum[n]||null}
+/* main's first parent at your last visit: walk back from the head until a commit is older than the baseline */
+async function baseCommit(t){
+ const map={};let head=null;
+ for(let pg=1;pg<=8;pg++){
+  const list=await Lab.gh(`/repos/${Lab.APP}/commits?sha=main&per_page=100&page=${pg}`);if(!list||!list.length)break;
+  list.forEach(c=>map[c.sha]=c);head=head||list[0].sha;
+  let cur=head;while(cur&&map[cur]){const c=map[cur];if(new Date(c.commit.committer.date).getTime()<=t)return{base:cur,head};cur=c.parents&&c.parents[0]&&c.parents[0].sha}
+  if(!cur||list.length<100)break}
+ const u=await Lab.gh(`/repos/${Lab.APP}/commits?sha=main&until=${encodeURIComponent(new Date(t).toISOString())}&per_page=1`).catch(()=>null);   // long away: near enough
+ return u&&u[0]&&head?{base:u[0].sha,head}:null;
+}
+async function loadSince(){
+ if(sinceBusy||!items.length)return;sinceBusy=true;
+ try{
+  const T=sinceBase().t,iso=new Date(T).toISOString(),at=new Date().toISOString(),out=[];
+  const add=(pk,x)=>out.push({...x,pk:pk||OTHER});
+  // tickets and PRs touched since then: new tickets, and labels to place PRs in a package
+  const touched={};
+  for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/issues?state=all&since=${encodeURIComponent(iso)}&per_page=100&page=${pg}`);r.forEach(i=>touched[i.number]=i);if(r.length<100)break}
+  const skip=['idea','work-status','decision','brainstorm','lab-comments'];
+  Object.values(touched).filter(i=>!i.pull_request&&new Date(i.created_at).getTime()>T&&!(i.labels||[]).some(l=>skip.includes(l.name)))
+   .forEach(i=>add(pkgOfLabels(i.labels),{kind:'ticket',cls:'',lab:'New ticket',text:`#${i.number} ${i.title}`,at:i.created_at,href:i.html_url,ext:true}));
+  // merged PRs
+  const prs=[];for(let pg=1;pg<=5;pg++){const r=await Lab.gh(`/repos/${Lab.APP}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${pg}`);
+   prs.push(...r.filter(p=>p.merged_at&&new Date(p.merged_at).getTime()>T));if(r.length<100||r.every(p=>new Date(p.updated_at).getTime()<=T))break}
+  prs.forEach(p=>{let pk=pkgOfLabels(p.labels)||pkgOfLabels((touched[p.number]||{}).labels);
+   const txt=(p.title||'')+'\n'+(p.body||'');
+   if(!pk)for(const m of txt.matchAll(/#(\d+)/g)){pk=pkgOfNumAll(m[1],touched);if(pk)break}
+   if(!pk){const d=(p.title||'').match(/\bD\d{3}\b/);const it=d&&items.find(x=>x.kind==='decision'&&String(x.id).toUpperCase().startsWith(d[0]));if(it)pk=pkgOfNumAll(it.issue,touched)}
+   add(pk,{kind:'pr',cls:'mg',lab:'Merged',text:`PR #${p.number} ${p.title}`,at:p.merged_at,href:p.html_url,ext:true})});
+  // your verdicts: **Decision:** comments on decision issues touched since then
+  const dec=items.filter(i=>i.kind==='decision'&&i.issue&&states[i.issue]&&new Date(states[i.issue].updated_at).getTime()>T);
+  // read again only when the issue changed (or the baseline moved)
+  await Promise.all(dec.map(async i=>{try{const u=states[i.issue].updated_at,c0=sinceVerd[i.issue];
+   const cs=c0&&c0.u===u&&c0.T===T?c0.cs:await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}/comments?since=${encodeURIComponent(iso)}&per_page=100`);
+   sinceVerd[i.issue]={u,T,cs};
+   cs.filter(c=>new Date(c.created_at).getTime()>T).forEach(c=>{const m=String(c.body||'').match(/^\s*\*\*Decision:\s*([A-Za-z]+)/);if(!m)return;
+    const w=m[1].toLowerCase(),cls=w.startsWith('acc')?'accepted':w.startsWith('dec')?'declined':'refine';
+    add(pkgOfNumAll(i.issue,touched),{kind:'verdict',cls,lab:m[1],text:i.title||i.id,at:c.created_at,href:'#'+i.id})})}catch(e){}}));
+  // one verdict per decision: the latest (an earlier one on the same page is noted on it)
+  const vs=out.filter(x=>x.kind==='verdict').sort((a,c)=>a.at<c.at?1:-1),keepV=new Map();
+  vs.forEach(v=>{const o=keepV.get(v.href);if(!o)keepV.set(v.href,v);else o.note=(o.note?o.note+', ':'after ')+v.lab.toLowerCase()+' '+sinceClock(v.at)});
+  for(let k=out.length-1;k>=0;k--)if(out[k].kind==='verdict'&&keepV.get(out[k].href)!==out[k])out.splice(k,1);
+  // pages: new or a new version on main since then (a page you gave a verdict on since then is covered by that verdict)
+  // the walk and the compare run again only when main has moved (or the baseline did); compare lists at most 300 files
+  try{const ref=await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/main`),hs=ref&&ref.object&&ref.object.sha;
+   if(!sinceCmp||sinceCmp.head!==hs||sinceCmp.T!==T){const bc=await baseCommit(T);
+    sinceCmp={head:hs,T,files:bc&&bc.base!==bc.head?((await Lab.gh(`/repos/${Lab.APP}/compare/${bc.base}...${bc.head}`)).files||[]):[]}}
+   {const seenV=jget(VKEY);
+    sinceCmp.files.forEach(f=>{const it=items.find(i=>pageFile(i)===f.filename);if(!it)return;
+     const me=seenV[it.id],cur=vers[it.id];if(me&&me.at&&new Date(me.at).getTime()>T&&cur&&me.sha===cur.sha)return;   // you opened this version already
+     if(keepV.has('#'+it.id))return;
+     const neu=f.status==='added';
+     add(it.issue?pkgOfNumAll(it.issue,touched):null,{kind:'page',cls:'page',lab:neu?'New page':'New version',text:it.title||it.id,at:'',href:'#'+it.id})})}}catch(e){}
+  // thread updates (the feed already reaches back to your last visit)
+  const W={start:'Started',note:'Update',review:'Reviewing',handoff:'Review asked',wait:'Needs you',done:'Finished',next:'Next'};
+  feed.filter(u=>new Date(u.at).getTime()>T&&!overNow(u)).forEach(u=>{const th=u.link||threadLink[u.thread],n=(u.issues||[])[0];
+   add(pkgOf(u),{kind:'update',cls:u.kind==='wait'?'wait':'',lab:W[u.kind]||u.kind,text:u.line||'',meta:u.role||u.thread,at:u.at,href:th||(n?`https://github.com/${Lab.APP}/issues/${n}`:''),ext:true})});
+  // answers to your Lab comments (D080): one row each, grouped under Comments; Take me there opens the spot
+  try{(await LabComments.answersSince(T)).forEach(({thread:t,answer:a})=>{const st=LabComments.STATE[a.j.state]||LabComments.STATE.answered;
+   add(CPK,{kind:'answer',cls:a.j.state==='not'?'':'accepted',lab:st[1]+' '+(a.j.state==='ticket'?'Ticket':a.j.state==='not'?'Not doing':'Answer'),
+    text:`${t.j.title||t.page}: ${a.j.text||''}`,meta:[a.j.role,'on “'+String(t.j.text||'').slice(0,60)+'”'].filter(Boolean).join(' · '),at:a.at,href:t.j.back||('#'+t.page)})})}catch(e){}
+  cUnread=LabComments.unread();drawPins();
+  sinceData={at,base:T,list:out};drawSince();drawRoom();drawNeed();
+ }catch(e){/* no access: no panel */}
+ finally{sinceBusy=false}
+}
+const SORD=['answer','verdict','page','pr','ticket','update'],SCAP={pr:8,update:6,answer:8},CPK=['comments','Answers to your comments',[]];
+const sinceWord=(k,n)=>({answer:n>1?'answers':'answer',verdict:n>1?'verdicts':'verdict',page:n>1?'pages':'page',pr:'merged',ticket:n>1?'tickets':'ticket',update:n>1?'updates':'update'})[k];
+function sinceGroups(){
+ if(!sinceData)return[];const by=new Map();
+ sinceData.list.forEach(x=>{const k=x.pk[0];if(!by.has(k))by.set(k,{pk:x.pk,list:[]});by.get(k).list.push(x)});
+ const order=['comments',...PKGS.map(p=>p[0]),''];return order.filter(k=>by.has(k)).map(k=>by.get(k));
+}
+function sinceTag(k){const g=sinceGroups().find(x=>x.pk[0]===k);if(!g)return '';const n=g.list.filter(x=>x.kind!=='update').length;
+ return n?`<button type="button" class="tag snew" data-snew="${esc(k)}">${n} new since your visit</button>`:''}
+function openSince(k){sinceOpen.add(k);drawSince();setTab('work');const e=document.querySelector(`.sp[data-k="${CSS.escape(k)}"]`);e&&e.scrollIntoView({block:'start',behavior:'smooth'})}
+function sinceClock(t){const d=new Date(t),today=new Date().toDateString()===d.toDateString();
+ return (today?'today ':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})+', ')+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function drawSince(){
+ if(!sinceData){$('sinceSec').hidden=true;return}
+ $('sinceSec').hidden=false;const b=sinceBase(),gs=sinceGroups();
+ const big=sinceData.list.filter(x=>x.kind!=='update').length;
+ $('sinceN').hidden=!big;$('sinceN').textContent=big;
+ $('sinceWhen').textContent=b.first?'first visit on this device: the last 24 hours':'since '+sinceClock(b.t)+' · this device';
+ $('markSeen').hidden=!gs.length;
+ $('sinceNote').innerHTML=sinceUndo?'Marked as seen. <button type="button" class="more" id="sinceUndo">Undo</button>':gs.length?'Stays until you mark it as seen.':'';
+ if(!gs.length){$('since').innerHTML=`<div class="none" style="border:0">Nothing new since ${esc(sinceClock(b.t))}.</div>`;return}
+ const day=iso=>iso?sinceClock(iso):'';
+ $('since').innerHTML=gs.map(g=>{const k=g.pk[0],open=sinceOpen.has(k);
+  const cnt=SORD.map(kind=>{const n=g.list.filter(x=>x.kind===kind).length;return n?(kind==='update'?`${n} ${sinceWord(kind,n)}`:`<b>${n}</b> ${sinceWord(kind,n)}`):''}).filter(Boolean).join(' · ');
+  let body='';
+  if(open){body=SORD.map(kind=>{const all=g.list.filter(x=>x.kind===kind).sort((a,c)=>a.at<c.at?1:-1);const cap=SCAP[kind],full=sinceAll.has(k+':'+kind);
+    const show=cap&&!full?all.slice(0,cap):all;
+    return show.map(x=>{const tag=x.href?'a':'div',h=x.href?` href="${esc(x.href)}"${x.ext?' target="_blank" rel="noopener"':''}`:'';
+      return `<${tag} class="si"${h}><span class="sk ${x.cls}">${esc(x.lab)}</span><span><span class="st">${esc(dn(x.text))}</span><small>${esc([x.meta,day(x.at),x.note].filter(Boolean).join(' · '))}</small></span></${tag}>`}).join('')
+     +(cap&&all.length>cap?`<button type="button" class="more" data-sall="${esc(k+':'+kind)}"><span class="plus">${full?'−':'+'}</span>${full?'Fewer':`All ${all.length} ${sinceWord(kind,all.length)}`}</button>`:'')}).join('');
+   body=`<div class="sl">${body}</div>`}
+  return `<div class="sp" data-k="${esc(k)}"><button type="button" class="sh" data-sk="${esc(k)}" aria-expanded="${open}"><b>${esc(g.pk[1])}</b><span class="sc">${cnt}</span><span class="plus" aria-hidden="true">${open?'−':'+'}</span></button>${body}</div>`}).join('');
+}
+$('since').onclick=e=>{const a=e.target.closest('button[data-sall]');if(a){const k=a.dataset.sall;sinceAll.has(k)?sinceAll.delete(k):sinceAll.add(k);drawSince();return}
+ const h=e.target.closest('button[data-sk]');if(h){const k=h.dataset.sk;sinceOpen.has(k)?sinceOpen.delete(k):sinceOpen.add(k);drawSince()}};
+$('markSeen').onclick=()=>{if(!sinceData)return;let prev=null;try{prev=localStorage.getItem(LVKEY);localStorage.setItem(LVKEY,sinceData.at)}catch(e){}
+ sinceUndo={prev};const keep=sinceData;sinceData={...keep,list:keep.list.filter(x=>x.at&&x.at>keep.at)};sinceOpen.clear();drawSince();drawRoom();drawNeed();
+ setTimeout(()=>{if(sinceUndo&&sinceUndo.prev===prev){sinceUndo=null;drawSince()}},60e3)};
+$('sinceNote').onclick=e=>{if(!e.target.closest('#sinceUndo')||!sinceUndo)return;try{sinceUndo.prev?localStorage.setItem(LVKEY,sinceUndo.prev):localStorage.removeItem(LVKEY)}catch(e){}
+ sinceUndo=null;sinceData=null;loadSince()};
+/* one "Latest" line; the full feed is the Work status page */
+function drawFeed(){
+ const u=feed.find(x=>x.kind!=='next'&&!overNow(x));$('latest').hidden=!u;if(!u)return;
+ const t=new Date(u.at),today=new Date().toDateString()===t.toDateString();
+ const clock=(today?'':t.toLocaleDateString([],{weekday:'short'})+' ')+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ const ws=items.find(x=>x.id==='work-status');
+ $('latest').innerHTML=`Latest · ${esc(clock)} · ${esc(pkgOf(u)[1])}: ${esc(dn(u.line||''))}${ws?` · <a href="#work-status">Work status ›</a>`:''}`;
+}
+setInterval(async()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden){await loadStates();await loadFeed();loadSince()}},3*60000);   // states too: a verdict given elsewhere clears "needs you"
+let toastT=0;function toast(t,undo){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);
+ if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=async()=>{b.disabled=true;clearTimeout(toastT);try{await undo();e.hidden=true}catch(err){e.textContent='Could not undo ('+err.message+'). Tell the thread in the project chat.';toastT=setTimeout(()=>{e.hidden=true},8000)}};e.append(b)}
+ toastT=setTimeout(()=>{e.hidden=true},undo?10000:6000)}
+/* ---- idea board: one issue per idea (label `idea`) in the private repo.
+   Flag = label `idea: pick up` + one `role: …` label (none = the producer picks the role) + a comment
+   with <!-- lab-idea {"kind":"flag",…} -->; the verdict watcher routes it to the role thread.
+   The role's first reaction is a Lab decision page: it sets `idea: picked up` and comments
+   <!-- lab-idea {"kind":"reaction","decision":N} -->, so the idea links to that page here. ---- */
+const ROLES=[['producer','Producer decides'],['systems','Systems designer'],['balancing','Balancing analyst'],['level','Level & scenario'],
+ ['narrative','Narrative & world'],['ux-art','UX/UI & art'],['developer','Developer'],['playtester','Critical playtester']];
+const roleName=r=>(ROLES.find(x=>x[0]===r)||[r,r])[1];
+const IDRAFT='wienerschmaeh-idea-draft',FOOT='<sub>Noted on the Lab idea board</sub>';
+let ideasLoaded=false,ideas=[],ideasAll=false,idropped=new Set(),ifresh=0,ireact={},iflag=null,iedit=null,iopen=new Set(),ibusy=false;
+const ilabels=i=>(i.labels||[]).map(x=>x.name);
+const itext=i=>String(i.body||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<sub>[\s\S]*?<\/sub>/g,'').trim();
+function istate(i){const l=ilabels(i);
+ if(i.state==='closed')return 'gone';
+ if(l.includes('idea: picked up'))return 'up';
+ if(l.includes('idea: pick up'))return 'flag';
+ return 'new'}
+const irole=i=>{const r=ilabels(i).find(n=>n.startsWith('role: '));return r?r.slice(6):''};
+async function loadIdeas(){
+ try{
+  const out=[];
+  for(let pg=1;pg<=3;pg++){const a=await Lab.gh(`/repos/${Lab.APP}/issues?labels=idea&state=all&sort=created&direction=desc&per_page=100&page=${pg}`);out.push(...a.filter(x=>!x.pull_request));if(a.length<100)break}
+  ideas=out;ideasLoaded=true;draw();
+  // reactions: only picked-up ideas need their comments
+  await Promise.all(ideas.filter(i=>istate(i)==='up'&&!ireact[i.number]).map(async i=>{try{
+   const cs=await Lab.gh(`/repos/${Lab.APP}/issues/${i.number}/comments?per_page=100`);
+   cs.forEach(c=>{const m=String(c.body||'').match(/<!--\s*lab-idea\s*(\{[\s\S]*?\})\s*-->/);if(!m)return;try{const j=JSON.parse(m[1]);if(j.kind==='reaction'&&j.decision)ireact[i.number]=+j.decision}catch(e){}})}catch(e){}}));
+  if(!iflag&&!iedit)drawIdeas();
+ }catch(e){ideasLoaded=false;draw()}
+}
+function ilink(n){const d=items.find(x=>x.kind==='decision'&&+x.issue===+n);
+ return d?`<a class="tag up" href="#${esc(d.id)}">reaction: ${esc(d.title.split(':')[0])} →</a>`:`<a class="tag up" href="https://github.com/${Lab.APP}/issues/${esc(n)}" target="_blank" rel="noopener">reaction: #${esc(n)} →</a>`}
+function drawIdeas(){
+ const live=ideas.filter(i=>i.state==='open'),gone=ideas.filter(i=>i.state!=='open');
+ const flagged=live.filter(i=>istate(i)==='flag').length;
+ $('icount').textContent=`${live.length} open${flagged?` · ${flagged} flagged`:''}`;
+ // collapsed: the 5 newest open ideas plus every flagged one; expanded: all, dropped ones last
+ const top=new Set(live.filter((i,k)=>k<5||istate(i)!=='new'||iflag===i.number||iedit===i.number).map(i=>i.number));
+ const short=ideas.filter(i=>top.has(i.number)||idropped.has(i.number)); // a just-dropped idea keeps its place, so Undo stays in view
+ const list=ideasAll?[...live,...gone]:short;const fresh=ifresh;ifresh=0;
+ const when=iso=>new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'});
+ $('ilist').innerHTML=list.map(i=>{const st=istate(i),n=i.number,t=itext(i);
+  const tag=st==='flag'?`<span class="tag flag">flagged → ${esc(irole(i)?roleName(irole(i)):'producer decides')}</span>`
+   :st==='up'?(ireact[n]?ilink(ireact[n]):`<span class="tag up">picked up${irole(i)?' · '+esc(roleName(irole(i))):''}</span>`)
+   :st==='gone'?'<span class="tag gone">dropped</span>':'';
+  const rest=t.startsWith(i.title)?t.slice(i.title.length).trim():t;
+  let acts='';
+  if(iedit===n)acts=`<div class="edit"><textarea id="ietext" rows="4" aria-label="Edit idea">${esc(i.title.endsWith('…')?t:i.title+(rest?'\n'+rest:''))}</textarea><div class="acts"><button class="primary" data-a="esave">Save</button><button class="quiet" data-a="ecancel">Cancel</button></div></div>`;
+  else if(iflag===n)acts=`<div class="fpanel"><span class="q">Who should react with a first decision page?</span><div class="roles">${ROLES.map(([r,l])=>`<button type="button" data-role="${r}" aria-pressed="${(irole(i)||'producer')===r}">${esc(l)}</button>`).join('')}</div>
+   <textarea id="ifnote" rows="2" placeholder="Optional: what should they look at?" aria-label="Note for the role"></textarea><div class="acts"><button class="primary" data-a="fsend">Flag for pickup</button><button class="quiet" data-a="fcancel">Cancel</button></div></div>`;
+  else acts=`<div class="acts">${st==='new'?'<button data-a="flag">⚑ Flag for pickup</button>':''}${st==='flag'?'<button class="quiet" data-a="unflag">Unflag</button>':''}${st!=='gone'?'<button class="quiet" data-a="edit">Edit</button><button class="quiet" data-a="drop">Drop</button>':`<button data-a="back">${idropped.has(n)?'Undo':'Bring back'}</button>`}<a href="${esc(i.html_url)}" target="_blank" rel="noopener">#${n}</a></div>`;
+  return `<div class="idea${iopen.has(n)||iedit===n?' open':''}${fresh===n?' fresh':''}" data-n="${n}"><div class="top"><span class="tt" data-a="toggle">${esc(i.title)}</span><span class="m"><span class="tag">${esc(when(i.created_at))}</span>${tag}</span></div>${rest&&iedit!==n?`<div class="tx" data-a="toggle">${esc(rest)}</div>`:''}${st==='flag'&&iflag!==n?'<div class="sent">Sent. The role answers with a decision page; nothing more needed from you.</div>':''}${acts}</div>`}).join('')||'<p class="note">No ideas yet. The first line you type becomes the title.</p>';
+ const hid=ideas.length-short.length,b=$('moreIdeas');b.hidden=!hid&&!ideasAll;b.setAttribute('aria-expanded',ideasAll);
+ b.querySelector('.plus').textContent=ideasAll?'−':'+';$('moreITxt').textContent=ideasAll?'Show fewer':`All ${ideas.length} ideas`;
+ const pick=document.querySelector('.fpanel .roles');if(pick)pick.onclick=e=>{const r=e.target.closest('button[data-role]');if(!r)return;pick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===r))};
+}
+function splitIdea(txt){const s=txt.trim(),nl=s.indexOf('\n');let first=(nl<0?s:s.slice(0,nl)).trim(),rest=nl<0?'':s.slice(nl+1).trim();
+ if(first.length>80){const cut=first.lastIndexOf(' ',78);rest=(first+(rest?'\n'+rest:''));first=first.slice(0,cut>30?cut:78)+'…'}
+ return {title:first,body:(rest?rest+'\n\n':'')+FOOT}}
+const ierr=t=>{$('imsg').textContent=t||''};
+async function iwrite(fn){if(ibusy)return;ibusy=true;ierr('');try{await fn()}catch(e){ierr('Could not save to GitHub ('+e.message+'). Nothing is lost: try again.')}finally{ibusy=false}}
+async function setLabels(i,add,drop){const keep=ilabels(i).filter(n=>!drop(n));const l=[...new Set([...keep,...add])];
+ const r=await Lab.gh(`/repos/${Lab.APP}/issues/${i.number}`,{method:'PATCH',body:JSON.stringify({labels:l})});Object.assign(i,r);return r}
+const icomment=(n,body)=>Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body})});
+$('iadd').onclick=()=>iwrite(async()=>{const v=$('inew').value;if(!v.trim())return;$('iadd').disabled=true;
+ try{const r=await Lab.gh(`/repos/${Lab.APP}/issues`,{method:'POST',body:JSON.stringify({...splitIdea(v),labels:['idea']})});
+  ideas.unshift(r);ifresh=r.number;$('inew').value='';try{localStorage.removeItem(IDRAFT)}catch(e){}drawIdeas()}finally{$('iadd').disabled=false}});
+$('inew').addEventListener('input',()=>{try{localStorage.setItem(IDRAFT,$('inew').value)}catch(e){}});
+$('inew').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('iadd').click()}});
+try{$('inew').value=localStorage.getItem(IDRAFT)||''}catch(e){}
+$('moreIdeas').onclick=()=>{ideasAll=!ideasAll;drawIdeas()};
+$('ilist').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const row=a.closest('.idea'),n=+row.dataset.n,i=ideas.find(x=>x.number===n);if(!i)return;
+ const act=a.dataset.a;
+ if(act==='toggle'){iopen.has(n)?iopen.delete(n):iopen.add(n);row.classList.toggle('open');return}
+ if(act==='flag'){iflag=n;iedit=null;drawIdeas();return}
+ if(act==='fcancel'||act==='ecancel'){iflag=iedit=null;drawIdeas();return}
+ if(act==='edit'){iedit=n;iflag=null;drawIdeas();const t=$('ietext');t&&t.focus();return}
+ if(act==='fsend')return iwrite(async()=>{const r=(document.querySelector('.fpanel button[aria-pressed=true]')||{}).dataset?.role||'producer',note=$('ifnote').value.trim();
+  await setLabels(i,['idea: pick up',...(r==='producer'?[]:['role: '+r])],x=>x.startsWith('role: ')||x==='idea: picked up');
+  await icomment(n,`**Idea flagged for pickup** → ${roleName(r)}\n\n${note||'_(no note)_'}\n\nPlease react with a first Lab decision page (CLAUDE.md → Idea board).\n\n<!-- lab-idea ${JSON.stringify({kind:'flag',role:r,note})} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`);
+  iflag=null;drawIdeas()});
+ if(act==='unflag')return iwrite(async()=>{await setLabels(i,[],x=>x==='idea: pick up'||x.startsWith('role: '));
+  await icomment(n,`**Idea unflagged**: no pickup needed for now.\n\n<!-- lab-idea {"kind":"unflag"} -->\n\n<sub>Sent from the ${Lab.HUB.name}</sub>`);drawIdeas()});
+ if(act==='esave')return iwrite(async()=>{const v=$('ietext').value;if(!v.trim())return;
+  const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(splitIdea(v))});Object.assign(i,r);iedit=null;drawIdeas()});
+ if(act==='drop'||act==='back')return iwrite(async()=>{
+  const r=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify(act==='drop'?{state:'closed',state_reason:'not_planned'}:{state:'open'})});Object.assign(i,r);act==='drop'?idropped.add(n):idropped.delete(n);drawIdeas()});
+};
+setInterval(()=>{if(!document.hidden&&Lab.key()&&!$('lab').hidden&&!iflag&&!iedit&&!ibusy)loadIdeas()},3*60000);
+/* ---- versions on decision cards: the page's own "version N" (its kicker), and the version you last opened here ---- */
+const VKEY='wienerschmaeh-seen',VCACHE='wienerschmaeh-vcache';
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let vers={};                                     // id -> {v, sha}
+const verOf=html=>{const m=String(html).replace(/<!--[\s\S]*?-->/g,'').match(/\bversion\s+(\d+)\b/i);return m?+m[1]:null};
+async function loadVersions(){
+ try{
+  const tree=await Lab.gh(`/repos/${Lab.APP}/git/trees/main?recursive=1`);
+  const sha={};(tree.tree||[]).forEach(t=>sha[t.path]=t.sha);
+  const cache=jget(VCACHE);
+  await Promise.all(items.filter(i=>i.kind==='decision').map(async i=>{
+   const f=pageFile(i),h=sha[f];if(!h)return;
+   if(!(h in cache)){try{cache[h]=verOf(await Lab.ghRaw(f))}catch(e){return}}
+   vers[i.id]={v:cache[h],sha:h};
+  }));
+  jset(VCACHE,cache);draw();
+ }catch(e){}
+}
+function markSeen(i,html,sha){if(i.kind!=='decision')return;const all=jget(VKEY);all[i.id]={v:verOf(html),sha,at:new Date().toISOString()};jset(VKEY,all);
+ vers[i.id]=vers[i.id]||{v:verOf(html),sha}}
+function verTags(i){
+ const cur=vers[i.id],me=jget(VKEY)[i.id];if(!cur&&!me)return '';
+ const v=n=>n?'v'+n:'?';
+ let t=cur&&cur.v?`<span class="tag ver">${v(cur.v)}</span>`:'';
+ if(!me){const c=stateOf(i).cls;if(c==='open'||c==='refine')t+='<span class="tag new">not opened here yet</span>'}
+ else if(cur&&cur.v&&me.v&&cur.v>me.v)t+=`<span class="tag new">new · you saw ${v(me.v)}</span>`;
+ else if(cur&&me.sha&&cur.sha!==me.sha)t+=`<span class="tag new">changed since you looked</span>`;
+ else t+=`<span class="tag seen">you saw ${v(me.v)}</span>`;
+ return t;
+}
+/* Library (D045 point 3): pinned links, then tabs. Decided is newest first, with search and a package filter. */
+/* Documentation: pages people read rather than use (rulebook, art bible, tech docs) carry "doc":true in lab.json, kind stays tool. */
+/* D077 (#813): Docs holds the covers ("doc": true or shelf docs, plus the Time machine) and the decision record (Decided and
+   Being refined, search and package filter). Apps holds tools and prototypes as an icon grid by shelf. Work-shelf apps sit
+   at the top of the Work tab. */
+let ltab='decided',lq='',lpk='';
+const RKEY='ws-lab-recent';
+function libRows(){
+ const dec=items.filter(i=>i.kind==='decision'),q=lq.trim().toLowerCase();
+ const hit=i=>!q||[i.title,i.about,...(i.tags||[])].join(' ').toLowerCase().includes(q);
+ const row=(i,pill,meta)=>`<a class="lr" href="#${esc(i.id)}"><span>${esc(i.title)}</span>${pill||''}<small>${meta||esc(i.about||'')}</small></a>`;
+ const day=iso=>iso?new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'}):'';
+ if(ltab==='decided'){const st=i=>states[i.issue]||{},at=i=>st(i).decidedAt||st(i).closed_at||st(i).updated_at||'';
+  return dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).filter(hit).filter(i=>!lpk||pkgName(i.issue)===lpk)
+   .sort((a,b)=>at(a)<at(b)?1:-1).map(i=>{const c=stateOf(i);return row(i,`<span class="tag ${c.cls}">${esc(c.txt)}</span>`,[pkgName(i.issue),day(at(i))].filter(Boolean).map(esc).join(' · '))})}
+ return dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).filter(hit).map(i=>row(i,stageTag(i)||'<span class="tag refine">being refined</span>'));
+}
+let cUnread=0;
+const PINMODS=['work-status','comments','time-machine'];   // a pin that is a module shows only when the module is on (#881 review)
+function drawPins(){
+ const ws=items.filter(i=>i.shelf==='work'||['m1-path','work-status'].includes(i.id)).filter((i,k,a)=>a.indexOf(i)===k).filter(i=>!PINMODS.includes(i.id)||Lab.has(i.id));
+ $('pins').innerHTML=ws.map(i=>`<a class="pin" href="#${esc(i.id)}"><span class="pic" style="background:${LabApps.COLOR.work}">${LabApps.svg(i.icon)}${i.id==='comments'&&cUnread?'<i class="adot"></i>':''}</span><span>${esc(LabApps.name(i))}</span><small>${i.id==='comments'&&cUnread?esc(cUnread+' new answer'+(cUnread>1?'s':'')):esc(i.status||'')}</small></a>`).join('');
+}
+function drawApps(){
+ const gs=LabApps.groups(items),all=gs.flatMap(g=>g.list);
+ const rec=jlist(RKEY).map(id=>all.find(i=>i.id===id)).filter(Boolean).slice(0,4);
+ $('apps').innerHTML=(rec.length?`<h2>Opened lately</h2><div class="recent">${rec.map(i=>LabApps.tile(i)).join('')}</div>`:'')+
+  gs.map(g=>`<h2 class="agrp"><i style="background:${g.c}"></i>${esc(g.l)}</h2><div class="apps">${g.list.map(i=>LabApps.tile(i)).join('')}</div>`).join('');
+}
+function drawShelf(){
+ const ds=items.filter(LabApps.isDocShelf).sort((a,b)=>(a.id==='time-machine')-(b.id==='time-machine')||(a.status==='live'?0:1)-(b.status==='live'?0:1));
+ $('shelf').innerHTML=ds.map((i,n)=>LabApps.cover(i,n)).join('')||'<p class="note">No documents yet.</p>';
+ /* Tool manuals (D088): every tool with a help.md ("help": true in lab.json) */
+ const ms=items.filter(LabHelp.hasHelp);$('manualsSec').hidden=!ms.length;
+ $('manuals').innerHTML=ms.map((i,n)=>`<a class="cover manual" href="#help=${esc(i.id)}" style="background:${LabApps.COLOR[i.shelf]||'#5e5446'}" title="${esc(i.title)} manual"><b>📖 ${esc(LabApps.name(i))}</b><small>Manual · how every part works</small></a>`).join('');
+}
+function jlist(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function opened(i){if(!LabApps.isApp(i))return;const l=[i.id,...jlist(RKEY).filter(x=>x!==i.id)].slice(0,8);try{localStorage.setItem(RKEY,JSON.stringify(l))}catch(e){}}
 function draw(){
- const card=i=>`<button type="button" class="card" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span><span>${esc(i.about||'')}</span><span class="m"><span class="tag st">${esc(i.status||'')}</span>${i.campaign?`<span class="tag">${esc(i.campaign)}</span>`:''}</span></button>`;
- $('protos').innerHTML=items.filter(i=>i.kind!=='tool').map(card).join('')||'<p class="note">None yet.</p>';
- $('tools').innerHTML=items.filter(i=>i.kind==='tool').map(card).join('');
- document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);if(!i)return;if(i.href){location.href=i.href}else{location.hash=i.id}});
+ drawNeed();drawPins();drawApps();drawShelf();
+ const dec=items.filter(i=>i.kind==='decision');
+ const n={decided:dec.filter(i=>!['open','refine'].includes(stateOf(i).cls)).length,refining:dec.filter(i=>stateOf(i).cls==='refine'&&!(states[i.issue]||{}).newVersion).length};
+ $('ltabs').innerHTML=[['decided','Decided'],['refining','Being refined']].map(([k,l])=>`<button type="button" role="tab" data-lt="${k}" aria-selected="${ltab===k}">${l} ${n[k]}</button>`).join('');
+ $('lpk').hidden=ltab!=='decided';
+ if(!$('lpk').options.length)$('lpk').innerHTML='<option value="">All packages</option>'+PKGS.map(p=>`<option>${esc(p[1])}</option>`).join('');
+ const rows=libRows();$('llist').innerHTML=rows.join('')||`<p class="note">${lq?'Nothing matches.':'None yet.'}</p>`;
 }
-async function route(){
- const id=location.hash.slice(1);const i=items.find(x=>x.id===id&&!x.href);
- if(!i){$('viewer').hidden=true;$('frame').srcdoc='';return}
- $('viewer').hidden=false;$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
- const f=`lab/${i.id}/${i.file||'index.html'}`;
- try{const html=await Lab.ghRaw(Lab.APP,f);$('frame').srcdoc=html;$('vstate').textContent=''}
- catch(e){$('vstate').textContent=`Could not load ${f} from ${Lab.APP} (${e.message}).`+(e.code===404||e.code===403||e.code===401?' Your key cannot read this file: check that the key includes this repo with Contents: read, and that the file is on main.':'')}
+$('ltabs').onclick=e=>{const b=e.target.closest('button[data-lt]');if(!b)return;ltab=b.dataset.lt;draw()};
+$('lq').addEventListener('input',()=>{lq=$('lq').value;draw()});
+$('lpk').onchange=()=>{lpk=$('lpk').value;draw()};
+/* the six tabs (D077 point 2). Opening tab: Needs you when the last count said something waits, else the tab used last;
+   #tab=<name> opens one directly (#<id> opens a page). ← Lab keeps the tab you came from. */
+const TABS=['need','work','review','apps','docs','ideas'],TKEY='ws-lab-tab',NKEY='ws-lab-needn';
+document.querySelectorAll('#tabbar svg[data-g]').forEach(s=>{s.innerHTML=LabApps.G[s.dataset.g]||''});
+function setTab(t,keep){if(!TABS.includes(t))t='need';$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));
+ if(!keep)try{localStorage.setItem(TKEY,t)}catch(e){}}
+function firstTab(){const h=location.hash.match(/^#tab=(\w+)/);if(h)return h[1];
+ let n=0,last='need';try{n=+localStorage.getItem(NKEY)||0;last=localStorage.getItem(TKEY)||'need'}catch(e){}return n>0?'need':last}
+setTab(firstTab(),true);
+$('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return;setTab(b.dataset.go);if(location.hash.startsWith('#tab='))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)};
+/* tab badges: Needs you and Review only */
+function syncBadges(){const cp=(src,dst)=>{const s=$(src),d=$(dst),h=s.hidden||!s.textContent;if(d.hidden!==h)d.hidden=h;if(d.textContent!==s.textContent)d.textContent=s.textContent};cp('needN','tbNeed');cp('revN','tbRev');
+ if($('revNone').hidden!==!$('revSec').hidden)$('revNone').hidden=!$('revSec').hidden;try{localStorage.setItem(NKEY,$('needN').hidden?'0':$('needN').textContent)}catch(e){}}
+{const mo=new MutationObserver(syncBadges);['needN','revN','revSec'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:id!=='revSec'}))}
+/* D078 (#819): put an app on the home screen. It opens the public app page …/app/?a=<id> in a new tab with the two taps
+   (Share, Add to Home Screen); the page sets its name and icon from lab.json. t, s, i let its key screen show them. */
+function homeUrl(i){const u=new URLSearchParams({a:i.id});if(i.id!=='lab'){u.set('t',LabApps.name(i));if(i.shelf)u.set('s',i.shelf);if(i.icon)u.set('i',i.icon)}u.set('add','1');return 'app/?'+u}
+function putOnHome(i){window.open(homeUrl(i),'_blank','noopener')}
+let lpT=0,lpFired=false;
+function hmenu(i,x,y){const m=$('hmenu');m.innerHTML=`<b>${esc(LabApps.name(i))}</b><button type="button" data-h="open">Open</button><button type="button" data-h="home">⤓ Put on home screen</button>`;
+ m.hidden=false;const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+ m.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;m.hidden=true;if(b.dataset.h==='open')location.hash=i.id;else putOnHome(i)}}
+const tileItem=el=>{const a=el&&el.closest&&el.closest('.app,.cover');if(!a)return null;const id=decodeURIComponent((a.getAttribute('href')||'').slice(1));return items.find(x=>x.id===id)||null};
+['apps','shelf'].forEach(k=>{const el=$(k);
+ el.addEventListener('pointerdown',e=>{const i=tileItem(e.target);if(!i)return;lpFired=false;clearTimeout(lpT);const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpFired=true;hmenu(i,x,y)},550)});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>clearTimeout(lpT)));
+ el.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>6)clearTimeout(lpT)});
+ el.addEventListener('click',e=>{if(lpFired){e.preventDefault();lpFired=false}},true);
+ el.addEventListener('contextmenu',e=>{const i=tileItem(e.target);if(!i)return;e.preventDefault();hmenu(i,e.clientX,e.clientY)})});
+document.addEventListener('pointerdown',e=>{const m=$('hmenu');if(!m.hidden&&!m.contains(e.target)&&!tileItem(e.target))m.hidden=true});
+/* Lab on the home screen (standalone): tools open full screen in the app page, like a home-screen app, with its
+   ☰ corner menu to come back (André, 2026-12-08). The ⛶ toggle in the header switches back to the viewer. */
+const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,AMKEY='ws-lab-appmode';
+const fullApps=i=>STANDALONE&&localStorage.getItem(AMKEY)!=='lab'&&i&&i.kind!=='decision';
+function drawAmode(){const b=$('amode');b.hidden=!STANDALONE;const on=localStorage.getItem(AMKEY)!=='lab';b.setAttribute('aria-pressed',on);
+ b.textContent=on?'Tools: ⛶ full screen':'Tools: ▭ in the Lab';b.title=on?'Tools open full screen, like a home-screen app. Tap to open them inside the Lab instead.':'Tools open inside the Lab. Tap to open them full screen.'}
+$('amode').onclick=()=>{localStorage.setItem(AMKEY,localStorage.getItem(AMKEY)==='lab'?'full':'lab');drawAmode();
+ toast(localStorage.getItem(AMKEY)==='lab'?'Tools now open inside the Lab, with its bar on top.':'Tools now open full screen, like an app on the home screen. ☰ in the corner brings you back.')};
+drawAmode();
+$('homeLab').onclick=()=>{$('menu').open=false;putOnHome({id:'lab'})};
+$('toIdea').onclick=()=>{setTab('ideas');const x=$('inew');x.scrollIntoView({block:'center'});x.focus()};
+document.addEventListener('click',e=>{const m=$('menu');if(m.open&&!m.contains(e.target))m.open=false});
+function pageFile(i){return `lab/${i.id}/${i.file||'index.html'}`}
+// WS #547: a page in the srcdoc frame has no URL of its own, so "#x" would load the hub inside the frame.
+// Scroll in the page instead, and open links that leave it in a new tab. A page's own handler wins (defaultPrevented).
+function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey)return;
+ const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
+ if(h.startsWith('#')){e.preventDefault();const id=decodeURIComponent(h.slice(1));const t=id&&(fd.getElementById(id)||fd.getElementsByName(id)[0]);if(t)t.scrollIntoView({block:'start'});else if(!id)fd.scrollingElement&&fd.scrollingElement.scrollTo(0,0);return}
+ if(/^https?:/i.test(h)&&(!a.target||a.target==='_self')){a.target='_blank';a.rel='noopener'}})}
+// WS #788 (D073): the map workshop's Focus asks the hub to hide its bar ({type:'lab-focus',on}); the page's own Exit focus brings it back
+addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='lab-focus'||e.source!==$('frame').contentWindow)return;$('viewer').classList.toggle('focus',!!d.on)});
+/* #<page id>, or #<page id>?at=<state> for "Take me there" (D080): the page reopens in that state (LabComments.restore) */
+/* before the Lab reloads itself for an update, the open page's place goes into the hash, so it comes back there (WS #910) */
+async function stayHere(){if(!current||$('viewer').hidden)return;try{const st=await LabComments.here();history.replaceState(null,'','#'+encodeURIComponent(current.id)+(st.at?'?at='+encodeURIComponent(st.at):''))}catch(e){}}
+function hashParts(){const h=location.hash.slice(1),q=h.indexOf('?');const id=decodeURIComponent(q<0?h:h.slice(0,q));
+ let at=null;if(q>=0)try{at=new URLSearchParams(h.slice(q+1)).get('at')}catch(e){}return {id,at}}
+let routed='';
+async function route(keep,keepAt){
+ const {id,at:at0}=hashParts(),at=keepAt||at0;if(id.startsWith('tab=')){setTab(id.slice(4));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();LabHelp.detach();return}
+ if(id.startsWith('help=')){const h=items.find(x=>x.id===id.slice(5));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();LabHelp.detach();
+  if(h)LabHelp.manual(h,()=>{location.hash='tab=docs'});return}
+ const i=items.find(x=>x.id===id);
+ /* a catalogue entry with "href" is a tool somewhere else on the site (TWOW: GitHub Kanban, Story Explorer): open it there */
+ if(i&&i.href){history.replaceState(null,'',location.pathname+location.search);const u=new URL(i.href,Lab.HUB.url).href;const w=window.open(u,'_blank');if(w)w.opener=null;else location.href=u;return}
+ if(!keep&&i&&current===i&&routed===id&&!$('viewer').hidden){if(at)LabComments.restore(at);return}   // same page, another spot
+ current=i||null;routed=i?id:'';if(i)opened(i);
+ if(!i){$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();LabHelp.detach();return}
+ if(!keep&&fullApps(i)){routed='';current=null;location.replace('app/?'+new URLSearchParams({a:i.id,from:'lab'})+(at?'#?at='+encodeURIComponent(at):''));return}
+ $('viewer').hidden=false;$('viewer').classList.remove('focus');$('vtitle').textContent=i.title;$('vstate').textContent='loading…';
+ const dec=i.kind==='decision';$('dbar').hidden=!dec;
+ if(dec){if(!keep)LabDecide.open(i,{status:t=>{$('dstate').innerHTML=stateTag(i)+(t?' · '+esc(t):'')},sent:async res=>{$('dstate').innerHTML=stateTag(i)+' · sent';
+   // decision posted: back to the hub after a moment, with a confirmation there
+   await Promise.all([loadStates(),new Promise(r=>setTimeout(r,1200))]);
+   if(current!==i)return;location.hash='';draw();loadFeed();
+   toast(`Decision sent: ${String(i.title||i.id).split(':')[0]} · ${res&&res.word||'done'}. The team picks it up from here.`)}})}else LabDecide.close();
+ const f=pageFile(i);
+ try{const html=await Lab.ghRaw(f);seen[f]=await blobSha(html);markSeen(i,html,seen[f]);LabComments.attach(i,$('frame'),{at});LabHelp.attach(i,$('frame'));$('frame').onload=()=>{if(current!==i)return;const fd=$('frame').contentDocument;anchors(fd);LabZoom.attach(fd,{tap:dec});if(dec)LabDecide.attach(fd);LabComments.loaded();LabHelp.loaded();LabRefs.attach(fd,{self:(String(i.id).match(/^D\d{3}/)||[''])[0]})};$('frame').srcdoc=html;$('vstate').textContent=''}
+ catch(e){$('vstate').textContent=`Could not load ${f} (${e.message}).`+(e.code===404||e.code===403||e.code===401?` Check that your key includes ${Lab.APP.split('/')[1]} with Contents: read.`:'')}
 }
-addEventListener('hashchange',()=>{if(Lab.key()&&items.length)route()});
-$('back').onclick=()=>{location.hash=''};
+function stateTag(i){const st=stateOf(i);return `<span class="tag ${st.cls}">${esc(st.txt)}</span>${decTag(i)?' '+decTag(i):''} · <a href="https://github.com/${Lab.APP}/issues/${esc(i.issue)}" target="_blank" rel="noopener">#${esc(i.issue)}</a>`}
+/* Deciding happens inside the page (decide.js): a verdict and comment per point, one "Decision made" at the end. */
+$('djump').onclick=()=>LabDecide.jump();
+$('dsave').onclick=()=>{LabDecide.jump();LabDecide.save()};
+/* older pages post {type:'lab:pick',group,value} when an option is tapped */
+window.addEventListener('message',e=>{
+ if(e.source!==$('frame').contentWindow)return;const d=e.data;
+ if(!d||d.type!=='lab:pick'||typeof d.group!=='string'||typeof d.value!=='string')return;LabDecide.pick(d.group,d.value);
+});
+/* ---- version checks: the Lab itself (GitHub Pages) and the content from WienerSchmaeh (blob SHAs) ---- */
+const enc=new TextEncoder();
+async function blobSha(text){const b=enc.encode(text),h=enc.encode(`blob ${b.length}\0`),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
+ const d=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const SELF=['index.html','lab.js','decide.js','zoom.js','review.js','comments.js','help.js','apps.js','refs.js'];let selfSig=null;const seen={};let snoozed='';
+async function selfSignature(){const t=await Promise.all(SELF.map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));return blobSha(t.join('\n--\n'))}
+async function remoteSha(path){try{const j=await Lab.gh(`/repos/${Lab.APP}/contents/${path}?t=${Date.now()}`);return j&&j.sha}catch(e){return null}}
+function offer(kind,text,act){if(snoozed===kind+text)return;$('utext').textContent=text;$('update').hidden=false;
+ $('ugo').onclick=async()=>{$('update').hidden=true;await act()};$('ulater').onclick=()=>{snoozed=kind+text;$('update').hidden=true}}
+async function checkUpdates(){
+ if(document.hidden)return;
+ try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){{const st=current&&!$('viewer').hidden?await LabComments.here():{};offer('self','A new version of the Lab is available.'+(current&&!$('viewer').hidden?' The page reopens where you are.':'')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{await stayHere();location.reload()})};return}selfSig=selfSig||sig}catch(e){}
+ if(!Lab.key()||!items.length)return;
+ const cat=await remoteSha('lab/lab.json');
+ if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j);await loadStates();draw();route(true,st.at)});return}
+ if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
+  if(sh&&seen[f]&&sh!==seen[f]){const st=await LabComments.here();
+   offer('page:'+f,'A new version of this page is available. It reopens where you are'+(current.kind==='decision'?', and your verdicts and comments are kept.':'.')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{const s2=await LabComments.here();await route(true,s2.at)})}}
+}
+setInterval(checkUpdates,120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()});
+// back on the tab (an iPad keeps old tabs for hours): reload tickets and updates at once, at most once a minute
+let lastBack=0;document.addEventListener('visibilitychange',async()=>{if(document.hidden||!Lab.key()||$('lab').hidden||Date.now()-lastBack<60e3)return;lastBack=Date.now();await loadStates();await loadFeed();loadSince()});
+selfSignature().then(s=>{selfSig=s}).catch(()=>{});
+addEventListener('hashchange'
+,()=>{if(Lab.key()&&items.length)route()});
+$('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{Lab.setKey(null);items=[];$('protos').innerHTML='';$('tools').innerHTML='';$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{LabComments.detach();LabHelp.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
+LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>items.some(i=>i.id===id)});
+LabComments.mount($('viewer').querySelector('header'),$('viewer'));
+/* ? help (D088, WS #971): beside 💬 in the viewer bar; the Tool manuals shelf opens a manual on its own (#help=<id>) */
+LabHelp.init({toast,items:()=>items,barTop:4,go:b=>{location.hash=String(b||'').replace(/^#/,'')},topOf:()=>$('viewer').hidden?12:Math.round($('viewer').querySelector('header').getBoundingClientRect().bottom)+6});
+LabHelp.mount($('viewer').querySelector('header'),document.body);
 open();
 }
 </script>

@@ -11,7 +11,7 @@
      its name, private repo, key name, storage prefix, director, theme and the modules it shows. Without it, this is the
      Wiener Schmäh Lab, unchanged. Only public things go here; packages, shelves and roles come from the private
      project.json (Lab.profile()) once the key is in. tools are in ../lab-hubs/ (README.md, build.py). */
-  const HUB=Object.assign({name:'Wiener Schmäh Lab',short:'WS Lab',url:'https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/',repo:'nechromus/WienerSchmaeh',key:'wienerschmaeh-gh-token',prefix:'',director:'André',modules:null},window.LAB_HUB||{});
+  const HUB=Object.assign({name:'Wiener Schmäh Lab',short:'WS Lab',url:'https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/',repo:'nechromus/WienerSchmaeh',data:'',key:'wienerschmaeh-gh-token',key_shared:false,prefix:'',director:'André',modules:null},window.LAB_HUB||{});
   /* Two Labs share one site (nechromus.github.io), so they share localStorage. A Lab with a prefix keeps all of its
      keys under "<prefix>:", its own GitHub key, drafts and settings included; the Wiener Schmäh Lab has none, so its
      stored key, drafts and home-screen apps stay as they are. */
@@ -20,12 +20,17 @@
     sp.getItem=function(k){return g.call(this,this===window.localStorage?P+k:k)};
     sp.setItem=function(k,v){return s.call(this,this===window.localStorage?P+k:k,v)};
     sp.removeItem=function(k){return r.call(this,this===window.localStorage?P+k:k)};
-    sp.__labNs=P;
+    sp.__labNs=P;sp.__labRaw={g,s,r};
   }
   const KEY=HUB.key;
   const API='https://api.github.com';
-  const APP=HUB.repo;
-  const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+  const APP=HUB.repo,DATA=HUB.data||'';
+  /* key_shared: the GitHub key itself stays outside the prefix, so other pages on the site that read it by name
+     (TWOW's GitHub Kanban and Story Explorer) keep sharing one key with this Lab */
+  const RAW=HUB.prefix&&HUB.key_shared&&Storage.prototype.__labRaw;
+  const ls0={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+  const ls=RAW?{get(k){if(k!==KEY)return ls0.get(k);try{return RAW.g.call(localStorage,k)}catch(e){return null}},
+    set(k,v){if(k!==KEY)return ls0.set(k,v);try{v==null?RAW.r.call(localStorage,k):RAW.s.call(localStorage,k,v)}catch(e){}}}:ls0;
   /* Every reading asks GitHub "changed since?" (ETag / If-None-Match). An unchanged answer (304) does not count against
      the account's 5,000 requests an hour, so the hub's refreshes cost next to nothing (WienerSchmaeh #482, 2026-12-06:
      two open hub tabs used up the hour and the Lab locked with "HTTP 403"). Kept in memory for this tab only. */
@@ -52,9 +57,12 @@
     if(get)remember(url,r.headers.get('etag'),structuredClone(j));
     return j;
   }
-  async function ghRaw(path,ref){
+  /* ghRaw(path, ref) reads the project repo. ghRaw(repo, path, ref) reads another repo the hub knows (its data repo):
+     older prototypes call it that way (TWOW: LAB.ghRaw(LAB.APP, path)) */
+  async function ghRaw(a,b,c){
+    let repo=APP,path=a,ref=b;if(arguments.length>1&&(a===APP||(DATA&&a===DATA))){repo=a;path=b;ref=c}
     const k=ls.get(KEY); if(!k) throw Object.assign(new Error('No GitHub key in this browser'),{code:'nokey'});
-    const url=`${API}/repos/${APP}/contents/${path}${ref?'?ref='+encodeURIComponent(ref):''}`,old=etags.get('raw:'+url);
+    const url=`${API}/repos/${repo}/contents/${path}${ref?'?ref='+encodeURIComponent(ref):''}`,old=etags.get('raw:'+url);
     const r=await fetch(url,{cache:'no-store',headers:{'Accept':'application/vnd.github.raw+json','Authorization':'Bearer '+k,'X-GitHub-Api-Version':'2022-11-28',...(old?{'If-None-Match':old.etag}:{})}});
     if(r.status===304&&old) return old.val;
     if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw fail(r,m)}
@@ -66,6 +74,7 @@
     const t=async(name,fn)=>{try{await fn();out[name]=true}catch(e){out[name]=e.code===403||e.code===404||e.code===401?false:String(e.message||e)}};
     await t('issues',()=>gh(`/repos/${APP}/issues?per_page=1`));
     await t('contents',()=>gh(`/repos/${APP}/contents/README.md`));
+    if(DATA)await t('pack',()=>gh(`/repos/${DATA}/contents/pack.json`));
     return out;
   }
   const VERDICT={accept:{label:'decision: accepted',word:'Accepted',close:true},
@@ -85,6 +94,10 @@
   /* a module is on when the profile (or LAB_HUB) lists it; with no list at all, everything is on */
   let mods=HUB.modules;
   const has=m=>!mods||mods.includes(m);
-  window.Lab={KEY,APP,HUB,DIRECTOR:HUB.director,key:()=>ls.get(KEY),setKey:k=>ls.set(KEY,k||null),gh,ghRaw,checks,decide,VERDICT,
+  /* the hub's private data pack (pack.json in the data repo), for prototypes that need it; cached for this page load */
+  let packP=null;
+  function pack(){if(!DATA)return Promise.reject(Object.assign(new Error('This Lab has no data repo'),{code:'nodata'}));
+    if(!packP)packP=ghRaw(DATA,'pack.json').then(t=>JSON.parse(t)).catch(e=>{packP=null;throw e});return packP}
+  window.Lab={KEY,APP,DATA,pack,HUB,DIRECTOR:HUB.director,key:()=>ls.get(KEY),setKey:k=>ls.set(KEY,k||null),gh,ghRaw,checks,decide,VERDICT,
     profile:()=>profile().then(p=>{if(p&&p.hub&&Array.isArray(p.hub.modules))mods=p.hub.modules;return p}),has};
 })();
