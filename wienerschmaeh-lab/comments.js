@@ -14,6 +14,8 @@
                   `issue` (a number) sends the comment to that issue instead of the page's own
      restore(at) – "Take me there": reopen that state (the hub links #<page>?at=<at>)
      mark(list)  – show the comments on the page itself (the map workshop puts 💬✓ on the thing)
+   Pictures: pasted or picked in the sheet (up to 4, shrunk to 1600 px), saved in the private repo on the branch
+   lab-uploads, listed as "images" in the block; pages can reuse LabComments.shrink / uploadImages / imageUrl.
    Without hooks the hub uses the decision point (data-point) or the heading you are reading, and the scroll position. */
 (function(){
 const HUB='https://nechromus.github.io/Board-Game-Tools/wienerschmaeh-lab/';
@@ -27,6 +29,44 @@ const roleName=k=>(ROLES.find(r=>r[0]===k)||[k,k||'Producer'])[1];
 const kindName=k=>(KINDS.find(r=>r[0]===k)||[k,'Comment'])[1];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---- pictures (André, 2026-12-08): pasted or picked, shrunk to 1600 px, saved in the PRIVATE repo on the branch
+   lab-uploads (never on main, never in this public repo), and shown through the reader's own key ---- */
+const UP='lab-uploads',MAXPX=1600,MAXN=4;
+async function shrink(file){
+ const bmp=await createImageBitmap(file),k=Math.min(1,MAXPX/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ let b=await new Promise(r=>c.toBlob(r,'image/png'));let ext='png';
+ if(b.size>1.2e6){b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));ext='jpg'}
+ return {blob:b,ext,w:c.width,h:c.height,url:URL.createObjectURL(b)}}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function upBranch(){
+ try{return (await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/${UP}`)).object.sha}catch(e){if(e.code!==404)throw e}
+ const m=await Lab.gh(`/repos/${Lab.APP}/git/ref/heads/main`);
+ await Lab.gh(`/repos/${Lab.APP}/git/refs`,{method:'POST',body:JSON.stringify({ref:'refs/heads/'+UP,sha:m.object.sha})});return null}
+/* can this key save pictures? A no-op write (the upload branch moved to where it already is) answers it without
+   changing anything; the answer is kept for this key until the page reloads */
+let canPics=null;
+function picsAllowed(){
+ const k=Lab.key();if(!k)return Promise.resolve(false);if(canPics&&canPics.k===k)return canPics.p;
+ const p=(async()=>{try{const sha=await upBranch();if(sha)await Lab.gh(`/repos/${Lab.APP}/git/refs/heads/${UP}`,{method:'PATCH',body:JSON.stringify({sha,force:false})});return true}
+  catch(e){return false}})();
+ canPics={k,p};return p}
+async function uploadImages(pics,pageId,id){
+ if(!pics||!pics.length)return [];await upBranch();const out=[],day=new Date().toISOString().slice(0,10);
+ for(let n=0;n<pics.length;n++){const x=pics[n],path=`comments/${String(pageId||'page').replace(/[^\w.-]/g,'-')}/${day}/${id||newId()}-${n+1}.${x.ext}`;
+  await Lab.gh(`/repos/${Lab.APP}/contents/${path}`,{method:'PUT',body:JSON.stringify({message:`Lab comment picture: ${pageId} (${id})`,content:await b64(x.blob),branch:UP})});
+  out.push(path)}
+ return out}
+const picCache={};
+function imageUrl(path){
+ if(!picCache[path])picCache[path]=fetch(`https://api.github.com/repos/${Lab.APP}/contents/${path}?ref=${UP}`,{headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+Lab.key()}})
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete picCache[path];throw e});
+ return picCache[path]}
+function bigPic(src){const o=document.createElement('div');o.className='lcbig';o.setAttribute('role','dialog');o.setAttribute('aria-label','Picture');
+ o.innerHTML=`<img alt="Picture with the comment"><button type="button" aria-label="Close">✕</button>`;o.querySelector('img').src=src;
+ const close=()=>{o.remove();removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};o.onclick=close;addEventListener('keydown',k);document.body.append(o)}
+const picsHtml=j=>(j.images||[]).length?`<div class="lcpics">${j.images.map(p=>`<img data-pic="${esc(p)}" alt="Picture with the comment">`).join('')}</div>`:'';
+function fillPics(root){root.querySelectorAll('img[data-pic]:not([src])').forEach(im=>imageUrl(im.dataset.pic).then(u=>{im.src=u}).catch(()=>{im.alt='Picture (needs a key with access)'}))}
 const block=v=>JSON.stringify(v).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/--/g,'-\\u002d');
 const tags=(body,kind)=>{const out=[];for(const m of String(body||'').matchAll(new RegExp('<!--\\s*'+kind+'\\s*(\\{[\\s\\S]*?\\})\\s*-->','g'))){try{out.push(JSON.parse(m[1]))}catch(e){}}return out};
 const ago=iso=>{const m=Math.max(1,Math.round((Date.now()-new Date(iso))/6e4));return m<60?m+' min ago':m<48*60?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
@@ -135,7 +175,8 @@ async function issueFor(j,forced){
 function bodyOf(j){
  const head=j.re?`↩ **Reply** on **${j.title}** → ${roleName(j.to)}`:`💬 **${kindName(j.kind)}** on **${j.title}** → ${roleName(j.to)}`;
  const ctx=[ctxLine(j),j.pageVersion?'v'+j.pageVersion:'',j.version?'`'+j.version+'`':'',j.device].filter(Boolean).join(' · ');
- return `${head}\n\n${String(j.text).split('\n').map(l=>'> '+l).join('\n')}\n\n${ctx?`<sub>${ctx}</sub>\n\n`:''}${j.back?`↪ [Take me there](${HUB}${j.back})\n\n`:''}<!-- lab-comment ${block(j)} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`;
+ const pics=(j.images||[]).map((p,i)=>`[🖼 ${i+1}](https://github.com/${Lab.APP}/blob/${UP}/${p.split('/').map(encodeURIComponent).join('/')})`).join(' ');
+ return `${head}\n\n${String(j.text).split('\n').map(l=>'> '+l).join('\n')}\n\n${pics?pics+'\n\n':''}${ctx?`<sub>${ctx}</sub>\n\n`:''}${j.back?`↪ [Take me there](${HUB}${j.back})\n\n`:''}<!-- lab-comment ${block(j)} -->\n\n<sub>Sent from the Wiener Schmäh Lab</sub>`;
 }
 async function send(j,forced){
  const n=await issueFor(j,forced);
@@ -159,6 +200,10 @@ async function markRead(ans){
 
 /* ---- the viewer: header buttons, the sheet, the page's list, notes and markers ---- */
 const STYLE=`
+.lcpics{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.lcpics img{max-width:120px;max-height:90px;border-radius:6px;border:1px solid var(--line);object-fit:cover;background:var(--surface);cursor:zoom-in}
+.lcpics.edit:empty{display:none}.lcpics.edit span{position:relative}.lcpics.edit button{position:absolute;top:2px;right:2px;min-height:26px;width:26px;padding:0;border-radius:50%;font-size:12px}
+.lcbig{position:fixed;inset:0;z-index:2147483100;background:rgba(10,8,6,.88);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px 12px;cursor:zoom-out}.lcbig img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}.lcbig button{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;font-size:18px}
+.lcpadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #lcbar{display:flex;gap:6px;align-items:center;margin-left:auto}#lcbar~#dbar{margin-left:0}#dbar>#lcbar{margin-left:0}
 #lcbar button{min-height:40px;padding:0 12px;position:relative;gap:4px}
 /* phone: one 💬 button (count + dot); it opens the list, which has New comment (UX review of #848) */
@@ -224,10 +269,18 @@ async function openCompose(){
  const B=ui.p.querySelector('#lcB');
  B.innerHTML=`<div class="lcseg" role="group" aria-label="Kind">${KINDS.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k==='question'}">${l}</button>`).join('')}</div>
   <textarea id="lcT" placeholder="What did you notice? (the keyboard's mic works)" aria-label="Your comment"></textarea>
+  <div class="lcpics edit" id="lcP"></div><div class="lcpadd" id="lcPA" hidden><button type="button" id="lcA">🖼 Add picture</button><span class="lchint">or paste one into the text</span><input type="file" id="lcF" accept="image/*" multiple hidden></div><div class="lchint" id="lcPN" hidden>Pictures need a key with <b>Contents: write</b> on the project repo; this one can only read. Text comments work as before.</div>
   <div><div class="lchint">Goes along (tap to leave out):</div><div class="lcchips" id="lcC"><span class="fix">${esc(page.title||page.id)}</span>${g.chips.map(c=>`<button type="button" data-c="${esc(c.k)}" aria-pressed="true">${esc(c.l)}</button>`).join('')}</div></div>
   <div class="lcto"><label for="lcTo">Goes to:</label><select id="lcTo">${ROLES.map(([k,l])=>`<option value="${esc(k)}"${k==='producer'?' selected':''}>${esc(l)}${k==='producer'?' (default)':''}</option>`).join('')}</select><button type="button" class="primary" id="lcS">Send</button></div>
   <div class="lchint">The producer reads it and passes it on, unless you pick the role. ${g.at?'The comment keeps a ↪ Take me there to this spot.':''}</div><div class="lcerr" id="lcE"></div>`;
- const T=B.querySelector('#lcT');T.value=ls.get(dkey,'')||'';T.oninput=()=>ls.set(dkey,T.value||null);setTimeout(()=>T.focus(),50);
+ const T=B.querySelector('#lcT');T.value=ls.get(dkey,'')||'';sheet.pics=[];
+ const P=B.querySelector('#lcP'),drawP=()=>{P.innerHTML=sheet.pics.map((x,n)=>`<span><img src="${x.url}" alt="Picture ${n+1}"><button type="button" data-x="${n}" aria-label="Remove picture ${n+1}">✕</button></span>`).join('');B.querySelector('#lcA').disabled=sheet.pics.length>=MAXN};
+ const addFiles=async fs=>{for(const f of fs){if(!/^image\//.test(f.type)||sheet.pics.length>=MAXN)continue;try{sheet.pics.push(await shrink(f))}catch(e){}}drawP()};
+ P.onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;sheet.pics.splice(+b.dataset.x,1);drawP()};
+ B.querySelector('#lcA').onclick=()=>B.querySelector('#lcF').click();B.querySelector('#lcF').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+ let picsOk=false;picsAllowed().then(ok=>{picsOk=ok;if(sheet&&B.isConnected){B.querySelector('#lcPA').hidden=!ok;B.querySelector('#lcPN').hidden=ok||!Lab.key()}});
+ B.onpaste=e=>{if(!picsOk)return;const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}};
+ B.ondragover=e=>e.preventDefault();B.ondrop=e=>{if(!picsOk)return;const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}};T.oninput=()=>ls.set(dkey,T.value||null);setTimeout(()=>T.focus(),50);
  B.querySelector('.lcseg').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;sheet.kind=b.dataset.k;B.querySelectorAll('.lcseg button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
  B.querySelector('#lcC').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;const k=b.dataset.c,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);on?sheet.off.delete(k):sheet.off.add(k)};
  T.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();B.querySelector('#lcS').click()}});
@@ -235,7 +288,8 @@ async function openCompose(){
   const text=T.value.trim();if(!text||busy)return;busy=true;const S=B.querySelector('#lcS');S.disabled=true;B.querySelector('#lcE').textContent='';
   const j=compose(sheet.g,sheet.off,sheet.kind,text,B.querySelector('#lcTo').value);const forced=+sheet.g.ctx.issue||null;
   try{
-   if(!Lab.key()){const q=ls.get(QKEY,[]);q.push({j,issue:forced});ls.set(QKEY,q);ls.set(dkey,null);closePanel();H.toast('No key here: the comment is saved in this browser and goes out once the Lab has a key.');return}
+   if(!Lab.key()){const q=ls.get(QKEY,[]);q.push({j,issue:forced});ls.set(QKEY,q);ls.set(dkey,null);closePanel();H.toast('No key here: the comment is saved in this browser and goes out once the Lab has a key'+(sheet.pics.length?' (without its pictures).':'.'));return}
+   if(sheet.pics.length){S.textContent='Saving pictures…';try{j.images=await uploadImages(sheet.pics,j.page,j.id)}catch(e){S.textContent='Send';throw new Error((e.code===403||e.code===404?'this key can\'t save pictures: it needs Contents: write on the project repo':e.message)+'. Remove the pictures to send the text alone')}}
    await send(j,forced);ls.set(dkey,null);closePanel();
    H.toast(`Comment sent to the ${roleName(j.to)}. The answer comes back here and in the Comments app.`);refresh(true);
   }catch(e){B.querySelector('#lcE').textContent='Could not send ('+e.message+'). Your text is kept: try again.';S.disabled=false}
@@ -249,7 +303,7 @@ function threadHtml(t){
  const ev=[...t.replies.map(x=>['r',x]),...t.answers.map(x=>['a',x])].sort((a,b)=>a[1].at<b[1].at?-1:1);
  const evh=ev.map(([k,x])=>k==='r'?`<div class="lcre"><span class="mt">You · ${esc(ago(x.at))}</span><div class="tx">${esc(x.j.text)}</div></div>`
   :`<div class="lcan ${esc(x.j.state||'answered')}${x.read?'':' unread'}"><b>${esc((STATE[x.j.state]||STATE.answered)[1])} ${esc(x.j.role||'The team')}${x.j.state==='ticket'&&x.j.ticket?` · 🎫 <a href="https://github.com/${Lab.APP}/issues/${+x.j.ticket}" target="_blank" rel="noopener">#${+x.j.ticket}</a>`:x.j.state==='not'?' · not doing':''}</b> <span class="mt">${esc(ago(x.at))}</span><div class="tx">${esc(x.j.text||'')}</div></div>`).join('');
- return `<div class="lct${focusId===t.id?' focus':''}" data-t="${esc(t.id)}"><div class="mt">${meta}<span class="lcst ${t.state}">${esc(st[0])}</span></div><div class="tx">${esc(j.text)}</div>${evh}
+ return `<div class="lct${focusId===t.id?' focus':''}" data-t="${esc(t.id)}"><div class="mt">${meta}<span class="lcst ${t.state}">${esc(st[0])}</span></div><div class="tx">${esc(j.text)}</div>${picsHtml(j)}${evh}
   <div class="lcacts">${j.back?'<button type="button" data-a="go">↪ Take me there</button>':''}${t.answers.length?'<button type="button" data-a="reply">Reply</button>':''}<a href="${esc(t.url)}" target="_blank" rel="noopener" class="lchint" style="align-self:center">on GitHub</a></div></div>`;
 }
 async function openList(id){
@@ -262,8 +316,9 @@ function drawList(){
  const app=!!(H.hasApp&&H.hasApp('comments'));
  B.innerHTML=`<div class="lctop"><button type="button" class="primary" data-a="new">💬 New comment</button>${app?'<a data-a="app">All in the Comments app ›</a>':''}</div>`+
   (mine.length?mine.map(threadHtml).join(''):'<div class="lchint">No comments on this page yet.</div>');
+ fillPics(B);
  const f=focusId&&B.querySelector(`[data-t="${CSS.escape(focusId)}"]`);f&&f.scrollIntoView({block:'nearest'});
- B.onclick=async e=>{const a=e.target.closest('[data-a]');if(!a)return;const box=a.closest('[data-t]'),t=box&&mine.find(x=>x.id===box.dataset.t);
+ B.onclick=async e=>{const im=e.target.closest('img[data-pic]');if(im&&im.src){bigPic(im.src);return}const a=e.target.closest('[data-a]');if(!a)return;const box=a.closest('[data-t]'),t=box&&mine.find(x=>x.id===box.dataset.t);
   if(a.dataset.a==='new')return openCompose();
   if(a.dataset.a==='app'){closePanel();return H.go('#comments')}
   if(a.dataset.a==='go'&&t){closePanel();return H.go(t.j.back)}
@@ -336,6 +391,6 @@ async function answersSince(t){
  return out;
 }
 Lab.hooks=h=>{hooks=h&&typeof h==='object'?h:null;if(page)setTimeout(marks,100)};
-window.LabComments={init(o){Object.assign(H,o||{})},mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
+window.LabComments={init(o){Object.assign(H,o||{})},shrink,uploadImages,imageUrl,mount,attach,loaded,detach,restore,refresh,openCompose,openList,all,reply,markRead,answersSince,
  unread:()=>lastAll.filter(t=>t.unread.length).length,roleName,kindName,STATE,ROLES,KINDS,ctxLine,go:b=>H.go(b),hasPage:()=>!!page};
 })();
