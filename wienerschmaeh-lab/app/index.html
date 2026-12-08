@@ -114,6 +114,7 @@ async function start(){
  catch(e){locked(e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+'). Paste another one.');
   if(e.code==='ratelimit'&&e.reset)setTimeout(start,Math.max(5e3,e.reset-Date.now()+5e3));return}
  const i=items.find(x=>x.id===A);if(!i){locked(`There is no app “${A}” in the Lab any more. Open the Lab to find it.`);$('tok').hidden=true;return}
+ if(i.href){location.replace(new URL(i.href,Lab.HUB.url).href);return}   // a tool elsewhere on the site
  item=i;brand(i);
  $('lock').hidden=true;$('app').hidden=false;$('corner').hidden=false;$('cfab').hidden=false;
  const f=pageFile(i),fr=$('frame'),at=(location.hash.match(/[?&]at=([^&]+)/)||[])[1];

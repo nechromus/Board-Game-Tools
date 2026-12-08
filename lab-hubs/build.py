@@ -15,7 +15,7 @@ import json, re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENGINE = 'wienerschmaeh-lab'
-PUBLIC = {'name', 'short', 'path', 'url', 'repo', 'key', 'prefix', 'director', 'modules'}
+PUBLIC = {'name', 'short', 'path', 'url', 'repo', 'data', 'key', 'key_shared', 'prefix', 'director', 'modules'}
 REQUIRED = {'name', 'short', 'path', 'repo', 'key', 'prefix', 'director'}
 SITE = 'https://nechromus.github.io/Board-Game-Tools/'
 
