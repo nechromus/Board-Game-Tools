@@ -225,9 +225,9 @@ const COLS=[
   {id:"waiting",name:"Waiting for André",hint:"At one of your four gates: a decision page or an OK.",who:"you",act:"Decide on the page; the thread moves the card on."},
   {id:"done",name:"Done",hint:"Checked and reported.",who:null,act:"Finished."},
   {id:"hold",name:"On hold",hint:"Paused. Resume puts the ticket back in its old lane and place.",who:null,act:"Open a ticket and tap Resume, or use ▶ on the card."}];
-const FLOW=COLS.filter(c=>c.id!=="hold");
+const FLOW=COLS.filter(c=>c.id!=="hold"&&c.id!=="waiting"); // "waiting" sits beside the flow: Review → Done stays one step (TW-315)
 const WHO={you:"You",hub:"Hub"};
-const SHORT={inbox:"approve",backlog:"package",ready:"send to chat",progress:"report",review:"check"};
+const SHORT={inbox:"approve",backlog:"package",ready:"send to chat",progress:"report",review:"check",waiting:"decide"};
 const whoPill=w=>`<span class="who ${w}">${WHO[w]}</span>`;
 function renderFlow(){
   $("#flow").innerHTML=FLOW.map((c,i)=>{
@@ -559,7 +559,8 @@ $("#newBtn").addEventListener("click",()=>{if(!db){openKey();return}openTicket(n
 const MOVE_LABEL={inbox:"Approve → Backlog",backlog:"Move to Ready →",ready:"Mark In progress →",progress:"Move to Review →",review:"Checked → Done"};
 function moveBar(t){
   if(t.column==="hold")return `<div class="movebar"><span class="where">Now <b>On hold</b>${t.heldAt?` since ${esc(new Date(t.heldAt).toLocaleDateString())}`:""} · was in <b>${esc(colName(t.heldFrom||"backlog"))}</b></span><span class="spacer"></span><button type="button" class="btn primary" data-resume="${esc(t.id)}">▶ Resume → ${esc(colName(t.heldFrom||"backlog"))}</button></div>`;
-  const i=FLOW.findIndex(c=>c.id===(t.column||"inbox")), cur=FLOW[i], next=FLOW[i+1], prev=FLOW[i-1];
+  const i=FLOW.findIndex(c=>c.id===(t.column||"inbox"));let cur=FLOW[i], next=FLOW[i+1], prev=FLOW[i-1];
+  if(t.column==="waiting"){cur=COLS.find(c=>c.id==="waiting");prev=FLOW.find(c=>c.id==="review");next=FLOW.find(c=>c.id==="done")}
   const who=cur&&cur.who;
   const hint=who==="you"?`<span class="who you">Your move</span>`:who==="hub"?`<span class="who hub">Normally the Hub's move</span>`:"";
   return `<div class="movebar"><span class="where">Now in <b>${esc(cur?cur.name:"")}</b></span>${hint}
@@ -866,7 +867,7 @@ async function connect(){
     db.collection("tickets").onSnapshot(s=>{tickets=s.docs.map(d=>d.data());render();refreshComments();
       const n=c=>tickets.filter(t=>t.column===c).length;
       const ch=tickets.filter(t=>openTo(t,"hub")).length;
-      setStatus(`${tickets.filter(t=>t.column!=="done").length} open tickets · ${n("inbox")} in Inbox · ${n("progress")} in progress · ${n("review")} to review`+(ch?` · ${ch} with comments for the Hub (tell it "check comments")`:"")+`. Long-press a card to drag it; tap to open. Updates every 45 s.`)});
+      setStatus(`${tickets.filter(t=>t.column!=="done").length} open tickets · ${n("inbox")} in Inbox · ${n("progress")} in progress · ${n("review")} to review`+(n("waiting")?` · ${n("waiting")} waiting for you`:"")+(ch?` · ${ch} with comments for the Hub (tell it "check comments")`:"")+`. Long-press a card to drag it; tap to open. Updates every 45 s.`)});
     db.collection("packages").onSnapshot(s=>{pkgs=s.docs.map(d=>d.data());renderPkgs()});
     db.collection("messages").onSnapshot(s=>{msgs=s.docs.map(d=>({...d.data()}));renderMsgBtn();if(msgOpen())openMsgs()});
   }
