@@ -380,6 +380,10 @@ async function here(){
  let at=null,unsaved='';
  if(h&&typeof h.context==='function'){const c=await cap(()=>h.context(),null);if(c&&c.at)at=String(c.at)}
  if(h&&typeof h.unsaved==='function')unsaved=String(await cap(()=>h.unsaved(),'')||'');
+ /* the Lab's own sheet: the comment text is kept as a draft, but its pictures and an open reply are not */
+ if(!unsaved&&ui&&!ui.p.hidden){
+  if(panelMode==='new'&&sheet&&sheet.pics&&sheet.pics.length)unsaved=sheet.pics.length===1?'the picture on your comment':`the ${sheet.pics.length} pictures on your comment`;
+  else if([...ui.p.querySelectorAll('.lcrep textarea')].some(t=>t.value.trim()))unsaved='the reply you are writing'}
  if(!at){const d=fdoc(),se=d&&d.scrollingElement;if(se&&se.scrollHeight>se.clientHeight+4&&se.scrollTop>0)at='y:'+(se.scrollTop/(se.scrollHeight-se.clientHeight)).toFixed(4)}
  return {at,unsaved}}
 /* called by the host (hub viewer or app shell) */
