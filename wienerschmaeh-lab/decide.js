@@ -152,7 +152,7 @@ const CSS=`
 .labtune .labrow button{min-height:44px;font-size:15px;padding:0 14px}
 .labtune .labrow button[aria-pressed=true]{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:transparent;color:light-dark(#fff,#17140f)}
 .labtune .labrow button.labtsave{background:var(--ok,light-dark(#2f7a3a,#6cc47a));border-color:transparent;color:light-dark(#fff,#17140f)}
-.labtune .labtrow{display:grid;gap:8px}
+.labtune .labtrow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.labtune>.labqh{display:none}.labtune{padding:8px 10px;gap:4px}
 @media(max-width:600px){.labtune{padding:6px 8px;gap:4px}.labtune>.labqh{display:none}.labtune .labtrow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto}.labtune .labtrow .labrow{flex-wrap:nowrap;gap:4px}.labtune .labrow button{min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap}.labtune .saved{font-size:12px}}
 .labscale .labkeep{grid-column:1/-1;justify-self:center;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif}
 .labtune .saved{font-size:13px;color:var(--muted,light-dark(#6b5d4c,#a99a84))}
@@ -238,6 +238,7 @@ function injectQuestions(d){
  d.querySelectorAll('[data-tuning]').forEach((el,n)=>{
   const sits=(el.getAttribute('data-situations')||'These values').split(',').map(x=>x.trim()).filter(Boolean).slice(0,12);
   const w=d.createElement('div');w.className='labtune';
+  w.setAttribute('role','group');w.setAttribute('aria-label','Tuning: pick the situation, set the sliders by eye, then save');
   w.innerHTML=`<div class="labqh">Tuning · pick the situation, set the sliders by eye, then save</div><div class="labtrow"><div class="labrow labtsits" role="group" aria-label="Situation">${sits.map(x=>`<button type="button" data-sit="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div><div class="labrow"><button type="button" class="labtsave">Save these values</button><button type="button" class="labtback" hidden title="Put the saved values back">↺ Saved values</button></div></div><div class="saved" role="status"></div>`;
   el.append(w);
   const t={el,w,sits,sit:el.getAttribute('data-situation')||sits[0]};
