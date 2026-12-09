@@ -15,7 +15,16 @@
    already judged on the page, the owning role from the issue's role: labels or data-owner) for the project chat,
    where a role thread talks it through live. That thread ends with an agreed result and posts it on the issue as
    a comment holding <!-- lab-discussion {json} -->. The page shows the newest one per point in place of the
-   comment field ("Interactive discussion held"), and it goes into "Decision made" with the rest. */
+   comment field ("Interactive discussion held"), and it goes into "Decision made" with the rest.
+
+   Questions (D105 #1312), besides the verdicts and one-pick options:
+   - open question   <div data-ask="id">Question?</div>: a text answer, or "You decide". "Decision made" waits for each.
+   - choose several  <div class="opts" data-pick="Question" data-multi>….opt buttons…</div>: tick boxes; the pick is a list.
+   - scale           <div data-scale="id" data-min="0" data-max="10" data-step="1" data-left="calm" data-right="tense">Label</div>
+   - spec sign-off   <ol data-signoff><li data-line="id">spec line</li>…</ol>: ✓, or ✗ with a note, per line; waits for each.
+   - tuning          <section data-tuning data-situations="Night, Dawn"> with the page's own <input data-tune="key"> controls on
+                     its live preview: "Save these values" keeps the inputs' values per situation; a saved set can be put back.
+   All of it is kept in the draft and sent in the lab-decision JSON (answers, picks, scales, signoff, tuning). */
 (function(){
 const VERD={accept:{sym:'✓',word:'Accept'},refine:{sym:'↻',word:'Refine'},decline:{sym:'✗',word:'Decline'}};
 const ORDER=['accept','refine','decline'];
@@ -36,10 +45,12 @@ let disc={},roles=[];
 let sync={ready:false,decided:null,locked:false,unlocked:false};
 
 function key(i){return 'wienerschmaeh-draft:'+i.issue}
-function blank(i,base){return {v:1,page:i.id,issue:i.issue,base:base??null,updated:null,points:{},picks:{},overall:{v:null,c:''}}}
-function hasContent(s){return Object.values(s.points).some(e=>e.v||(e.c||'').trim())||Object.keys(s.picks).length||s.overall.v||(s.overall.c||'').trim()}
+function blank(i,base){return {v:1,page:i.id,issue:i.issue,base:base??null,updated:null,points:{},picks:{},answers:{},scales:{},sign:{},tune:{},overall:{v:null,c:''}}}
+/* drafts from before D105 have no answers/scales/sign/tune yet */
+function norm(s){for(const k of ['answers','scales','sign','tune'])if(!s[k]||typeof s[k]!=='object')s[k]={};return s}
+function hasContent(s){return Object.values(s.points).some(e=>e.v||(e.c||'').trim())||Object.keys(s.picks).length||Object.values(s.answers||{}).some(a=>a.you||(a.t||'').trim())||Object.keys(s.scales||{}).length||Object.values(s.sign||{}).some(x=>x.ok!=null||(x.n||'').trim())||Object.keys(s.tune||{}).length||s.overall.v||(s.overall.c||'').trim()}
 function valid(s){return s&&s.v===1&&typeof s.points==='object'&&s.points&&typeof s.picks==='object'&&s.picks&&s.overall}
-function loadLocal(i){try{const s=JSON.parse(ls.get(key(i))||'null');if(valid(s))return s}catch(e){}return blank(i)}
+function loadLocal(i){try{const s=JSON.parse(ls.get(key(i))||'null');if(valid(s))return norm(s)}catch(e){}return blank(i)}
 function persist(){if(!item)return;S.updated=new Date().toISOString();ls.set(key(item),JSON.stringify(S));paintSummary();status()}
 const hhmm=iso=>{try{return new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
 
@@ -117,6 +128,35 @@ const CSS=`
 .labask textarea{font-size:13px;min-height:120px}
 .labask .labrow button{min-height:40px;font-size:14px;padding:0 12px}
 :root{--lab-refine:light-dark(#9a6a12,#b8862a);--lab-decline:light-dark(#a3322b,#c0504a)}
+.labq{margin:10px 0 14px;padding:10px 12px 12px;border:1.5px dashed var(--accent,light-dark(#8b2a1c,#d97a62));border-radius:12px;background:var(--card,light-dark(#fffdf7,#221d16));display:grid;gap:8px}
+.labq[data-done]{border-style:solid;border-color:var(--ok,light-dark(#2f7a3a,#6cc47a))}
+.labq .labqh{font-size:13px;color:var(--muted,light-dark(#6b5d4c,#a99a84))}.labq .labqh b{color:var(--ink,light-dark(#2b2118,#ece3d3));font-size:15px}
+.labq .labrow button{min-height:44px;font-size:15px;padding:0 14px}
+.labq .labrow button[aria-pressed=true]{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labq textarea{display:block;width:100%;min-height:64px;resize:vertical;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));border-radius:8px;padding:8px 10px;background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:16px/1.4 "IBM Plex Sans Condensed",system-ui,sans-serif}
+.opts[data-pick][data-multi] .opt[aria-pressed=true]::after{content:"☑ ticked"}
+.opts[data-pick][data-multi] .opt[aria-pressed=false]::after{content:"☐";position:absolute;top:10px;right:12px;font:600 15px system-ui;color:var(--muted,light-dark(#6b5d4c,#a99a84))}
+.labscale{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.labscale input{width:100%;min-height:44px;accent-color:var(--accent,light-dark(#8b2a1c,#d97a62));touch-action:pan-y}
+.labscale .end{font-size:14px;color:var(--muted,light-dark(#6b5d4c,#a99a84))}
+.labscale output{grid-column:1/-1;text-align:center;font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.labscale{grid-template-columns:1fr 1fr}.labscale input{grid-column:1/-1;grid-row:1}.labscale .end.r{text-align:right}}
+[data-signoff]>li{margin:0 0 10px}
+.labsign{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.labsign button{min-height:44px;min-width:4.2em;padding:0 12px;border-radius:999px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.labsign button[data-s=ok][aria-pressed=true]{background:var(--ok,light-dark(#2f7a3a,#6cc47a));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labsign button[data-s=no][aria-pressed=true]{background:var(--lab-decline);border-color:transparent;color:#fff}
+.labsign input{flex:1 1 14em;min-height:44px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));border-radius:8px;padding:0 10px;background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:16px "IBM Plex Sans Condensed",system-ui,sans-serif}
+.labsign input.need{border-color:var(--lab-decline)}
+.labtune{position:sticky;bottom:0;z-index:5;margin:12px 0;padding:10px 12px;border:2px solid var(--accent,light-dark(#8b2a1c,#d97a62));border-radius:12px;background:var(--card,light-dark(#fffdf7,#221d16));display:grid;gap:8px;box-shadow:0 -4px 14px rgb(0 0 0/.12)}
+.labtune .labrow button{min-height:44px;font-size:15px;padding:0 14px}
+.labtune .labrow button[aria-pressed=true]{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labtune .labrow button.labtsave{background:var(--ok,light-dark(#2f7a3a,#6cc47a));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labtune .labtrow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.labtune>.labqh{display:none}.labtune{padding:8px 10px;gap:4px}
+@media(max-width:600px){.labtune{padding:6px 8px;gap:4px}.labtune>.labqh{display:none}.labtune .labtrow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto}.labtune .labtrow .labrow{flex-wrap:nowrap;gap:4px}.labtune .labrow button{min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap}.labtune .saved{font-size:12px}}
+.labscale .labkeep{grid-column:1/-1;justify-self:center;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif}
+.labtune .saved{font-size:13px;color:var(--muted,light-dark(#6b5d4c,#a99a84))}
+.labtune .saved b{color:var(--ok,light-dark(#2f7a3a,#6cc47a))}
 `;
 function vButtons(){return ORDER.map(v=>`<button type="button" data-v="${v}" aria-pressed="false">${VERD[v].sym} ${VERD[v].word}</button>`).join('')}
 function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,420)+'px'}
@@ -133,10 +173,12 @@ function inject(d){
   const ta=w.querySelector('textarea');ta.addEventListener('input',()=>{const e=S.points[p.id]||(S.points[p.id]={v:null,c:''});e.t=p.title;e.c=ta.value;grow(ta);persist()});
   w.querySelector('.labdbtn').addEventListener('click',()=>discuss(p));
  }
+ injectQuestions(d);
  const f=d.createElement('section');f.className='labfinal';f.id='lab-final';f.setAttribute('aria-label','Your decision');
  f.innerHTML=`<h2>Your decision</h2>
  ${pts.length?'<ol class="labsum"></ol>':''}
  <p class="labh labpicks" hidden></p>
+ <div class="labh labqs" hidden></div>
  <div><p class="labh"><b>Whole page</b> <span class="labsug"></span></p><div class="labv labovr" role="group" aria-label="Verdict on the whole page" style="margin-top:6px">${vButtons()}</div></div>
  <p class="labh lablock" hidden></p>
  <textarea class="labc" rows="3" aria-label="Overall comment" placeholder="Overall comment (optional): read in the context of this page"></textarea>
@@ -155,10 +197,97 @@ function inject(d){
  /* tappable options: one pick per question (data-pick), like radio buttons; a second tap clears it */
  d.addEventListener('click',e=>{const o=e.target.closest('.opts[data-pick] .opt');if(!o||!S||!sync.ready||sync.locked)return;const g=o.closest('.opts[data-pick]');
   const grp=(g.getAttribute('data-pick')||'Option').trim().slice(0,80),val=optValue(o);
-  if(S.picks[grp]===val){delete S.picks[grp]}else S.picks[grp]=val;paintPicks();persist()});
+  if(g.hasAttribute('data-multi')){const a=Array.isArray(S.picks[grp])?S.picks[grp]:[];const n=a.includes(val)?a.filter(x=>x!==val):[...a,val];if(n.length)S.picks[grp]=n;else delete S.picks[grp]}
+  else if(S.picks[grp]===val){delete S.picks[grp]}else S.picks[grp]=val;paintPicks();persist()});
  paintAll();
 }
 function optValue(o){return (o.getAttribute('data-value')||(o.querySelector('b')||o).textContent).replace(/\s+/g,' ').trim().slice(0,200)}
+
+/* ---------- questions (D105 #1312): open questions, choose several, scales, spec sign-off, tuning ---------- */
+let qs={asks:[],scales:[],lines:[],tunes:[]};
+const qTitle=el=>(el.getAttribute('data-title')||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,300);
+const ids=new Set();const qid=(raw,pre,n)=>{let id=(raw||'').trim().slice(0,60)||pre+(n+1);while(ids.has(pre+':'+id))id+='-'+(n+1);ids.add(pre+':'+id);return id};
+function injectQuestions(d){
+ ids.clear();qs={asks:[],scales:[],lines:[],tunes:[]};
+ d.querySelectorAll('.labq,.labsign,.labtune').forEach(x=>x.remove());
+ d.querySelectorAll('[data-ask]').forEach((el,n)=>{const id=qid(el.getAttribute('data-ask'),'q',n),title=qTitle(el);
+  const w=d.createElement('div');w.className='labq';w.dataset.ask=id;
+  w.innerHTML=`<div class="labqh">Open question · <b>${esc(title)}</b></div><textarea rows="2" aria-label="Your answer: ${esc(title)}" placeholder="Your answer"></textarea><div class="labrow"><button type="button" class="labyou" aria-pressed="false" title="The team picks and marks it 'suggested, not asked'">You decide</button></div>`;
+  el.after(w);
+  const ta=w.querySelector('textarea');ta.addEventListener('input',()=>{const a=S.answers[id]||(S.answers[id]={t:'',you:false});a.q=title;a.t=ta.value;if(ta.value.trim())a.you=false;grow(ta);paintQuestions();persist()});
+  w.querySelector('.labyou').addEventListener('click',()=>{const a=S.answers[id]||(S.answers[id]={t:'',you:false});a.q=title;a.you=!a.you;paintQuestions();persist()});
+  qs.asks.push({id,title,w})});
+ d.querySelectorAll('[data-scale]').forEach((el,n)=>{const id=qid(el.getAttribute('data-scale'),'s',n),title=qTitle(el);
+  const num=(k,def)=>{const x=parseFloat(el.getAttribute(k));return Number.isFinite(x)?x:def};
+  const sc={id,title,min:num('data-min',0),max:num('data-max',10),step:num('data-step',1),left:el.getAttribute('data-left')||'',right:el.getAttribute('data-right')||''};
+  sc.start=num('data-value',(sc.min+sc.max)/2);
+  const w=d.createElement('div');w.className='labq';w.dataset.scale=id;
+  w.innerHTML=`<div class="labqh">Scale · <b>${esc(title)}</b></div><div class="labscale"><span class="end l">${esc(sc.left||sc.min)}</span><input type="range" min="${sc.min}" max="${sc.max}" step="${sc.step}" value="${sc.start}" aria-label="${esc(title)}"><span class="end r">${esc(sc.right||sc.max)}</span><output>not set yet: move the slider</output><button type="button" class="labkeep">Keep ${esc(String(sc.start))}</button></div>`;
+  el.after(w);
+  const r=w.querySelector('input');r.addEventListener('input',()=>{S.scales[id]=+r.value;paintQuestions();persist()});
+  w.querySelector('.labkeep').addEventListener('click',()=>{S.scales[id]=sc.start;paintQuestions();persist()});
+  qs.scales.push({...sc,w})});
+ d.querySelectorAll('[data-signoff] > li, [data-signoff] [data-line]').forEach((el,n)=>{if(el.querySelector('.labsign')||qs.lines.some(x=>x.el===el))return;
+  const id=qid(el.getAttribute('data-line'),'l',n),title=qTitle(el);
+  const w=d.createElement('div');w.className='labsign';w.dataset.line=id;
+  w.innerHTML=`<button type="button" data-s="ok" aria-pressed="false" aria-label="Sign off: ${esc(title)}">✓</button><button type="button" data-s="no" aria-pressed="false" aria-label="Not like this: ${esc(title)}">✗</button><input type="text" hidden aria-label="What should differ: ${esc(title)}" placeholder="What should differ? (becomes a named difference)">`;
+  el.append(w);
+  w.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const x=S.sign[id]||(S.sign[id]={ok:null,n:''});x.l=title;const want=b.dataset.s==='ok';x.ok=x.ok===want?null:want;paintQuestions();persist();if(x.ok===false)w.querySelector('input').focus()}));
+  const inp=w.querySelector('input');inp.addEventListener('input',()=>{const x=S.sign[id]||(S.sign[id]={ok:false,n:''});x.l=title;x.n=inp.value;paintQuestions();persist()});
+  qs.lines.push({id,title,el,w})});
+ d.querySelectorAll('[data-tuning]').forEach((el,n)=>{
+  const sits=(el.getAttribute('data-situations')||'These values').split(',').map(x=>x.trim()).filter(Boolean).slice(0,12);
+  const w=d.createElement('div');w.className='labtune';
+  w.setAttribute('role','group');w.setAttribute('aria-label','Tuning: pick the situation, set the sliders by eye, then save');
+  w.innerHTML=`<div class="labqh">Tuning · pick the situation, set the sliders by eye, then save</div><div class="labtrow"><div class="labrow labtsits" role="group" aria-label="Situation">${sits.map(x=>`<button type="button" data-sit="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div><div class="labrow"><button type="button" class="labtsave">Save these values</button><button type="button" class="labtback" hidden title="Put the saved values back">↺ Saved values</button></div></div><div class="saved" role="status"></div>`;
+  el.append(w);
+  const t={el,w,sits,sit:el.getAttribute('data-situation')||sits[0]};
+  w.querySelectorAll('[data-sit]').forEach(b=>b.addEventListener('click',()=>{t.sit=b.dataset.sit;el.setAttribute('data-situation',t.sit);el.dispatchEvent(new CustomEvent('lab:situation',{detail:t.sit,bubbles:true}));if(S.tune[t.sit])putBack(t);paintQuestions()}));
+  w.querySelector('.labtsave').addEventListener('click',()=>{S.tune[t.sit]=readTune(el);t.just=t.sit;paintQuestions();persist()});
+  w.querySelector('.labtback').addEventListener('click',()=>putBack(t));
+  qs.tunes.push(t)});
+}
+function readTune(el){const o={};el.querySelectorAll('[data-tune]').forEach(i=>{const k=i.getAttribute('data-tune');if(!k)return;
+ o[k]=i.type==='checkbox'?i.checked:i.type==='range'||i.type==='number'?+i.value:String(i.value).slice(0,80)});return o}
+function putBack(t){const vals=S.tune[t.sit];if(!vals)return;t.el.querySelectorAll('[data-tune]').forEach(i=>{const k=i.getAttribute('data-tune');if(!(k in vals))return;
+ if(i.type==='checkbox')i.checked=!!vals[k];else i.value=vals[k];i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})}
+function paintQuestions(){if(!doc)return;
+ for(const q of qs.asks){const a=S.answers[q.id]||{},ta=q.w.querySelector('textarea'),b=q.w.querySelector('.labyou');
+  if(ta.value!==(a.t||'')){ta.value=a.t||'';grow(ta)}b.setAttribute('aria-pressed',String(!!a.you));b.textContent=a.you?'✓ You decide':'You decide';
+  if(a.you||(a.t||'').trim())q.w.dataset.done='';else delete q.w.dataset.done}
+ for(const q of qs.scales){const v=S.scales[q.id],r=q.w.querySelector('input'),o=q.w.querySelector('output');
+  if(v!=null&&+r.value!==v)r.value=v;o.textContent=v==null?'not set yet: move the slider':`${v}`;q.w.querySelector('.labkeep').hidden=v!=null;if(v!=null)q.w.dataset.done='';else delete q.w.dataset.done}
+ for(const q of qs.lines){const x=S.sign[q.id]||{},inp=q.w.querySelector('input');
+  q.w.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(x.ok===(b.dataset.s==='ok'))));
+  inp.hidden=x.ok!==false;if(inp.value!==(x.n||''))inp.value=x.n||'';inp.classList.toggle('need',x.ok===false&&!(x.n||'').trim())}
+ for(const t of qs.tunes){t.w.querySelectorAll('[data-sit]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sit===t.sit)));
+  t.w.querySelector('.labtback').hidden=!S.tune[t.sit];
+  const sv=t.sits.filter(x=>S.tune[x]),left=t.sits.filter(x=>!S.tune[x]);
+  t.w.querySelector('.saved').innerHTML=(t.just?`<b>✓ ${esc(t.just)} saved.</b> `:'')+(sv.length?'Saved: '+sv.map(x=>`<b>✓ ${esc(x)}</b>`).join(' · '):'Nothing saved yet.')+(left.length&&sv.length?` · not yet: ${esc(left.join(', '))}`:'');t.just=null}
+ paintSummary()}
+/* what still holds "Decision made" back: unanswered open questions, unsigned spec lines, a ✗ without a note */
+const lbl=t=>/[?!.:]$/.test(t)?t:t+':';
+const cut=t=>t.length>60?t.slice(0,60).replace(/\s+\S*$/,'')+' …':t;
+function qOpen(){const out=[];if(overall()==='decline')return out; /* UX/UI review: a whole-page Decline waits for nothing */
+ for(const q of qs.asks){const a=S.answers[q.id]||{};if(!a.you&&!(a.t||'').trim())out.push({what:`answer "${cut(q.title)}" or tap You decide`})}
+ for(const q of qs.lines){const x=S.sign[q.id]||{};if(x.ok==null)out.push({what:`sign off "${cut(q.title)}"`});else if(x.ok===false&&!(x.n||'').trim())out.push({what:`say what should differ in "${cut(q.title)}"`})}
+ return out}
+function paintQSummary(qo){const b=doc&&doc.querySelector('.labfinal .labqs');if(!b)return;
+ const Q=qData(),rows=[];
+ for(const a of Q.answers)rows.push(`Open question · ${esc(lbl(a.question))} <b>${a.you_decide?'<i>You decide</i>':esc(a.answer.slice(0,120))}</b>`);
+ for(const x of Q.scales)rows.push(`Scale · ${esc(lbl(x.label))} <b>${x.value}</b>`);
+ if(qs.lines.length)rows.push(`Spec sign-off: <b>${Q.signoff.filter(x=>x.ok).length} ✓ · ${Q.signoff.filter(x=>!x.ok).length} ✗</b> of ${qs.lines.length}`);
+ const tn=Object.keys(Q.tuning);if(qs.tunes.length)rows.push(`Tuned values saved for: <b>${tn.length?esc(tn.join(', ')):'none yet'}</b>`);
+ if(qo.length)rows.push(`<span style="color:var(--lab-decline)">Still to do: ${esc(qo.map(q=>q.what).join('; '))}</span>`);
+ b.hidden=!rows.length;b.innerHTML=rows.join('<br>')}
+/* the answers in send order; only questions still on the page count (an old draft may hold more) */
+function qData(){
+ const answers=qs.asks.map(q=>{const a=S.answers[q.id]||{};return {id:q.id,question:q.title,answer:(a.t||'').trim(),you_decide:!!a.you&&!(a.t||'').trim()}}).filter(a=>a.answer||a.you_decide);
+ const scales=qs.scales.filter(q=>S.scales[q.id]!=null).map(q=>({id:q.id,label:q.title,value:S.scales[q.id],min:q.min,max:q.max,left:q.left,right:q.right}));
+ const signoff=qs.lines.filter(q=>(S.sign[q.id]||{}).ok!=null).map(q=>{const x=S.sign[q.id];return {id:q.id,line:q.title,ok:!!x.ok,note:x.ok?'':(x.n||'').trim()}});
+ const tuning={};for(const t of qs.tunes)for(const s of t.sits)if(S.tune[s])tuning[s]=S.tune[s];
+ return {answers,scales,signoff,tuning}}
+const qJson=Q=>({...(Q.answers.length?{answers:Q.answers}:{}),...(Q.scales.length?{scales:Q.scales}:{}),...(Q.signoff.length?{signoff:Q.signoff}:{}),...(Object.keys(Q.tuning).length?{tuning:Q.tuning}:{})});
 
 /* ---------- painting from state ---------- */
 function paintPoint(p){if(!doc)return;const w=doc.getElementById('lab-pt-'+p.id);if(!w)return;const e=S.points[p.id]||{};
@@ -180,9 +309,10 @@ function paintPoint(p){if(!doc)return;const w=doc.getElementById('lab-pt-'+p.id)
   ask.querySelector('.labshow').onclick=()=>showPrompt(p);
   ask.querySelector('.labforget').onclick=()=>{delete e.ask;paintPoint(p);persist()}}}
 function paintPicks(){if(!doc)return;
- doc.querySelectorAll('.opts[data-pick]').forEach(g=>{const grp=(g.getAttribute('data-pick')||'Option').trim().slice(0,80);g.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',String(S.picks[grp]===optValue(o))))});
+ doc.querySelectorAll('.opts[data-pick]').forEach(g=>{const grp=(g.getAttribute('data-pick')||'Option').trim().slice(0,80),cur=S.picks[grp];
+  g.querySelectorAll('.opt').forEach(o=>{const val=optValue(o);o.setAttribute('aria-pressed',String(Array.isArray(cur)?cur.includes(val):cur===val))})});
  const pp=doc.querySelector('.labfinal .labpicks');if(!pp)return;const e=Object.entries(S.picks);pp.hidden=!e.length;
- pp.innerHTML=e.map(([g,v])=>`Your pick · ${esc(g)}: <b>${esc(v)}</b>`).join('<br>')}
+ pp.innerHTML=e.map(([g,v])=>`${Array.isArray(v)?'Ticked':'Your pick'} · ${esc(g)}: <b>${esc(Array.isArray(v)?v.join(', '):v)}</b>`).join('<br>')}
 function orphans(){const on=new Set(pts.map(p=>p.id));return Object.entries(S.points).filter(([id,e])=>!on.has(id)&&(e.v||(e.c||'').trim()))}
 /* Accept and Decline close the issue, so they are only suggested when EVERY point says so;
    any Refine or Decline among the answered points suggests Refine; otherwise no suggestion yet. */
@@ -207,18 +337,19 @@ function paintSummary(){if(!doc)return;const f=doc.querySelector('.labfinal');if
  const oc=f.querySelector('.labc');if(oc.value!==(S.overall.c||'')){oc.value=S.overall.c||'';grow(oc)}
  /* Accept closes the issue: every point needs a verdict first */
  const blockAccept=ov==='accept'&&open>0;
+ const qo=qOpen();paintQSummary(qo);
  const rest=f.querySelector('.labrest');rest.hidden=!(open>0&&open<pts.length&&pts.length);rest.textContent=`✓ Accept the other ${pl(open)}`;
- const send=f.querySelector('.labsend');send.disabled=!ov||blockAccept||!sync.ready||sync.locked;
- send.textContent=!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
+ const send=f.querySelector('.labsend');send.disabled=!ov||blockAccept||!!qo.length||!sync.ready||sync.locked;
+ send.textContent=qo.length?`${qo.length} ${qo.length===1?'question':'questions'} still to answer (listed above)`:!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
  const lk=f.querySelector('.lablock');const d=sync.decided;
  lk.hidden=!(sync.locked||!sync.ready);
  lk.innerHTML=!sync.ready?'Checking the issue for your saved draft…':`<b>Already decided${d?`: ${esc(d.word)} (${esc(when(d.at))})`:''}.</b> This page is locked so nothing is sent twice. <button type="button" class="labunlock">Change the decision</button>`;
  const u=lk.querySelector('.labunlock');if(u)u.onclick=()=>{sync.unlocked=true;sync.locked=false;paintAll()};
  const off=!sync.ready||sync.locked;
- doc.querySelectorAll('.labpt button,.labpt textarea,.labfinal .labovr button,.labfinal textarea,.labfinal .labsave,.labfinal .labrest').forEach(x=>{x.disabled=off});
+ doc.querySelectorAll('.labpt button,.labpt textarea,.labfinal .labovr button,.labfinal textarea,.labfinal .labsave,.labfinal .labrest,.labq button,.labq textarea,.labq input,.labsign button,.labsign input,.labtune button').forEach(x=>{x.disabled=off});
 }
 const when=iso=>{try{return new Date(iso).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
-function paintAll(){pts.forEach(paintPoint);paintPicks();paintSummary();status()}
+function paintAll(){pts.forEach(paintPoint);paintPicks();paintQuestions();paintSummary();status()}
 function status(t){if(!hooks.status||!item)return;
  const done=pts.filter(p=>(S.points[p.id]||{}).v).length;
  hooks.status(t||[pts.length?`${done} of ${pts.length} points`:'',S.updated?`saved ${hhmm(S.updated)}`:''].filter(Boolean).join(' · '))}
@@ -279,10 +410,15 @@ function compose(v){
    lines.push(`- ${r.v?VERD[r.v].sym+' **'+VERD[r.v].word+'**':'– _no verdict_'} · ${md(r.title)}`+(c||dr?':':''));
    if(dr)lines.push(`  💬 _Interactive discussion held_ · ${(KIND[dr.kind]||KIND.iteration).word}:`,quoteLines(dr.result));
    if(c){if(dr)lines.push('  _Comment before the discussion:_');lines.push(quoteLines(c))}}}
- const pk=Object.entries(S.picks);if(pk.length){lines.push('');pk.forEach(([g,val])=>lines.push(`**Pick (${md(g)}):** ${md(val)}`))}
+ const pk=Object.entries(S.picks);if(pk.length){lines.push('');pk.forEach(([g,val])=>lines.push(Array.isArray(val)?`**Ticked (${md(g)}):** ${val.map(md).join(' · ')}`:`**Pick (${md(g)}):** ${md(val)}`))}
+ const Q=qData();
+ if(Q.answers.length){lines.push('','**Open questions**');for(const a of Q.answers){lines.push(`- ${md(a.question)}`);lines.push(a.you_decide?'  _You decide._':quoteLines(a.answer))}}
+ if(Q.scales.length){lines.push('','**Scales**');for(const x of Q.scales)lines.push(`- ${md(lbl(x.label))} **${x.value}** (${md(x.left||String(x.min))} ${x.min} … ${x.max} ${md(x.right||'')})`)}
+ if(Q.signoff.length){lines.push('','**Spec sign-off**');for(const x of Q.signoff){lines.push(`- ${x.ok?'✓':'✗'} ${md(x.line)}`);if(!x.ok)lines.push(quoteLines(x.note))}}
+ const tn=Object.entries(Q.tuning);if(tn.length){lines.push('','**Tuned values** (they go into the spec exactly)');for(const [sit,vals] of tn)lines.push(`- ${md(sit)}: ${Object.entries(vals).map(([k,val])=>'`'+md(k)+' = '+md(String(val))+'`').join(' · ')}`)}
  const data={v:1,page:item.id,issue:item.issue,verdict:v,suggested:suggestion(),comment:oc,
   points:rows.map(r=>{const o={id:r.id,title:r.title,verdict:r.v||null,comment:(r.c||'').trim()};const dr=disc[r.id];
-   if(dr)o.discussion={kind:dr.kind,result:dr.result,comment:dr.id};return o}),picks:S.picks};
+   if(dr)o.discussion={kind:dr.kind,result:dr.result,comment:dr.id};return o}),picks:S.picks,...qJson(Q)};
  lines.push('',`<!-- lab-decision ${hidden(data)} -->`);
  return lines.join('\n');
 }
@@ -290,6 +426,7 @@ let sending=false;
 async function send(){
  const it=item;const v=overall();if(!it||!v||sending||!sync.ready||sync.locked){if(it&&!v)msg('Choose Accept, Refine or Decline for the whole page first.','bad');return}
  if(v==='accept'&&openPoints().length){msg('Accept closes the issue: give every point a verdict first.','bad');return}
+ const qo=qOpen();if(qo.length){msg(`First: ${qo.map(q=>q.what).join('; ')}.`,'bad');return}
  const b=doc.querySelector('.labfinal .labsend');b.disabled=true;sending=true;msg('Sending…');
  let res,r;
  try{r=await stillCurrent(it);if(!r){sending=false;return}res=await Lab.decide(it.issue,v,compose(v))}
@@ -323,7 +460,8 @@ function prompt(p){const e=S.points[p.id]||{},own=ownerOf(p),L=[];
  const d=disc[p.id];if(d)L.push('## An earlier discussion on this point agreed',`${(KIND[d.kind]||KIND.iteration).word}: ${d.result}`,'');
  const other=pts.filter(q=>q!==p).map(q=>{const x=S.points[q.id]||{},dq=disc[q.id];
   return `- ${q.title}: ${x.v?VERD[x.v].word:'no verdict yet'}${dq?` · discussion agreed (${(KIND[dq.kind]||KIND.iteration).short}): ${dq.result}`:''}${(x.c||'').trim()?` · my comment: ${x.c.trim()}`:''}`});
- const pk=Object.entries(S.picks).map(([g,v])=>`- Pick (${g}): ${v}`);
+ const pk=Object.entries(S.picks).map(([g,v])=>`- ${Array.isArray(v)?'Ticked':'Pick'} (${g}): ${Array.isArray(v)?v.join(', '):v}`);
+ for(const a of qData().answers)pk.push(`- Open question "${a.question}": ${a.you_decide?'you decide':a.answer}`);
  L.push('## Already judged on this page (my draft so far)',...(other.length?other:['- (no other points)']),...pk);
  if((S.overall.c||'').trim())L.push(`- Overall comment so far: ${S.overall.c.trim()}`);
  L.push('','## How this ends',
@@ -360,7 +498,7 @@ window.LabDecide={
    if(S.base!=null&&S.base!==r.base){if(hasContent(S))note=`a decision was sent on ${when(r.decided&&r.decided.at)}, so your older draft in this browser was cleared`;S=blank(i,r.base);ls.set(key(i),null)}
    if(S.base==null)S.base=r.base;
    const ds=r.draft&&r.draft.state;
-   if(ds&&(ds.base==null||ds.base===r.base)){if((ds.updated||'')>(S.updated||'')){S={...ds,base:r.base};ls.set(key(i),JSON.stringify(S));note=note||'draft loaded from the issue'}}
+   if(ds&&(ds.base==null||ds.base===r.base)){if((ds.updated||'')>(S.updated||'')){S=norm({...ds,base:r.base});ls.set(key(i),JSON.stringify(S));note=note||'draft loaded from the issue'}}
    else if(r.draft){try{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${r.draft.id}`,{method:'DELETE'})}catch(e){}}
    takeDisc(r);
    sync={ready:true,decided:r.decided,locked:!!r.closedBy&&!hasContent(S),unlocked:false};
