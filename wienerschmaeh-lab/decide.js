@@ -150,8 +150,11 @@ const CSS=`
 .labsign input.need{border-color:var(--lab-decline)}
 .labtune{position:sticky;bottom:0;z-index:5;margin:12px 0;padding:10px 12px;border:2px solid var(--accent,light-dark(#8b2a1c,#d97a62));border-radius:12px;background:var(--card,light-dark(#fffdf7,#221d16));display:grid;gap:8px;box-shadow:0 -4px 14px rgb(0 0 0/.12)}
 .labtune .labrow button{min-height:44px;font-size:15px;padding:0 14px}
-.labtune .labrow button[aria-pressed=true]{border:2px solid var(--accent,light-dark(#8b2a1c,#d97a62))}
-.labtune .labrow button.labtsave{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labtune .labrow button[aria-pressed=true]{background:var(--accent,light-dark(#8b2a1c,#d97a62));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labtune .labrow button.labtsave{background:var(--ok,light-dark(#2f7a3a,#6cc47a));border-color:transparent;color:light-dark(#fff,#17140f)}
+.labtune .labtrow{display:grid;gap:8px}
+@media(max-width:600px){.labtune{padding:6px 8px;gap:4px}.labtune>.labqh{display:none}.labtune .labtrow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto}.labtune .labtrow .labrow{flex-wrap:nowrap;gap:4px}.labtune .labrow button{min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap}.labtune .saved{font-size:12px}}
+.labscale .labkeep{grid-column:1/-1;justify-self:center;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line,light-dark(#d6c9b1,#3d3428));background:var(--bg,light-dark(#f6f0e3,#17140f));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif}
 .labtune .saved{font-size:13px;color:var(--muted,light-dark(#6b5d4c,#a99a84))}
 .labtune .saved b{color:var(--ok,light-dark(#2f7a3a,#6cc47a))}
 `;
@@ -219,9 +222,10 @@ function injectQuestions(d){
   const sc={id,title,min:num('data-min',0),max:num('data-max',10),step:num('data-step',1),left:el.getAttribute('data-left')||'',right:el.getAttribute('data-right')||''};
   sc.start=num('data-value',(sc.min+sc.max)/2);
   const w=d.createElement('div');w.className='labq';w.dataset.scale=id;
-  w.innerHTML=`<div class="labqh">Scale · <b>${esc(title)}</b></div><div class="labscale"><span class="end l">${esc(sc.left||sc.min)}</span><input type="range" min="${sc.min}" max="${sc.max}" step="${sc.step}" value="${sc.start}" aria-label="${esc(title)}"><span class="end r">${esc(sc.right||sc.max)}</span><output>not set yet: move the slider</output></div>`;
+  w.innerHTML=`<div class="labqh">Scale · <b>${esc(title)}</b></div><div class="labscale"><span class="end l">${esc(sc.left||sc.min)}</span><input type="range" min="${sc.min}" max="${sc.max}" step="${sc.step}" value="${sc.start}" aria-label="${esc(title)}"><span class="end r">${esc(sc.right||sc.max)}</span><output>not set yet: move the slider</output><button type="button" class="labkeep">Keep ${esc(String(sc.start))}</button></div>`;
   el.after(w);
   const r=w.querySelector('input');r.addEventListener('input',()=>{S.scales[id]=+r.value;paintQuestions();persist()});
+  w.querySelector('.labkeep').addEventListener('click',()=>{S.scales[id]=sc.start;paintQuestions();persist()});
   qs.scales.push({...sc,w})});
  d.querySelectorAll('[data-signoff] > li, [data-signoff] [data-line]').forEach((el,n)=>{if(el.querySelector('.labsign')||qs.lines.some(x=>x.el===el))return;
   const id=qid(el.getAttribute('data-line'),'l',n),title=qTitle(el);
@@ -234,11 +238,11 @@ function injectQuestions(d){
  d.querySelectorAll('[data-tuning]').forEach((el,n)=>{
   const sits=(el.getAttribute('data-situations')||'These values').split(',').map(x=>x.trim()).filter(Boolean).slice(0,12);
   const w=d.createElement('div');w.className='labtune';
-  w.innerHTML=`<div class="labqh">Tuning · pick the situation, set the sliders by eye, then save</div><div class="labrow labtsits" role="group" aria-label="Situation">${sits.map(x=>`<button type="button" data-sit="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div><div class="labrow"><button type="button" class="labtsave">Save these values</button><button type="button" class="labtback" hidden>Put the saved values back</button></div><div class="saved"></div>`;
+  w.innerHTML=`<div class="labqh">Tuning · pick the situation, set the sliders by eye, then save</div><div class="labtrow"><div class="labrow labtsits" role="group" aria-label="Situation">${sits.map(x=>`<button type="button" data-sit="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div><div class="labrow"><button type="button" class="labtsave">Save these values</button><button type="button" class="labtback" hidden title="Put the saved values back">↺ Saved values</button></div></div><div class="saved" role="status"></div>`;
   el.append(w);
   const t={el,w,sits,sit:el.getAttribute('data-situation')||sits[0]};
   w.querySelectorAll('[data-sit]').forEach(b=>b.addEventListener('click',()=>{t.sit=b.dataset.sit;el.setAttribute('data-situation',t.sit);el.dispatchEvent(new CustomEvent('lab:situation',{detail:t.sit,bubbles:true}));if(S.tune[t.sit])putBack(t);paintQuestions()}));
-  w.querySelector('.labtsave').addEventListener('click',()=>{S.tune[t.sit]=readTune(el);paintQuestions();persist();msg(`Saved the values for ${t.sit}.`,'ok')});
+  w.querySelector('.labtsave').addEventListener('click',()=>{S.tune[t.sit]=readTune(el);t.just=t.sit;paintQuestions();persist()});
   w.querySelector('.labtback').addEventListener('click',()=>putBack(t));
   qs.tunes.push(t)});
 }
@@ -251,24 +255,25 @@ function paintQuestions(){if(!doc)return;
   if(ta.value!==(a.t||'')){ta.value=a.t||'';grow(ta)}b.setAttribute('aria-pressed',String(!!a.you));b.textContent=a.you?'✓ You decide':'You decide';
   if(a.you||(a.t||'').trim())q.w.dataset.done='';else delete q.w.dataset.done}
  for(const q of qs.scales){const v=S.scales[q.id],r=q.w.querySelector('input'),o=q.w.querySelector('output');
-  if(v!=null&&+r.value!==v)r.value=v;o.textContent=v==null?'not set yet: move the slider':`${v}`;if(v!=null)q.w.dataset.done='';else delete q.w.dataset.done}
+  if(v!=null&&+r.value!==v)r.value=v;o.textContent=v==null?'not set yet: move the slider':`${v}`;q.w.querySelector('.labkeep').hidden=v!=null;if(v!=null)q.w.dataset.done='';else delete q.w.dataset.done}
  for(const q of qs.lines){const x=S.sign[q.id]||{},inp=q.w.querySelector('input');
   q.w.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(x.ok===(b.dataset.s==='ok'))));
   inp.hidden=x.ok!==false;if(inp.value!==(x.n||''))inp.value=x.n||'';inp.classList.toggle('need',x.ok===false&&!(x.n||'').trim())}
  for(const t of qs.tunes){t.w.querySelectorAll('[data-sit]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sit===t.sit)));
   t.w.querySelector('.labtback').hidden=!S.tune[t.sit];
-  const sv=t.sits.filter(x=>S.tune[x]);t.w.querySelector('.saved').innerHTML=sv.length?'Saved: '+sv.map(x=>`<b>✓ ${esc(x)}</b>`).join(' · '):'Nothing saved yet.'}
+  const sv=t.sits.filter(x=>S.tune[x]),left=t.sits.filter(x=>!S.tune[x]);
+  t.w.querySelector('.saved').innerHTML=(t.just?`<b>✓ ${esc(t.just)} saved.</b> `:'')+(sv.length?'Saved: '+sv.map(x=>`<b>✓ ${esc(x)}</b>`).join(' · '):'Nothing saved yet.')+(left.length&&sv.length?` · not yet: ${esc(left.join(', '))}`:'');t.just=null}
  paintSummary()}
 /* what still holds "Decision made" back: unanswered open questions, unsigned spec lines, a ✗ without a note */
 const lbl=t=>/[?!.:]$/.test(t)?t:t+':';
 const cut=t=>t.length>60?t.slice(0,60).replace(/\s+\S*$/,'')+' …':t;
-function qOpen(){const out=[];
+function qOpen(){const out=[];if(overall()==='decline')return out; /* UX/UI review: a whole-page Decline waits for nothing */
  for(const q of qs.asks){const a=S.answers[q.id]||{};if(!a.you&&!(a.t||'').trim())out.push({what:`answer "${cut(q.title)}" or tap You decide`})}
  for(const q of qs.lines){const x=S.sign[q.id]||{};if(x.ok==null)out.push({what:`sign off "${cut(q.title)}"`});else if(x.ok===false&&!(x.n||'').trim())out.push({what:`say what should differ in "${cut(q.title)}"`})}
  return out}
 function paintQSummary(qo){const b=doc&&doc.querySelector('.labfinal .labqs');if(!b)return;
  const Q=qData(),rows=[];
- for(const a of Q.answers)rows.push(`Open question · ${esc(lbl(a.question))} <b>${a.you_decide?'you decide':esc(a.answer.slice(0,120))}</b>`);
+ for(const a of Q.answers)rows.push(`Open question · ${esc(lbl(a.question))} <b>${a.you_decide?'<i>You decide</i>':esc(a.answer.slice(0,120))}</b>`);
  for(const x of Q.scales)rows.push(`Scale · ${esc(lbl(x.label))} <b>${x.value}</b>`);
  if(qs.lines.length)rows.push(`Spec sign-off: <b>${Q.signoff.filter(x=>x.ok).length} ✓ · ${Q.signoff.filter(x=>!x.ok).length} ✗</b> of ${qs.lines.length}`);
  const tn=Object.keys(Q.tuning);if(qs.tunes.length)rows.push(`Tuned values saved for: <b>${tn.length?esc(tn.join(', ')):'none yet'}</b>`);
