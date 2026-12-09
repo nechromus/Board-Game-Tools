@@ -4,7 +4,9 @@
 # - `decision: refine`   → `status: in progress` (a new page version is due) + a short comment
 # - `decision: accepted` / `decision: declined` → status labels removed (the Lab closes the issue → Done)
 # - `status: in review`  → posts the review checklist from team/README.md as a comment
-# Every 5 minutes it reads the label events of the last 2 hours. Each rule checks the issue's current state, so a
+# GitHub starts schedules late (the board sync's 15-min schedule ran about twice a day), so the Lab starts a run
+# after each verdict and threads start one after setting `status: in review` (workflow_dispatch, WienerSchmaeh team/README.md).
+# Every 5 minutes (as GitHub allows) it reads the label events of the last 2 hours. Each rule checks the issue's current state, so a
 # second look at the same event does nothing: a verdict acts only if no `status:` label was added after it, and the
 # checklist is posted only if there is none since the latest `status: in review`.
 #

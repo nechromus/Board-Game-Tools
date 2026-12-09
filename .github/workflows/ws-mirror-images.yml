@@ -3,7 +3,8 @@
 # It runs here, in the public repo, because public repos get Actions minutes for free (WienerSchmaeh #503);
 # the private repo's mirror-images.yml is a manual fallback only.
 #
-# Every 10 minutes it looks for pushes of the last 30 minutes to `claude/**` branches that changed a
+# GitHub starts schedules late (often hours), so a thread that pushes a list starts a run for its branch
+# (workflow_dispatch with `branch`, WienerSchmaeh tools/mirror/README.md). Every 10 minutes (as GitHub allows) it looks for pushes of the last 30 minutes to `claude/**` branches that changed a
 # tools/mirror/*.txt list, downloads each image that isn't there yet into art/mirror/<set>/ and commits them back
 # onto the same branch. A manual run can name one branch instead. Files already there are skipped, so a second look
 # at the same push does nothing.

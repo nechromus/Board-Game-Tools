@@ -80,12 +80,17 @@
   const VERDICT={accept:{label:'decision: accepted',word:'Accepted',close:true},
                  decline:{label:'decision: declined',word:'Declined',close:true},
                  refine:{label:'decision: refine',word:'Refine',close:false}};
+  /* The project's ticket flow runs on a schedule in this public repo (WienerSchmaeh #503), and GitHub runs schedules late,
+     so after a verdict ask for a run now. Best effort: a key that can't start workflows here just skips it. */
+  const FLOW=HUB.flow!==undefined?HUB.flow:(APP==='nechromus/WienerSchmaeh'?'ws-ticket-flow.yml':'');
+  function kickFlow(){if(FLOW)gh(`/repos/nechromus/Board-Game-Tools/actions/workflows/${FLOW}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main'})}).catch(()=>{})}
   async function decide(issue,verdict,comment){
     const v=VERDICT[verdict]; if(!v) throw new Error('Unknown verdict');
     await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
     const cur=await gh(`/repos/${APP}/issues/${issue}`);
     const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
     await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});
+    kickFlow();
     return v;
   }
   /* the private project profile (project.json in the repo): packages, shelves, roles, modules. null when there is none */
