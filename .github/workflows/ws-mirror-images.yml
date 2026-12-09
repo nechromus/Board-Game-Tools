@@ -1,0 +1,121 @@
+# Mirrors images into the private WienerSchmaeh repo from hosts that Claude cloud sessions can't reach (the OpenArt
+# CDN, WienerSchmaeh #281; Wikimedia and museum open-access images, D050 #521). How to use it: tools/mirror/README.md there.
+# It runs here, in the public repo, because public repos get Actions minutes for free (WienerSchmaeh #503);
+# the private repo's mirror-images.yml is a manual fallback only.
+#
+# Every 10 minutes it looks for pushes of the last 30 minutes to `claude/**` branches that changed a
+# tools/mirror/*.txt list, downloads each image that isn't there yet into art/mirror/<set>/ and commits them back
+# onto the same branch. A manual run can name one branch instead. Files already there are skipped, so a second look
+# at the same push does nothing.
+#
+# Safety:
+# - Only schedule and manual triggers: no pull_request or issue triggers, so nothing from outside can run it.
+# - Same token as ws-board-sync.yml: environment "board-sync" (main only), secret PROJECT_TOKEN.
+# - Only allowed image hosts, only plain file names, 30 MB a file, and the answer must be an image.
+# - The log prints counts only, never branch, file or set names: this repo and its logs are public.
+name: WienerSchmaeh mirror images
+on:
+  schedule:
+    - cron: "4-54/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "A claude/** branch of WienerSchmaeh to mirror now (empty = look at recent pushes)"
+        required: false
+concurrency:
+  group: ws-mirror-images
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: board-sync
+    env:
+      HAS_TOKEN: ${{ secrets.PROJECT_TOKEN != '' }}
+    steps:
+      - name: No token yet
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::No PROJECT_TOKEN in the board-sync environment yet, nothing mirrored."
+      - name: Find branches with new lists
+        id: find
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/github-script@v7
+        env:
+          BRANCH: ${{ inputs.branch }}
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const owner = 'nechromus', repo = 'WienerSchmaeh';
+            const ok = b => /^claude\/[A-Za-z0-9._\/-]+$/.test(b) && !b.includes('..');
+            const out = new Set();
+            if (process.env.BRANCH) {
+              if (!ok(process.env.BRANCH)) { core.setFailed('Not a claude/** branch name.'); return; }
+              out.add(process.env.BRANCH);
+            } else {
+              const since = Date.now() - 30 * 60 * 1000;
+              const data = [];
+              for (let page = 1; page <= 3; page++) {  // the events API keeps at most 300
+                const { data: d } = await github.rest.activity.listRepoEvents({ owner, repo, per_page: 100, page });
+                data.push(...d);
+                if (!d.length || Date.parse(d[d.length - 1].created_at) < since) break;
+              }
+              const pushes = data.filter(e => e.type === 'PushEvent' && Date.parse(e.created_at) >= since && e.payload.ref && e.payload.ref.startsWith('refs/heads/claude/'));
+              for (const e of pushes) {
+                const branch = e.payload.ref.slice('refs/heads/'.length);
+                if (out.has(branch) || !ok(branch)) continue;
+                const base = /^0+$/.test(e.payload.before || '') ? 'main' : e.payload.before;
+                try {
+                  const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${base}...${e.payload.head}`, per_page: 300 });
+                  if ((cmp.files || []).some(f => /^tools\/mirror\/[^/]+\.txt$/.test(f.filename) && f.status !== 'removed')) out.add(branch);
+                } catch (err) { /* branch or commit gone: nothing to do */ }
+              }
+            }
+            core.setOutput('branches', [...out].join(' '));
+            core.notice(`Mirror: ${out.size} branches to look at.`);
+      - name: Download and commit
+        if: env.HAS_TOKEN == 'true' && steps.find.outputs.branches != ''
+        env:
+          TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          BRANCHES: ${{ steps.find.outputs.branches }}
+        run: |
+          set -eu
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          total=0
+          for branch in $BRANCHES; do
+            rm -rf ws
+            git -c http.extraheader="$auth" clone -q --depth 1 --filter=blob:none --no-checkout --branch "$branch" https://github.com/nechromus/WienerSchmaeh.git ws || continue
+            cd ws
+            git sparse-checkout set --no-cone /tools/mirror/ /art/mirror/
+            git checkout -q
+            got=0
+            for list in tools/mirror/*.txt; do
+              [ -f "$list" ] || continue
+              dir="art/mirror/$(basename "$list" .txt)"
+              mkdir -p "$dir"
+              while read -r name url; do
+                case "$name" in ''|\#*) continue;; esac
+                case "$name" in *[!A-Za-z0-9._-]*|.*) echo "::warning::a list has a bad file name"; continue;; esac
+                case "$url" in
+                  https://cdn.openart.ai/*|https://upload.wikimedia.org/*|https://sammlung.wienmuseum.at/*|https://api.nga.gov/*|https://media.nga.gov/*|https://images.metmuseum.org/*) ;;
+                  *) echo "::warning::a list names a host that isn't allowed"; continue;;
+                esac
+                [ -f "$dir/$name" ] && continue
+                # Wikimedia refuses clients without a descriptive User-Agent; a page instead of a picture is refused here
+                type=$(curl -fsSL --max-filesize 30000000 -A "image-mirror/1.0 (GitHub Actions)" -w '%{content_type}' -o "$dir/$name" "$url" 2>/dev/null) || { echo "::warning::a download failed"; rm -f "$dir/$name"; continue; }
+                case "$type" in image/*) got=$((got+1));; *) echo "::warning::a download was not an image"; rm -f "$dir/$name";; esac
+              done < "$list"
+            done
+            if [ "$got" -gt 0 ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+              git add art/mirror
+              git commit -q -m "Mirror images (tools/mirror)"
+              git -c http.extraheader="$auth" push -q origin "HEAD:$branch" || echo "::warning::a push failed (the branch moved on; the next run tries again)"
+            fi
+            total=$((total+got))
+            cd ..
+          done
+          echo "::notice::Mirror: $total images added."
