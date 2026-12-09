@@ -1,0 +1,105 @@
+# Moves WienerSchmaeh tickets on verdicts and review requests, so nobody does it by hand.
+# It runs here, in the public repo, because public repos get Actions minutes for free (WienerSchmaeh #503);
+# the private repo's ticket-flow.yml reacted to every label event and is now off.
+# - `decision: refine`   → `status: in progress` (a new page version is due) + a short comment
+# - `decision: accepted` / `decision: declined` → status labels removed (the Lab closes the issue → Done)
+# - `status: in review`  → posts the review checklist from team/README.md as a comment
+# Every 5 minutes it reads the label events of the last 2 hours. Each rule checks the issue's current state, so a
+# second look at the same event does nothing: a verdict acts only if no `status:` label was added after it, and the
+# checklist is posted only if there is none since the latest `status: in review`.
+#
+# Safety:
+# - Only schedule and manual triggers: no pull_request or issue triggers, so nothing from outside can run it.
+# - Same token as ws-board-sync.yml: environment "board-sync" (main only), secret PROJECT_TOKEN.
+#   Comments and label changes show as made by the token's owner.
+# - The log prints counts only, never issue numbers, titles or text: this repo and its logs are public.
+name: WienerSchmaeh ticket flow
+on:
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: ws-ticket-flow
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  flow:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: board-sync
+    env:
+      HAS_TOKEN: ${{ secrets.PROJECT_TOKEN != '' }}
+    steps:
+      - name: No token yet
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::No PROJECT_TOKEN in the board-sync environment yet, nothing done."
+      - name: Move tickets
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const owner = 'nechromus', repo = 'WienerSchmaeh';  // the private game repo; this public repo only runs the flow
+            const WINDOW_MS = 2 * 60 * 60 * 1000;
+            const since = Date.now() - WINDOW_MS;
+            const isFlow = n => n.startsWith('decision:') || n === 'status: in review';
+
+            // 1. Issues with a relevant label event in the window (repo events come newest first).
+            const nrs = new Set();
+            for (let page = 1; page <= 10; page++) {
+              const { data } = await github.rest.issues.listEventsForRepo({ owner, repo, per_page: 100, page });
+              for (const e of data) if (e.event === 'labeled' && e.label && isFlow(e.label.name) && Date.parse(e.created_at) >= since && !e.issue.pull_request) nrs.add(e.issue.number);
+              if (!data.length || Date.parse(data[data.length - 1].created_at) < since) break;
+            }
+
+            let checklist = null;
+            const getChecklist = async () => {
+              if (checklist) return checklist;
+              const { data } = await github.rest.repos.getContent({ owner, repo, path: 'team/README.md', ref: 'main' });
+              const md = Buffer.from(data.content, 'base64').toString('utf8');
+              const m = md.match(/## Review checklist\n([\s\S]*?)(\n## |$)/);
+              return (checklist = m ? m[1].trim() : '- [ ] see team/README.md');
+            };
+
+            let refined = 0, cleared = 0, reviews = 0;
+            for (const issue_number of nrs) {
+              const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number });
+              if (issue.state !== 'open') continue;
+              const labels = issue.labels.map(l => (typeof l === 'string' ? l : l.name));
+              const statusLabels = labels.filter(n => n.startsWith('status: '));
+              const events = (await github.paginate(github.rest.issues.listEvents, { owner, repo, issue_number, per_page: 100 })).filter(e => e.event === 'labeled' && e.label);
+              const lastAdded = pred => events.filter(e => pred(e.label.name)).reduce((t, e) => Math.max(t, Date.parse(e.created_at)), 0);
+              const lastStatus = lastAdded(n => n.startsWith('status: '));
+              const drop = async keep => { for (const n of statusLabels) if (n !== keep) await github.rest.issues.removeLabel({ owner, repo, issue_number, name: n }).catch(() => {}); };
+
+              // A verdict acts once: only while no status label was added after it.
+              const verdict = ['decision: refine', 'decision: accepted', 'decision: declined']
+                .filter(n => labels.includes(n))
+                .map(n => ({ n, t: lastAdded(x => x === n) }))
+                .sort((a, b) => b.t - a.t)[0];
+              if (verdict && verdict.t > lastStatus) {
+                if (verdict.n === 'decision: refine') {
+                  await drop('status: in progress');
+                  await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['status: in progress'] });
+                  await github.rest.issues.createComment({ owner, repo, issue_number, body: 'Refine: moved back to **In progress**. Next: a new version of the page with a "What changed" box, then peer review again.' });
+                  refined++;
+                } else if (statusLabels.length) {
+                  await drop(null);
+                  cleared++;
+                }
+                continue;
+              }
+
+              // Review checklist once per `status: in review`.
+              if (labels.includes('status: in review')) {
+                const t = lastAdded(n => n === 'status: in review');
+                if (Date.now() - t > WINDOW_MS) continue;
+                const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, since: new Date(t - 1000).toISOString(), per_page: 100 });
+                if (comments.some(c => c.body.startsWith('**Peer review** (checklist'))) continue;
+                await drop('status: in review');
+                await github.rest.issues.createComment({ owner, repo, issue_number, body: `**Peer review** (checklist from team/README.md). Reviewer: answer with \`Review: pass\` or \`Review: changes\` and concrete points.\n\n${await getChecklist()}` });
+                reviews++;
+              }
+            }
+            core.notice(`Ticket flow: ${nrs.size} issues looked at, ${refined} refined, ${cleared} verdicts cleared, ${reviews} checklists posted.`);
