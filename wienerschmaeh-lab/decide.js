@@ -349,7 +349,7 @@ function paintSummary(){if(!doc)return;const f=doc.querySelector('.labfinal');if
  const rest=f.querySelector('.labrest');rest.hidden=!(open>0&&open<pts.length&&pts.length);rest.textContent=`✓ Accept the other ${pl(open)}`;
  const send=f.querySelector('.labsend');send.disabled=!ov||blockAccept||!!qo.length||!sync.ready||sync.locked;
  const gq=f.querySelector('.labgoq');gq.hidden=!qo.length||sync.locked;gq.textContent=`↓ Go to the ${qo.length===1?'open question':'first of '+qo.length+' open questions'}`;gq.onclick=()=>goQ(0);
- send.textContent=qo.length?`${qo.length} ${qo.length===1?'question':'questions'} still to answer (listed above)`:!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
+ send.textContent=qo.length?`${qo.length} ${qo.length===1?'question':'questions'} still to answer (tap one above to go there)`:!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
  const lk=f.querySelector('.lablock');const d=sync.decided;
  lk.hidden=!(sync.locked||!sync.ready);
  lk.innerHTML=!sync.ready?'Checking the issue for your saved draft…':`<b>Already decided${d?`: ${esc(d.word)} (${esc(when(d.at))})`:''}.</b> This page is locked so nothing is sent twice. <button type="button" class="labunlock">Change the decision</button>`;
