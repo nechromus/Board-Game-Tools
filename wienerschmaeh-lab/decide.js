@@ -127,6 +127,9 @@ const CSS=`
 .labask{font-size:14px;border:1px dashed var(--accent,light-dark(#8b2a1c,#d97a62));border-radius:8px;padding:8px 10px;display:grid;gap:6px}
 .labask textarea{font-size:13px;min-height:120px}
 .labask .labrow button{min-height:40px;font-size:14px;padding:0 12px}
+@keyframes labflash{0%,60%{box-shadow:0 0 0 4px var(--accent,light-dark(#8b2a1c,#d97a62))}100%{box-shadow:0 0 0 0 transparent}}
+.labflash{animation:labflash 1.6s ease-out;border-radius:12px}
+.labrow button.labgoq{border-color:var(--accent,light-dark(#8b2a1c,#d97a62));color:var(--accent,light-dark(#8b2a1c,#d97a62))}
 :root{--lab-refine:light-dark(#9a6a12,#b8862a);--lab-decline:light-dark(#a3322b,#c0504a)}
 .labq{margin:10px 0 14px;padding:10px 12px 12px;border:1.5px dashed var(--accent,light-dark(#8b2a1c,#d97a62));border-radius:12px;background:var(--card,light-dark(#fffdf7,#221d16));display:grid;gap:8px}
 .labq[data-done]{border-style:solid;border-color:var(--ok,light-dark(#2f7a3a,#6cc47a))}
@@ -182,7 +185,7 @@ function inject(d){
  <div><p class="labh"><b>Whole page</b> <span class="labsug"></span></p><div class="labv labovr" role="group" aria-label="Verdict on the whole page" style="margin-top:6px">${vButtons()}</div></div>
  <p class="labh lablock" hidden></p>
  <textarea class="labc" rows="3" aria-label="Overall comment" placeholder="Overall comment (optional): read in the context of this page"></textarea>
- <div class="labrow"><button type="button" class="labrest" hidden></button><button type="button" class="labsave">Save draft</button><button type="button" class="labsend" disabled>Decision made</button></div>
+ <div class="labrow"><button type="button" class="labrest" hidden></button><button type="button" class="labgoq" hidden></button><button type="button" class="labsave">Save draft</button><button type="button" class="labsend" disabled>Decision made</button></div>
  <p class="labmsg" role="status"></p>
  <p class="labh">Your choices are kept in this browser as you go. <b style="font-size:13px">Save draft</b> also keeps a copy on issue #${esc(item.issue)}, so you can carry on later or on another device. Nothing reaches the team until you press <b style="font-size:13px">Decision made</b>.</p>`;
  const asks=d.querySelectorAll('.ask');const last=asks[asks.length-1];
@@ -269,17 +272,22 @@ function paintQuestions(){if(!doc)return;
 const lbl=t=>/[?!.:]$/.test(t)?t:t+':';
 const cut=t=>t.length>60?t.slice(0,60).replace(/\s+\S*$/,'')+' …':t;
 function qOpen(){const out=[];if(overall()==='decline')return out; /* UX/UI review: a whole-page Decline waits for nothing */
- for(const q of qs.asks){const a=S.answers[q.id]||{};if(!a.you&&!(a.t||'').trim())out.push({what:`answer "${cut(q.title)}" or tap You decide`})}
- for(const q of qs.lines){const x=S.sign[q.id]||{};if(x.ok==null)out.push({what:`sign off "${cut(q.title)}"`});else if(x.ok===false&&!(x.n||'').trim())out.push({what:`say what should differ in "${cut(q.title)}"`})}
+ for(const q of qs.asks){const a=S.answers[q.id]||{};if(!a.you&&!(a.t||'').trim())out.push({what:`answer "${cut(q.title)}" or tap You decide`,w:q.w})}
+ for(const q of qs.lines){const x=S.sign[q.id]||{};if(x.ok==null)out.push({what:`sign off "${cut(q.title)}"`,w:q.el});else if(x.ok===false&&!(x.n||'').trim())out.push({what:`say what should differ in "${cut(q.title)}"`,w:q.el})}
  return out}
+/* André (#1318 verdict): when questions are still open, jump straight to them */
+function goQ(n){const q=qOpen()[n||0];if(!q||!q.w)return;q.w.scrollIntoView({behavior:'smooth',block:'center'});
+ const f=q.w.querySelector('textarea,input:not([hidden]),button');if(f)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(e){}},350);
+ q.w.classList.remove('labflash');void q.w.offsetWidth;q.w.classList.add('labflash')}
 function paintQSummary(qo){const b=doc&&doc.querySelector('.labfinal .labqs');if(!b)return;
  const Q=qData(),rows=[];
  for(const a of Q.answers)rows.push(`Open question · ${esc(lbl(a.question))} <b>${a.you_decide?'<i>You decide</i>':esc(a.answer.slice(0,120))}</b>`);
  for(const x of Q.scales)rows.push(`Scale · ${esc(lbl(x.label))} <b>${x.value}</b>`);
  if(qs.lines.length)rows.push(`Spec sign-off: <b>${Q.signoff.filter(x=>x.ok).length} ✓ · ${Q.signoff.filter(x=>!x.ok).length} ✗</b> of ${qs.lines.length}`);
  const tn=Object.keys(Q.tuning);if(qs.tunes.length)rows.push(`Tuned values saved for: <b>${tn.length?esc(tn.join(', ')):'none yet'}</b>`);
- if(qo.length)rows.push(`<span style="color:var(--lab-decline)">Still to do: ${esc(qo.map(q=>q.what).join('; '))}</span>`);
- b.hidden=!rows.length;b.innerHTML=rows.join('<br>')}
+ if(qo.length)rows.push(`<span style="color:var(--lab-decline)">Still to do: ${qo.map((q,i)=>`<a href="#" data-goq="${i}" style="color:inherit">${esc(q.what)}</a>`).join('; ')}</span>`);
+ b.hidden=!rows.length;b.innerHTML=rows.join('<br>');
+ b.querySelectorAll('[data-goq]').forEach(a=>a.onclick=e=>{e.preventDefault();goQ(+a.dataset.goq)})}
 /* the answers in send order; only questions still on the page count (an old draft may hold more) */
 function qData(){
  const answers=qs.asks.map(q=>{const a=S.answers[q.id]||{};return {id:q.id,question:q.title,answer:(a.t||'').trim(),you_decide:!!a.you&&!(a.t||'').trim()}}).filter(a=>a.answer||a.you_decide);
@@ -340,7 +348,8 @@ function paintSummary(){if(!doc)return;const f=doc.querySelector('.labfinal');if
  const qo=qOpen();paintQSummary(qo);
  const rest=f.querySelector('.labrest');rest.hidden=!(open>0&&open<pts.length&&pts.length);rest.textContent=`✓ Accept the other ${pl(open)}`;
  const send=f.querySelector('.labsend');send.disabled=!ov||blockAccept||!!qo.length||!sync.ready||sync.locked;
- send.textContent=qo.length?`${qo.length} ${qo.length===1?'question':'questions'} still to answer (listed above)`:!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
+ const gq=f.querySelector('.labgoq');gq.hidden=!qo.length||sync.locked;gq.textContent=`↓ Go to the ${qo.length===1?'open question':'first of '+qo.length+' open questions'}`;gq.onclick=()=>goQ(0);
+ send.textContent=qo.length?`${qo.length} ${qo.length===1?'question':'questions'} still to answer (tap one above to go there)`:!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
  const lk=f.querySelector('.lablock');const d=sync.decided;
  lk.hidden=!(sync.locked||!sync.ready);
  lk.innerHTML=!sync.ready?'Checking the issue for your saved draft…':`<b>Already decided${d?`: ${esc(d.word)} (${esc(when(d.at))})`:''}.</b> This page is locked so nothing is sent twice. <button type="button" class="labunlock">Change the decision</button>`;
