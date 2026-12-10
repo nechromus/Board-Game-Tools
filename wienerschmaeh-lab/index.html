@@ -368,7 +368,7 @@ async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab
 async function open(){
  if(!Lab.key()){locked('');return}
  const prof=applyProfile();   // in parallel with the catalogue
- try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j)}
+ try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=(j.items||[]).filter(i=>!i.retired);setPlay(j)}
  catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
   if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
@@ -1184,7 +1184,7 @@ async function checkUpdates(){
  try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){{const st=current&&!$('viewer').hidden?await LabComments.here():{};offer('self','A new version of the Lab is available.'+(current&&!$('viewer').hidden?' The page reopens where you are.':'')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{await stayHere();location.reload()})};return}selfSig=selfSig||sig}catch(e){}
  if(!Lab.key()||!items.length)return;
  const cat=await remoteSha('lab/lab.json');
- if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j);await loadStates();draw();route(true,st.at)});return}
+ if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=(j.items||[]).filter(i=>!i.retired);setPlay(j);await loadStates();draw();route(true,st.at)});return}
  if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
   if(sh&&seen[f]&&sh!==seen[f]){const st=await LabComments.here();
    offer('page:'+f,'A new version of this page is available. It reopens where you are'+(current.kind==='decision'?', and your verdicts and comments are kept.':'.')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{const s2=await LabComments.here();await route(true,s2.at)})}}
