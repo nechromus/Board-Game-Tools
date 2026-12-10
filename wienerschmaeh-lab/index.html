@@ -266,6 +266,16 @@ a.si:hover .st{text-decoration:underline}
 .tag.snew{border-color:var(--accent);color:var(--accent);font-weight:600;cursor:pointer;background:none;font:600 12px "IBM Plex Sans Condensed";min-height:0;padding:0 8px;margin-top:4px}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 18px}
+.plan h2{margin:0 0 4px}.plan .pg{margin:0 0 10px;color:var(--muted);font-size:14px}
+.plan ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plan li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.plan li .pn{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);font-weight:600;font-size:13px}
+.plan li small{display:block;color:var(--muted);font-size:13px}
+.plan li .ps{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.plan li.good .pn{background:var(--ok);border-color:var(--ok);color:#fff}
+.plan li.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.plan li.now .pn{background:var(--accent);border-color:var(--accent);color:#fff}.plan li.now .ps{color:var(--accent);font-weight:600}
+.plan li.todo{opacity:.8}
 </style></head><body>
 
 <section class="lock" id="lock" hidden aria-label="Key">
@@ -284,6 +294,7 @@ a.si:hover .st{text-decoration:underline}
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-module="review" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-module="apps" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-module="ideas" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
+ <section class="plan" id="planSec" data-tabs="need" hidden aria-label="Current target"></section>
  <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
  <section id="pinsSec" data-tabs="work"><div class="pins" id="pins"></div></section>
@@ -350,6 +361,10 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
 /* only an http(s) link is shown; anything else hides the button */
 function setPlay(j){const p=j&&j.play,a=$('play');const ok=p&&/^https:\/\/[^\s"<>]+$/.test(String(p.url||''));
  a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build')}
+/* Current target and its steps (lab/plan.json in the project repo): {target,goal,steps:[{title,done,status:todo|now|good}]}. Threads update the file, the Lab only shows it. */
+async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab.ghRaw('lab/plan.json'));const st=p.steps||[];if(!st.length)return;
+ const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length;
+ el.innerHTML='<h2>'+esc(p.target||'Current target')+'</h2><p class="pg">'+esc(p.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+'</p><ol>'+st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</div><span class="ps">'+(x.status==='good'?'Good':x.status==='now'?'We are here':'Next')+'</span></li>').join('')+'</ol>';el.hidden=false}catch(e){el.hidden=true}}
 async function open(){
  if(!Lab.key()){locked('');return}
  const prof=applyProfile();   // in parallel with the catalogue
@@ -357,6 +372,7 @@ async function open(){
  catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
   if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
+ loadPlan();
  await prof;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
  const fp=loadFeed(),vp=loadVersions();if(Lab.has('ideas'))loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});if(Lab.has('review'))LabReview.load();
