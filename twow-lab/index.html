@@ -40,7 +40,11 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
 ol{padding-left:20px;font-size:14px}
 code{font:13px ui-monospace,Menlo,monospace}
-#viewer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+/* An open page is not position:fixed over the scrolled Lab (WS PT-1213-2044, WebKit bug 297779): on iPad Safari 26/27 a fixed
+   layer is left out of place after the keyboard closes, so a tool's bottom bar sat below the screen. While a page is open the
+   Lab under it is gone, the document can't scroll, and the page is in normal flow, exactly the screen high. */
+#viewer{position:relative;height:100dvh;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+html:has(body>#viewer:not([hidden])),body:has(>#viewer:not([hidden])){overflow:hidden;height:100dvh}body:has(>#viewer:not([hidden]))>#lab{display:none!important}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .vbody{flex:1;display:flex;min-height:0}
 #viewer.focus>header{display:none} /* WS #788 (D073): a page in Focus hides the Lab bar */
@@ -267,6 +271,16 @@ a.si:hover .st{text-decoration:underline}
 .tag.snew{border-color:var(--accent);color:var(--accent);font-weight:600;cursor:pointer;background:none;font:600 12px "IBM Plex Sans Condensed";min-height:0;padding:0 8px;margin-top:4px}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 18px}
+.plan h2{margin:0 0 4px}.plan .pg{margin:0 0 10px;color:var(--muted);font-size:14px}
+.plan ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plan li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.plan li .pn{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);font-weight:600;font-size:13px}
+.plan li small{display:block;color:var(--muted);font-size:13px}
+.plan li .ps{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.plan li.good .pn{background:var(--ok);border-color:var(--ok);color:#fff}
+.plan li.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.plan li.now .pn{background:var(--accent);border-color:var(--accent);color:#fff}.plan li.now .ps{color:var(--accent);font-weight:600}
+.plan li.todo{opacity:.8}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap">
 <style id="hubtheme">/* theme of this hub, from lab-hubs/ */
 :root{--bg:light-dark(#e9ece7,#161b19);--surface:light-dark(#f8f9f6,#1e2522);--raise:light-dark(#fff,#26302c);--ink:light-dark(#1d2320,#e3e8e4);--muted:light-dark(#5f6a64,#9aa59f);--line:light-dark(#cfd5cf,#34403b);--accent:light-dark(#8c2f2a,#d0675e);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068)}
@@ -290,6 +304,7 @@ h1{font-family:Cinzel,Georgia,serif}
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-module="review" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-module="apps" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-module="ideas" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
+ <section class="plan" id="planSec" data-tabs="need" hidden aria-label="Current target"></section>
  <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
  <section id="pinsSec" data-tabs="work"><div class="pins" id="pins"></div></section>
@@ -357,13 +372,18 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
 /* only an http(s) link is shown; anything else hides the button */
 function setPlay(j){const p=j&&j.play,a=$('play');const ok=p&&/^https:\/\/[^\s"<>]+$/.test(String(p.url||''));
  a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build')}
+/* Current target and its steps (lab/plan.json in the project repo): {target,goal,steps:[{title,done,status:todo|now|good}]}. Threads update the file, the Lab only shows it. */
+async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab.ghRaw('lab/plan.json'));const st=p.steps||[];if(!st.length)return;
+ const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length;
+ el.innerHTML='<h2>'+esc(p.target||'Current target')+'</h2><p class="pg">'+esc(p.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+'</p><ol>'+st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</div><span class="ps">'+(x.status==='good'?'Good':x.status==='now'?'We are here':'Next')+'</span></li>').join('')+'</ol>';el.hidden=false}catch(e){el.hidden=true}}
 async function open(){
  if(!Lab.key()){locked('');return}
  const prof=applyProfile();   // in parallel with the catalogue
- try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j)}
+ try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=(j.items||[]).filter(i=>!i.retired);setPlay(j)}
  catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
   if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
+ loadPlan();
  await prof;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
  const fp=loadFeed(),vp=loadVersions();if(Lab.has('ideas'))loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});if(Lab.has('review'))LabReview.load();
@@ -1175,7 +1195,7 @@ async function checkUpdates(){
  try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){{const st=current&&!$('viewer').hidden?await LabComments.here():{};offer('self','A new version of the Lab is available.'+(current&&!$('viewer').hidden?' The page reopens where you are.':'')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{await stayHere();location.reload()})};return}selfSig=selfSig||sig}catch(e){}
  if(!Lab.key()||!items.length)return;
  const cat=await remoteSha('lab/lab.json');
- if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=j.items||[];setPlay(j);await loadStates();draw();route(true,st.at)});return}
+ if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=(j.items||[]).filter(i=>!i.retired);setPlay(j);await loadStates();draw();route(true,st.at)});return}
  if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
   if(sh&&seen[f]&&sh!==seen[f]){const st=await LabComments.here();
    offer('page:'+f,'A new version of this page is available. It reopens where you are'+(current.kind==='decision'?', and your verdicts and comments are kept.':'.')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{const s2=await LabComments.here();await route(true,s2.at)})}}
@@ -1192,6 +1212,7 @@ $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
 $('forget').onclick=()=>{LabComments.detach();LabHelp.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
 LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>items.some(i=>i.id===id)});
+{let y=0;const v=$('viewer');addEventListener('scroll',()=>{if(v.hidden)y=scrollY},{passive:true});new MutationObserver(()=>{if(v.hidden)requestAnimationFrame(()=>scrollTo(0,y))}).observe(v,{attributes:true,attributeFilter:['hidden']})} // the Lab keeps its scroll place behind an open page
 LabComments.mount($('viewer').querySelector('header'),$('viewer'));
 /* ? help (D088, WS #971): beside 💬 in the viewer bar; the Tool manuals shelf opens a manual on its own (#help=<id>) */
 LabHelp.init({toast,items:()=>items,barTop:4,go:b=>{location.hash=String(b||'').replace(/^#/,'')},topOf:()=>$('viewer').hidden?12:Math.round($('viewer').querySelector('header').getBoundingClientRect().bottom)+6});
