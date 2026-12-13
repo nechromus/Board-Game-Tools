@@ -39,7 +39,11 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
 ol{padding-left:20px;font-size:14px}
 code{font:13px ui-monospace,Menlo,monospace}
-#viewer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+/* An open page is not position:fixed over the scrolled Lab (WS PT-1213-2044, WebKit bug 297779): on iPad Safari 26/27 a fixed
+   layer is left out of place after the keyboard closes, so a tool's bottom bar sat below the screen. While a page is open the
+   Lab under it is gone, the document can't scroll, and the page is in normal flow, exactly the screen high. */
+#viewer{position:relative;height:100dvh;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+html:has(body>#viewer:not([hidden])),body:has(>#viewer:not([hidden])){overflow:hidden;height:100dvh}body:has(>#viewer:not([hidden]))>#lab{display:none!important}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .vbody{flex:1;display:flex;min-height:0}
 #viewer.focus>header{display:none} /* WS #788 (D073): a page in Focus hides the Lab bar */
@@ -1201,6 +1205,7 @@ $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
 $('forget').onclick=()=>{LabComments.detach();LabHelp.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
 LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>items.some(i=>i.id===id)});
+{let y=0;const v=$('viewer');addEventListener('scroll',()=>{if(v.hidden)y=scrollY},{passive:true});new MutationObserver(()=>{if(v.hidden)requestAnimationFrame(()=>scrollTo(0,y))}).observe(v,{attributes:true,attributeFilter:['hidden']})} // the Lab keeps its scroll place behind an open page
 LabComments.mount($('viewer').querySelector('header'),$('viewer'));
 /* ? help (D088, WS #971): beside 💬 in the viewer bar; the Tool manuals shelf opens a manual on its own (#help=<id>) */
 LabHelp.init({toast,items:()=>items,barTop:4,go:b=>{location.hash=String(b||'').replace(/^#/,'')},topOf:()=>$('viewer').hidden?12:Math.round($('viewer').querySelector('header').getBoundingClientRect().bottom)+6});
