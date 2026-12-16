@@ -226,6 +226,8 @@ main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data
 .hh .playb{margin-left:auto}
 @media(max-width:599px){.hh h1{font-size:25px;flex:1}.hh .menu{order:1}.hh .playb{order:2;margin-left:0}.hh #toIdea{order:3}.hh .sum{order:4;flex:1 1 auto}.recent .app{flex:0 0 calc(25% - 8px)}}
 .playb{background:#2f5d3a;border-color:#2f5d3a;color:#fff;text-decoration:none;font-weight:600}
+.playb:has(.pbuild){flex-direction:column;justify-content:center;gap:1px;line-height:1.1}
+.playb .pbuild{display:block;font:400 10px/1.1 ui-monospace,Menlo,monospace;opacity:.85}
 /* Apps: an icon grid by purpose (D077 point 3/4), Opened lately on top */
 .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px 8px}
 .app{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;font-size:13px;line-height:1.2;color:inherit;text-decoration:none;position:relative;padding:4px 2px;border-radius:12px;min-height:44px}
@@ -364,7 +366,13 @@ function stateOf(i){const s=states[i.issue];if(!s)return{cls:'open',txt:'open'};
  return s.state==='closed'?{cls:'accepted',txt:'closed'}:{cls:'open',txt:'waiting for you'}}
 /* only an http(s) link is shown; anything else hides the button */
 function setPlay(j){const p=j&&j.play,a=$('play');const ok=p&&/^https:\/\/[^\s"<>]+$/.test(String(p.url||''));
- a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build')}
+ a.hidden=!ok;if(!ok)return;a.href=p.url;a.title=String(p.note||'Play the current build');playBuild(p)}
+/* André 2026-12-16: the bar names the current build (play.build: a JSON file {build, built} in the project repo, written
+   by its build), to compare with the build line in the game's own feedback panel */
+async function playBuild(p){const a=$('play');a.querySelector('.pbuild')?.remove();const f=String(p.build||'');if(!/^[\w./-]+\.json$/.test(f))return;
+ try{const b=JSON.parse(await Lab.ghRaw(f)),id=String(b.build||'').replace(/[^\w]/g,'').slice(0,12);if(!id)return;const d=new Date(b.built);
+  const s=document.createElement('small');s.className='pbuild';s.textContent='build '+id+(isNaN(+d)?'':' · '+d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
+  a.append(s);a.title+=' (current '+s.textContent+')'}catch(e){}}
 /* Current target and its steps (lab/plan.json in the project repo): {target,goal,steps:[{title,done,status:todo|now|good}]}. Threads update the file, the Lab only shows it. */
 async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab.ghRaw('lab/plan.json'));const st=p.steps||[];if(!st.length)return;
  const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length;
