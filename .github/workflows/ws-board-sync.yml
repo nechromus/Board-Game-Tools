@@ -36,18 +36,28 @@ jobs:
           github-token: ${{ secrets.PROJECT_TOKEN }}
           script: |
             const TITLE = 'Wiener Schmäh backlog';
+            // André's ticket workflow (2026-12-19): the Lab Board's columns first, the old flow's columns after them.
             const STATUSES = [
-              { name: 'Inbox', color: 'GRAY', description: 'Open questions and ideas, not ready yet' },
-              { name: 'Ready', color: 'BLUE', description: 'Estimated; can be picked up in its package' },
-              { name: 'In progress', color: 'YELLOW', description: 'A role thread is working on it' },
-              { name: 'Peer review', color: 'PURPLE', description: 'A second role checks it before André sees it' },
-              { name: 'Waiting for André', color: 'ORANGE', description: 'Decision page or question waiting for André' },
-              { name: 'Done', color: 'GREEN', description: 'Finished; actuals logged on the issue' },
+              { name: 'Findings', color: 'GRAY', description: 'Playtest or review findings (label finding)' },
+              { name: 'Refine', color: 'GRAY', description: 'Being understood and planned' },
+              { name: 'Next sprint', color: 'BLUE', description: 'Plan OK by André, in a sprint' },
+              { name: 'In progress', color: 'YELLOW', description: 'Being built' },
+              { name: 'Review: Claude', color: 'PURPLE', description: 'A role checks it before André' },
+              { name: 'Review: André', color: 'ORANGE', description: 'Live in a build; André tries and approves' },
+              { name: 'Done', color: 'GREEN', description: 'Live, with its build number' },
+              { name: 'Inbox', color: 'GRAY', description: 'Old flow: not ready yet' },
+              { name: 'Ready', color: 'BLUE', description: 'Old flow: can be picked up' },
+              { name: 'Peer review', color: 'PURPLE', description: 'Old flow: a second role checks it' },
+              { name: 'Waiting for André', color: 'ORANGE', description: 'Old flow: decision or question for André' },
             ];
             const LABEL_STATUS = {
+              'status: refine': 'Refine',
+              'status: next sprint': 'Next sprint',
+              'status: in progress': 'In progress',
+              'status: review claude': 'Review: Claude',
+              'status: review andré': 'Review: André',
               'status: inbox': 'Inbox',
               'status: ready': 'Ready',
-              'status: in progress': 'In progress',
               'status: in review': 'Peer review',
               'status: waiting for andré': 'Waiting for André',
             };
@@ -103,6 +113,8 @@ jobs:
               else {
                 const hit = labels.find(l => LABEL_STATUS[l]);
                 if (hit) status = LABEL_STATUS[hit];
+                else if (labels.includes('finding')) status = 'Findings';
+                else if (labels.includes('work')) status = 'Refine';
                 else if (labels.includes('decision')) status = 'Waiting for André';
               }
               let item = items.get(i.node_id);
