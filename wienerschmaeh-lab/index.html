@@ -293,6 +293,16 @@ a.si:hover .st{text-decoration:underline}
 #stepDlg .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 #stepDlg button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:6px 12px;min-height:36px;cursor:pointer}
 #stepDlg button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.plan .gls{margin-top:10px;display:grid;gap:6px}.plan .gls h3{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.plan .gl{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise);cursor:pointer}
+.plan .gl:hover{border-color:var(--accent)}.plan .gl b{flex:1}
+.plan .gadd{display:flex;gap:8px;flex-wrap:wrap}.plan .gadd input{flex:1 1 200px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:6px 8px}
+.plan .gadd button,.plan .gfast{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:4px 12px;min-height:34px;cursor:pointer}
+.fastp{font-size:12px;font-weight:600;color:#fff;background:#b60205;border-radius:999px;padding:0 7px;white-space:nowrap}
+.subp{font-size:12px;color:var(--muted);white-space:nowrap}
+#stepDlg .sg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}#stepDlg .sg span.t{flex:1 1 200px}
+#stepDlg .sg.sug span.t{font-style:italic}#stepDlg .sg .sm{font-size:12px;color:var(--muted)}
+#stepDlg button.on{background:#b60205;border-color:#b60205;color:#fff}
 #stepDlg .wk{display:flex;gap:6px;justify-content:space-between;font-size:14px;padding:3px 0;border-top:1px solid var(--line)}
 </style></head><body>
 
@@ -395,8 +405,9 @@ const setSec=(b,h,t)=>{const re=new RegExp('(^##[ \\t]+'+h+'[^\\n]*\\n)([\\s\\S]
 const mdl=t=>{let h='',ul=false;for(const l of String(t||'').split('\n')){const b=l.match(/^\s*[-*]\s+(\[[ xX]\]\s*)?(.*)$/);const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^\w&;])#(\d+)\b/g,(m,p,n)=>`${p}<a href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener">#${n}</a>`);
  if(b){if(!ul){h+='<ul>';ul=true}h+=`<li>${b[1]?(/x/i.test(b[1])?'☑ ':'☐ '):''}${inl(b[2])}</li>`;continue}if(ul){h+='</ul>';ul=false}if(l.trim())h+=`<p>${inl(l)}</p>`}return h+(ul?'</ul>':'')||'<p class="note">Nothing yet.</p>'};
 async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab.ghRaw('lab/plan.json'));PLAN=p;const st=p.steps||[];if(!st.length)return;
+ try{const [g,sp]=await Promise.all([Lab.gh(`/repos/${Lab.APP}/issues?labels=goal&state=open&per_page=100`),Lab.gh(`/repos/${Lab.APP}/issues?labels=${encodeURIComponent('playable step')}&state=all&per_page=100`)]);GOALS=g.filter(i=>!i.pull_request);STEPI=sp}catch(e){GOALS=[];STEPI=[]}
  const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length;
- el.innerHTML='<h2>'+esc(p.target||'Current target')+'</h2><p class="pg">'+esc(p.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+(st.some(x=>x.issue)?' · tap a step for its goals':'')+'</p><ol>'+st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"'+(x.issue?' data-step="'+i+'" tabindex="0" role="button"':'')+'><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</div><span class="ps">'+(x.status==='good'?'Good':x.status==='now'?'We are here':'Next')+'</span></li>').join('')+'</ol>';el.hidden=false}catch(e){el.hidden=true}}
+ el.innerHTML='<h2>'+esc(p.target||'Current target')+'</h2><p class="pg">'+esc(p.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+(st.some(x=>x.issue)?' · tap a step for its goals':'')+'</p><ol>'+st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"'+(x.issue?' data-step="'+i+'" tabindex="0" role="button"':'')+'><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</div><span class="ps">'+(x.issue&&isFast(x.issue)?'<span class="fastp">⚡ Fast</span> ':'')+(x.status==='good'?'Good':x.status==='now'?'We are here':'Next')+(x.issue?subCount(x.issue):'')+'</span></li>').join('')+'</ol>'+goalsHtml();el.hidden=false}catch(e){el.hidden=true}}
 async function openStep(k,edit){
  const x=PLAN.steps[k],d=$('stepDlg'),b=$('stepBody');if(!d.open)d.showModal();
  b.innerHTML=`<button type="button" class="x" data-sclose>✕</button><h3>Step ${k+1} · ${esc(x.title)}</h3><p class="note">Loading…</p>`;
@@ -413,10 +424,61 @@ async function openStep(k,edit){
    h+=`<h4>Done when</h4><p>${esc(x.done||'')}</p><h4>Details</h4>${mdl(dt)}`;
    h+=`<h4>Work on the Board</h4>`+(mine.length?mine.map(w=>`<div class="wk"><a href="https://github.com/${Lab.APP}/issues/${w.number}" target="_blank" rel="noopener">#${w.number} ${esc(w.title)}</a><span class="note">${esc(stOf(w))}</span></div>`).join(''):'<p class="note">No tickets name this step yet.</p>');
    h+=`<div class="row"><button type="button" data-sedit="${k}">Edit goals and details</button></div>`;
+   h+=subsHtml(x.issue,gl(is).includes('lane: fast'));
   }
-  b.innerHTML=h;b.dataset.body=is.body||'';
+  b.innerHTML=h;b.dataset.body=is.body||'';b.dataset.step=k;delete b.dataset.goal;
  }catch(e){b.innerHTML+=`<p class="note">Could not load: ${esc(e.message)}</p>`}
 }
+
+/* ---------- goals and sub-goals (André 2026-12-19, sprint model v2) ----------
+   Goals = the playable steps + issues labelled `goal`. A sub-goal is a `goal` issue with "## Part of\n#N"; Claude
+   suggests them (label `goal: suggested`) so one fits a sprint, André keeps or removes them, or adds his own.
+   ⚡ Fast = label `lane: fast` on a goal: its work skips sprint bundling and goes to the fast lane. */
+let GOALS=[],STEPI=[];
+const gl=i=>(i.labels||[]).map(l=>typeof l==='string'?l:l.name);
+const partOf=i=>{const m=String(i.body||'').match(/^##\s*Part of\s*\n+\s*#(\d+)/mi);return m?+m[1]:null};
+const subsOf=n=>GOALS.filter(g=>partOf(g)===n);
+const isFast=n=>{const g=GOALS.find(x=>x.number===n)||STEPI.find(x=>x.number===n);return !!g&&gl(g).includes('lane: fast')};
+const subCount=n=>{const s=subsOf(n),sg=s.filter(x=>gl(x).includes('goal: suggested')).length;return s.length?`<span class="subp"> · ${s.length} sub-goal${s.length>1?'s':''}${sg?`, ${sg} suggested`:''}</span>`:''};
+function goalsHtml(){
+ const own=GOALS.filter(g=>!partOf(g));
+ return `<div class="gls">${own.length?'<h3>Your other goals</h3>':''}${own.map(g=>`<div class="gl" data-goal="${g.number}" tabindex="0" role="button"><b>${esc(g.title)}</b>${gl(g).includes('lane: fast')?'<span class="fastp">⚡ Fast</span>':''}${subCount(g.number)}</div>`).join('')}
+  <div class="gadd"><input type="text" id="gNew" placeholder="A new goal of your own"><button type="button" data-gnew>+ Goal</button></div></div>`;
+}
+function subsHtml(n,fast){
+ const s=subsOf(n);
+ return `<h4>Urgency</h4><div class="row"><button type="button" class="${fast?'on':''}" data-gfast="${n}" aria-pressed="${fast}">⚡ Fast${fast?': on':''}</button><span class="note">${fast?'Work for this goal goes to the fast lane, not into sprints.':'Off: Claude bundles its work into sprints.'}</span></div>
+  <h4>Sub-goals</h4><p class="note">Small enough for one sprint each. Claude suggests some; keep or remove them, or add your own.</p>`+
+  (s.map(g=>{const sug=gl(g).includes('goal: suggested'),f=gl(g).includes('lane: fast');
+   return `<div class="sg ${sug?'sug':''}"><span class="t">${esc(g.title)}${sug?' <span class="sm">suggested by Claude</span>':''}</span>${sug?`<button type="button" class="pri" data-gkeep="${g.number}">✓ Keep</button>`:''}<button type="button" class="${f?'on':''}" data-gfast="${g.number}" aria-pressed="${f}">⚡${f?' Fast':''}</button><button type="button" data-gdrop="${g.number}">✕ Remove</button></div>`}).join('')||'<p class="note">None yet.</p>')+
+  `<div class="row"><input type="text" id="gSub" placeholder="Add a sub-goal"><button type="button" class="pri" data-gsub="${n}">+ Sub-goal</button></div>`;
+}
+async function openGoal(n){
+ const d=$('stepDlg'),b=$('stepBody');if(!d.open)d.showModal();
+ b.innerHTML=`<button type="button" class="x" data-sclose>✕</button><p class="note">Loading…</p>`;
+ try{const g=await Lab.gh(`/repos/${Lab.APP}/issues/${n}`);
+  b.innerHTML=`<button type="button" class="x" data-sclose>✕</button><h3>${esc(g.title)}</h3><p class="note">Goal · <a href="${esc(g.html_url)}" target="_blank" rel="noopener">on GitHub</a></p><h4>What it should achieve</h4>${mdl(secOf(g.body,'Goal'))}`+subsHtml(n,gl(g).includes('lane: fast'));
+  b.dataset.goal=n;delete b.dataset.step;
+ }catch(e){b.innerHTML+=`<p class="note">Could not load: ${esc(e.message)}</p>`}
+}
+const gmark=j=>`\n\n<!-- lab-goal ${JSON.stringify(j)} -->`;
+async function reopenGoalDlg(){await loadPlan();const b=$('stepBody');if(b.dataset.step!=null&&b.dataset.step!=='')openStep(+b.dataset.step);else if(b.dataset.goal)openGoal(+b.dataset.goal)}
+async function gAct(btn,fn){btn.disabled=true;try{await fn();await reopenGoalDlg()}catch(er){btn.disabled=false;$('stepBody').insertAdjacentHTML('beforeend',`<p class="note">Could not save: ${esc(er.message)}</p>`)}}
+document.addEventListener('click',async e=>{
+ const go=e.target.closest('#planSec [data-goal]');if(go){openGoal(+go.dataset.goal);return}
+ const nw=e.target.closest('[data-gnew]');if(nw){const t=$('gNew').value.trim();if(!t)return;nw.disabled=true;
+  try{const g=await Lab.gh(`/repos/${Lab.APP}/issues`,{method:'POST',body:JSON.stringify({title:t,labels:['goal'],body:`## Goal\n${t}\n\n## Details\n_To be filled_`+gmark({act:'new-goal'})})});await loadPlan();openGoal(g.number)}catch(er){nw.disabled=false}return}
+ const sb=e.target.closest('[data-gsub]');if(sb){const t=$('gSub').value.trim();if(!t)return;const n=+sb.dataset.gsub;
+  gAct(sb,()=>Lab.gh(`/repos/${Lab.APP}/issues`,{method:'POST',body:JSON.stringify({title:t,labels:['goal'],body:`## Part of\n#${n}\n\n## Goal\n${t}`+gmark({act:'new-sub',of:n})})}));return}
+ const kp=e.target.closest('[data-gkeep]');if(kp){const n=+kp.dataset.gkeep;
+  gAct(kp,async()=>{await Lab.gh(`/repos/${Lab.APP}/issues/${n}/labels/${encodeURIComponent('goal: suggested')}`,{method:'DELETE'});await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:'✓ **Kept** by André'+gmark({act:'keep'})})})});return}
+ const dr=e.target.closest('[data-gdrop]');if(dr){const n=+dr.dataset.gdrop;
+  gAct(dr,async()=>{await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:'✕ **Removed** by André'+gmark({act:'remove'})})});await Lab.gh(`/repos/${Lab.APP}/issues/${n}`,{method:'PATCH',body:JSON.stringify({state:'closed',state_reason:'not_planned'})})});return}
+ const fs=e.target.closest('[data-gfast]');if(fs){const n=+fs.dataset.gfast,on=fs.getAttribute('aria-pressed')!=='true';
+  gAct(fs,async()=>{if(on)await Lab.gh(`/repos/${Lab.APP}/issues/${n}/labels`,{method:'POST',body:JSON.stringify({labels:['lane: fast']})});else await Lab.gh(`/repos/${Lab.APP}/issues/${n}/labels/${encodeURIComponent('lane: fast')}`,{method:'DELETE'});
+   await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:(on?'⚡ **Fast** on: work for this goal goes to the fast lane.':'Fast off: work for this goal goes into sprints again.')+gmark({act:on?'fast':'unfast'})})});});return}
+},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#planSec [data-goal]')){e.preventDefault();openGoal(+e.target.dataset.goal)}});
 async function saveStep(k,body){const x=PLAN.steps[k];await Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}`,{method:'PATCH',body:JSON.stringify({body})});await Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}/comments`,{method:'POST',body:JSON.stringify({body:`✏️ André changed the goals or details of this step in the Lab.\n\n<!-- lab-step ${JSON.stringify({step:k+1})} -->`})});}
 document.addEventListener('click',async e=>{
  const li=e.target.closest('#planSec li[data-step]');if(li){openStep(+li.dataset.step);return}
