@@ -39,6 +39,7 @@ jobs:
             // André's ticket workflow (2026-12-19): the Lab Board's columns first, the old flow's columns after them.
             const STATUSES = [
               { name: 'Findings', color: 'GRAY', description: 'Playtest or review findings (label finding)' },
+              { name: 'Backlog', color: 'GRAY', description: 'New work tickets, waiting to be picked for refine' },
               { name: 'Refine', color: 'GRAY', description: 'Being understood and planned' },
               { name: 'Next sprint', color: 'BLUE', description: 'Plan OK by André, in a sprint' },
               { name: 'In progress', color: 'YELLOW', description: 'Being built' },
@@ -51,6 +52,7 @@ jobs:
               { name: 'Waiting for André', color: 'ORANGE', description: 'Old flow: decision or question for André' },
             ];
             const LABEL_STATUS = {
+              'status: backlog': 'Backlog',
               'status: refine': 'Refine',
               'status: next sprint': 'Next sprint',
               'status: in progress': 'In progress',
@@ -104,7 +106,7 @@ jobs:
             // 4. Issues to sync: all of them (cheap; only changes cause writes).
             const issues = (await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 })).filter(i => !i.pull_request)
               // Ideas from the Lab idea board are notes, not tickets: keep them off the board (CLAUDE.md → Idea board).
-              .filter(i => !i.labels.some(l => (typeof l === 'string' ? l : l.name).toLowerCase() === 'idea'));
+              .filter(i => !i.labels.some(l => ['idea', 'board: package'].includes((typeof l === 'string' ? l : l.name).toLowerCase())));
             let added = 0, moved = 0;
             for (const i of issues) {
               const labels = i.labels.map(l => (typeof l === 'string' ? l : l.name).toLowerCase());
@@ -114,7 +116,7 @@ jobs:
                 const hit = labels.find(l => LABEL_STATUS[l]);
                 if (hit) status = LABEL_STATUS[hit];
                 else if (labels.includes('finding')) status = 'Findings';
-                else if (labels.includes('work')) status = 'Refine';
+                else if (labels.includes('work')) status = 'Backlog';
                 else if (labels.includes('decision')) status = 'Waiting for André';
               }
               let item = items.get(i.node_id);
