@@ -47,6 +47,7 @@ jobs:
               { name: 'Review: Claude', color: 'PURPLE', description: 'A role checks it before André' },
               { name: 'Review: André', color: 'ORANGE', description: 'Live in a build; André tries and approves' },
               { name: 'Done', color: 'GREEN', description: 'Live, with its build number' },
+              { name: 'On hold', color: 'GRAY', description: 'Paused; Resume on the Lab Board puts it back' },
               { name: 'Inbox', color: 'GRAY', description: 'Old flow: not ready yet' },
               { name: 'Peer review', color: 'PURPLE', description: 'Old flow: a second role checks it' },
               { name: 'Waiting for André', color: 'ORANGE', description: 'Old flow: decision or question for André' },
@@ -60,6 +61,7 @@ jobs:
               'status: review andré': 'Review: André',
               'status: inbox': 'Inbox',
               'status: ready': 'Ready',
+              'status: on hold': 'On hold',
               'status: in review': 'Peer review',
               'status: waiting for andré': 'Waiting for André',
             };
