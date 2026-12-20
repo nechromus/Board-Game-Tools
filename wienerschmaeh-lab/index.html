@@ -42,7 +42,7 @@ code{font:13px ui-monospace,Menlo,monospace}
 /* An open page is not position:fixed over the scrolled Lab (WS PT-1213-2044, WebKit bug 297779): on iPad Safari 26/27 a fixed
    layer is left out of place after the keyboard closes, so a tool's bottom bar sat below the screen. While a page is open the
    Lab under it is gone, the document can't scroll, and the page is in normal flow, exactly the screen high. */
-#viewer{position:relative;height:100dvh;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+#viewer{position:relative;box-sizing:border-box;height:100dvh;padding-top:env(safe-area-inset-top);background:var(--bg);display:flex;flex-direction:column;z-index:10}
 html:has(body>#viewer:not([hidden])),body:has(>#viewer:not([hidden])){overflow:hidden;height:100dvh}body:has(>#viewer:not([hidden]))>#lab{display:none!important}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .vbody{flex:1;display:flex;min-height:0}
@@ -1260,6 +1260,10 @@ function anchors(fd){if(!fd)return;fd.addEventListener('click',e=>{if(e.defaultP
  if(h.startsWith('#')){e.preventDefault();const id=decodeURIComponent(h.slice(1));const t=id&&(fd.getElementById(id)||fd.getElementsByName(id)[0]);if(t)t.scrollIntoView({block:'start'});else if(!id)fd.scrollingElement&&fd.scrollingElement.scrollTo(0,0);return}
  if(/^https?:/i.test(h)&&(!a.target||a.target==='_self')){a.target='_blank';a.rel='noopener'}})}
 // WS #788 (D073): the map workshop's Focus asks the hub to hide its bar ({type:'lab-focus',on}); the page's own Exit focus brings it back
+/* WS PT-1220-2239 (André, iPad): with the page open, Safari kept the strip under the home indicator outside the page and
+   filled it with the Lab's background, a dark band under the playground's dock. While the viewer is open the page covers
+   the whole screen (viewport-fit=cover), so a page's bottom edge sits on the screen's; the viewer keeps clear of a top inset (the status bar). */
+{const vm=document.querySelector('meta[name=viewport]'),base=vm.content,fit=()=>{vm.content=$('viewer').hidden?base:base+',viewport-fit=cover'};new MutationObserver(fit).observe($('viewer'),{attributes:true,attributeFilter:['hidden']});fit()}
 addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='lab-focus'||e.source!==$('frame').contentWindow)return;$('viewer').classList.toggle('focus',!!d.on)});
 /* #<page id>, or #<page id>?at=<state> for "Take me there" (D080): the page reopens in that state (LabComments.restore) */
 /* before the Lab reloads itself for an update, the open page's place goes into the hash, so it comes back there (WS #910) */
