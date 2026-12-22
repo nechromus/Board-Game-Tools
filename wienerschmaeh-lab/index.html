@@ -42,8 +42,8 @@ code{font:13px ui-monospace,Menlo,monospace}
 /* An open page is not position:fixed over the scrolled Lab (WS PT-1213-2044, WebKit bug 297779): on iPad Safari 26/27 a fixed
    layer is left out of place after the keyboard closes, so a tool's bottom bar sat below the screen. While a page is open the
    Lab under it is gone, the document can't scroll, and the page is in normal flow, exactly the screen high. */
-#viewer{position:relative;box-sizing:border-box;height:100dvh;padding-top:env(safe-area-inset-top);background:var(--bg);display:flex;flex-direction:column;z-index:10}
-html:has(body>#viewer:not([hidden])),body:has(>#viewer:not([hidden])){overflow:hidden;height:100dvh}body:has(>#viewer:not([hidden]))>#lab{display:none!important}
+#viewer{position:relative;box-sizing:border-box;height:100dvh;height:max(100dvh,var(--fullh,0px));padding-top:env(safe-area-inset-top);background:var(--bg);display:flex;flex-direction:column;z-index:10}
+html:has(body>#viewer:not([hidden])),body:has(>#viewer:not([hidden])){overflow:hidden;height:100dvh;height:max(100dvh,var(--fullh,0px))}body:has(>#viewer:not([hidden]))>#lab{display:none!important}
 #viewer header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .vbody{flex:1;display:flex;min-height:0}
 #viewer.focus>header{display:none} /* WS #788 (D073): a page in Focus hides the Lab bar */
@@ -347,6 +347,7 @@ a.si:hover .st{text-decoration:underline}
    <div class="imsg" id="imsg"></div><div class="ilist" id="ilist"><p class="note">Loading…</p></div></div></section>
 </main>
 
+<script>/* iOS 26: 100dvh can come out shorter than the screen, leaving a band under the app. Never be shorter than the window. */(()=>{const d=document.documentElement,s=()=>d.style.setProperty("--fullh",Math.max(innerHeight,d.clientHeight)+"px");s();addEventListener("resize",s);addEventListener("pageshow",s)})();</script>
 <div id="viewer" hidden>
  <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span>
   <span id="dbar" hidden><span id="dstate"></span><button id="dsave" type="button">Save draft</button><button class="primary" id="djump" type="button">Your decision ↓</button></span></header>
