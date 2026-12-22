@@ -1,5 +1,5 @@
-// Offline cache for the GitHub Pages build. The build replaces 0f756a0d26, so every release gets a fresh cache.
-const CACHE = 'twow-campaign-0f756a0d26';
+// Offline cache for the GitHub Pages build. The build replaces bfd681a8aa, so every release gets a fresh cache.
+const CACHE = 'twow-campaign-bfd681a8aa';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
