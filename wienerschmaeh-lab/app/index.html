@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050404">
 <meta name="apple-mobile-web-app-title" content="WS Lab">
 <title>WS Lab</title>
 <link rel="apple-touch-icon" id="ati" href="data:,">
@@ -14,7 +15,7 @@
    once. The key stays on this device, in this app only, and is sent only to api.github.com: never in a URL or a repo.
    a=lab is the whole Lab ("WS Lab"). */
 :root{color-scheme:light dark;--bg:light-dark(#efe7d6,#17140f);--surface:light-dark(#f8f3e8,#211c15);--raise:light-dark(#fffdf7,#2a241b);--ink:light-dark(#2b2118,#ece3d3);--muted:light-dark(#6b5d4c,#a99a84);--line:light-dark(#d6c9b1,#3d3428);--accent:light-dark(#8b2a1c,#d97a62);--ok:light-dark(#2f7a3a,#6cc47a);--bad:light-dark(#a3322b,#e07068);--warn:light-dark(#9a6a12,#e0b25a);--blue:light-dark(#1f4e78,#7fb0dd)}
-*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}html{background:#050404}body:has(>#app:not([hidden])){background:#050404}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Condensed",system-ui,-apple-system,sans-serif}
 button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:600 15px system-ui,-apple-system,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -30,7 +31,7 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 /* the tool keeps clear of the iPad status bar and home indicator (a frame inside cannot read the safe area itself) */
 /* not position:fixed (WS PT-1213-2044, WebKit bug 297779: iPad Safari leaves a fixed layer out of place after the keyboard closes) */
 html:has(#app:not([hidden])),body:has(>#app:not([hidden])){overflow:hidden}
-#app{position:relative;height:100dvh;height:max(100dvh,var(--fullh,0px));display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#17140f}
+#app{position:relative;height:100dvh;height:var(--vis,100dvh);display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#17140f}
 #frame{flex:1;border:0;width:100%;height:100%;background:var(--bg)}
 /* bottom left: the tools keep their own bars at the top */
 #corner{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:15;width:44px;height:44px}
@@ -66,7 +67,7 @@ body.pt #corner,body.pt #cfab{bottom:auto;top:max(10px,env(safe-area-inset-top))
   <li>Permissions: Issues – Read and write; Pull requests – Read and write; Contents – Read-only.</li>
  </ol><p>The key stays on this device, in this app only, and is sent only to api.github.com. It is never in a URL, a link or a repo.</p></details>
 </section>
-<script>/* iOS 26: 100dvh can come out shorter than the screen, leaving a band under the app. Never be shorter than the window. */(()=>{const d=document.documentElement,s=()=>d.style.setProperty("--fullh",Math.max(innerHeight,d.clientHeight)+"px");s();addEventListener("resize",s);addEventListener("pageshow",s)})();</script>
+<script>/* iOS/iPadOS 26-27 Home Screen apps: the page is laid out taller (html clientHeight, dvh) than the part shown (innerHeight); the system paints the rest in the page colour, out of reach (WebKit 301994). Size the app to the shown part (PT-1222-1144: 802 of 834). */(()=>{const d=document.documentElement,s=()=>d.style.setProperty("--vis",(visualViewport?visualViewport.height:innerHeight)+"px");s();addEventListener("resize",s);addEventListener("pageshow",s);visualViewport&&visualViewport.addEventListener("resize",s)})();</script>
 <div id="app" hidden><iframe id="frame" title="Lab app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe></div>
 <details id="corner" hidden><summary aria-label="Menu">☰</summary><div class="mp">
  <button type="button" id="reload">↻ Reload / update</button>
