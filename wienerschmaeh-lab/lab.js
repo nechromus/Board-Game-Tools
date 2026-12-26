@@ -82,15 +82,22 @@
                  refine:{label:'decision: refine',word:'Refine',close:false}};
   async function decide(issue,verdict,comment){
     const v=VERDICT[verdict]; if(!v) throw new Error('Unknown verdict');
-    await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
+    const c=await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
     const cur=await gh(`/repos/${APP}/issues/${issue}`);
     const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
     await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});
+    const page=/^D\d+/.exec(cur.title||'');
+    ring(`${page?page[0]:'#'+issue}: decision made · ${(c&&c.html_url)||cur.html_url}`);
     return v;
   }
   /* the private project profile (project.json in the repo): packages, shelves, roles, modules. null when there is none */
   let prof=null;
   function profile(){if(!prof)prof=ghRaw('project.json').then(t=>JSON.parse(t)).catch(()=>null);return prof}
+  /* The bell (André, 2026-12-26): one line on the project's inbox pull request wakes the Claude thread that watches it, so
+     nothing has to poll. Never merge or close that pull request. A ring that fails never fails the send it follows. */
+  const INBOX=HUB.inbox!=null?HUB.inbox:APP==='nechromus/WienerSchmaeh'?2724:0;
+  function ring(line){if(!INBOX)return Promise.resolve();
+    return gh(`/repos/${APP}/issues/${INBOX}/comments`,{method:'POST',body:JSON.stringify({body:line})}).then(()=>{}).catch(()=>{})}
   /* a module is on when the profile (or LAB_HUB) lists it; with no list at all, everything is on */
   let mods=HUB.modules;
   const has=m=>!mods||mods.includes(m);
@@ -98,6 +105,6 @@
   let packP=null;
   function pack(){if(!DATA)return Promise.reject(Object.assign(new Error('This Lab has no data repo'),{code:'nodata'}));
     if(!packP)packP=ghRaw(DATA,'pack.json').then(t=>JSON.parse(t)).catch(e=>{packP=null;throw e});return packP}
-  window.Lab={KEY,APP,DATA,pack,HUB,DIRECTOR:HUB.director,key:()=>ls.get(KEY),setKey:k=>ls.set(KEY,k||null),gh,ghRaw,checks,decide,VERDICT,
+  window.Lab={KEY,APP,DATA,pack,HUB,DIRECTOR:HUB.director,key:()=>ls.get(KEY),setKey:k=>ls.set(KEY,k||null),gh,ghRaw,checks,decide,VERDICT,ring,INBOX,
     profile:()=>profile().then(p=>{if(p&&p.hub&&Array.isArray(p.hub.modules))mods=p.hub.modules;return p}),has};
 })();
