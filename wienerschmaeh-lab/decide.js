@@ -421,9 +421,9 @@ function reconcile(r,ask){const ds=r.draft&&r.draft.state;clash=null;
  if(!ask&&(!S.updated||!hasContent(S)||(S.synced&&S.synced===S.updated))){takeDraft(ds,r.base);return 'loaded'}
  clash={ds:norm(ds),base:r.base};return 'clash'}
 function paintClash(f){const w=f.querySelector('.labclash');w.hidden=!clash;if(!clash){w.innerHTML='';return}
- const cut=t=>t?esc(t.length>240?t.slice(0,240)+'…':t):'nothing';
+ const all=t=>t?esc(t):'nothing';
  w.innerHTML=`<p class="labh"><b>Two different drafts of this page</b><br>One is on this device${S.updated?` (${esc(when(S.updated))})`:''}, one was saved from another device or tab${clash.ds.updated?` (${esc(when(clash.ds.updated))})`:''}. Nothing is saved or sent until you choose. Here they differ:</p>
- <ul>${differ(S,clash.ds).map(d=>`<li><b>${esc(d.label)}</b><span><i>This device:</i> ${cut(d.here)}</span><span><i>The other:</i> ${cut(d.there)}</span></li>`).join('')||'<li>Nothing any more.</li>'}</ul>
+ <ul>${differ(S,clash.ds).map(d=>`<li><b>${esc(d.label)}</b><span><i>This device:</i> ${all(d.here)}</span><span><i>The other:</i> ${all(d.there)}</span></li>`).join('')||'<li>Nothing any more.</li>'}</ul>
  <div class="labrow"><button type="button" data-keep="here">Keep this device's</button><button type="button" data-keep="there">Take the other one</button></div>`;
  w.querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{const c=clash;if(!c)return;clash=null;
   if(b.dataset.keep==='there'){takeDraft(c.ds,c.base);takeDisc({disc,roles})}else{S.synced=c.ds.updated||null;persist()}
