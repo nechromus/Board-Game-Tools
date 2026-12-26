@@ -767,7 +767,7 @@ async function loadFeed(){
    Lab.gh(`/repos/${Lab.APP}/pulls?state=open&per_page=100`).catch(()=>null)]);
   // reach back to the oldest open PR or open decision, so an older wait for it still shows (at least 48 h, at most 21 days)
   const [op0,prs0]=await side;
-  const oldest=[...(prs0||[]).map(p=>p.created_at),...(op0||[]).filter(i=>!i.pull_request&&(i.labels||[]).some(l=>l.name==='decision')).map(i=>i.created_at)].sort()[0];
+  const oldest=[...(prs0||[]).filter(p=>p.number!==Lab.INBOX).map(p=>p.created_at),...(op0||[]).filter(i=>!i.pull_request&&(i.labels||[]).some(l=>l.name==='decision')).map(i=>i.created_at)].sort()[0];
   const floor=Date.now()-21*864e5,since=new Date(Math.max(floor,Math.min(Date.now()-2*864e5,sinceBase().t,oldest?new Date(oldest).getTime():Infinity))).toISOString();
   // a busy day fills several pages: read the first three side by side, more only if they are all full
   const pageOf=pg=>Lab.gh(`/repos/${Lab.APP}/issues/${iss[0].number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${pg}`);

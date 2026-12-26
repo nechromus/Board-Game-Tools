@@ -185,6 +185,7 @@ async function send(j,forced){
  const n=await issueFor(j,forced);
  const c=await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:bodyOf(j)})});
  await Lab.gh(`/repos/${Lab.APP}/issues/${n}/labels`,{method:'POST',body:JSON.stringify({labels:[WAIT,KEEP]})});
+ Lab.ring(`Comment sent on ${j.title||j.page} · ${c.html_url}`);
  issueList=null;return {n,c};
 }
 /* no key (a locked home-screen app): the comment stays in this browser and goes out with the next key */
