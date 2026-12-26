@@ -281,7 +281,11 @@ a.si:hover .st{text-decoration:underline}
 .plan li .ps{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .plan li.good .pn{background:var(--ok);border-color:var(--ok);color:#fff}
 .plan li.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.plan li.now .pn{background:var(--accent);border-color:var(--accent);color:#fff}.plan li.now .ps{color:var(--accent);font-weight:600}
-.plan li.todo{opacity:.8}
+.plan li.built{border-color:var(--ok)}.plan li.built .pn{border:2px solid var(--ok);color:var(--ok)}.plan li.built .ps{color:var(--ok);font-weight:600;white-space:normal;text-align:right;max-width:11em}
+.plan li.todo{opacity:.8}.plan li small a{color:inherit}
+.plan details{margin:0 0 6px}.plan summary{cursor:pointer;padding:8px 10px;color:var(--ok);font-weight:600;min-height:44px;display:flex;align-items:center}.plan summary::after{content:"▸";margin-left:8px}.plan [open]>summary::after{content:"▾"}
+@media(max-width:600px){.plan li.built .ps{max-width:7.5em}}
+.plan ol+h2{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
 .plan li[data-step]{cursor:pointer}.plan li[data-step]:hover{border-color:var(--accent)}
 #stepDlg{border:1px solid var(--line);border-radius:14px;background:var(--raise);color:var(--ink);padding:0;width:min(680px,96vw);max-height:90vh}
 #stepDlg::backdrop{background:#0007}
@@ -397,27 +401,33 @@ async function playBuild(p){const a=$('play');a.querySelector('.pbuild')?.remove
  try{const b=JSON.parse(await Lab.ghRaw(f)),id=String(b.build||'').replace(/[^\w]/g,'').slice(0,12);if(!id)return;const d=new Date(b.built);
   const s=document.createElement('small');s.className='pbuild';s.textContent='build '+id+(isNaN(+d)?'':' · '+d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
   a.append(s);a.title+=' (current '+s.textContent+')'}catch(e){}}
-/* Current target and its steps (lab/plan.json in the project repo): {target,goal,steps:[{title,done,status:todo|now|good}]}. Threads update the file, the Lab only shows it. */
+/* Current target and its steps (lab/plan.json in the project repo): {target,goal,steps:[{title,done,status:todo|now|built|good}]}.
+   More plans go under "more": [{target,goal,steps}], shown one under the other. built = built and live, waits for André's verdict.
+   A step may name its Board tickets: "tickets":[N,…]. Threads update the file, the Lab only shows it. */
 /* Steps are tappable (André, 2026-12-19): a step with "issue":N keeps its Goals / Details on that issue (Issues RW with the
    Lab key, Contents is read-only). The sheet shows goals, done-when, details and the Board work tickets that name the issue. */
-let PLAN=null;
+let PLAN=null; // steps = the steps of all plans in one list; n = a step's number in its own plan
+const STEPW={good:'Good',built:'Built, waiting for your verdict',now:'We are here'},stepWord=x=>STEPW[x.status]||'Next';
 const secOf=(b,h)=>{const m=String(b||'').match(new RegExp('^##[ \\t]+'+h+'[^\\n]*\\n([\\s\\S]*?)(?=^##[ \\t]|(?![\\s\\S]))','mi'));return m?m[1].replace(/<!--[\s\S]*?-->/g,'').trim():''};
 const setSec=(b,h,t)=>{const re=new RegExp('(^##[ \\t]+'+h+'[^\\n]*\\n)([\\s\\S]*?)(?=^##[ \\t]|(?![\\s\\S]))','mi');t=t.trim();return re.test(b)?b.replace(re,(m,x)=>x+t+'\n\n'):String(b||'').replace(/\s*$/,'')+'\n\n## '+h+'\n'+t+'\n'};
 const mdl=t=>{let h='',ul=false;for(const l of String(t||'').split('\n')){const b=l.match(/^\s*[-*]\s+(\[[ xX]\]\s*)?(.*)$/);const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^\w&;])#(\d+)\b/g,(m,p,n)=>`${p}<a href="https://github.com/${Lab.APP}/issues/${n}" target="_blank" rel="noopener">#${n}</a>`);
  if(b){if(!ul){h+='<ul>';ul=true}h+=`<li>${b[1]?(/x/i.test(b[1])?'☑ ':'☐ '):''}${inl(b[2])}</li>`;continue}if(ul){h+='</ul>';ul=false}if(l.trim())h+=`<p>${inl(l)}</p>`}return h+(ul?'</ul>':'')||'<p class="note">Nothing yet.</p>'};
-async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab.ghRaw('lab/plan.json'));PLAN=p;const st=p.steps||[];if(!st.length)return;
+async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab.ghRaw('lab/plan.json')),plans=[p,...(Array.isArray(p.more)?p.more:[])].filter(q=>q&&(q.steps||[]).length);if(!plans.length)return;
+ PLAN={steps:plans.flatMap(q=>q.steps.map((x,i)=>({...x,n:i+1})))};
  try{const [g,sp]=await Promise.all([Lab.gh(`/repos/${Lab.APP}/issues?labels=goal&state=open&per_page=100`),Lab.gh(`/repos/${Lab.APP}/issues?labels=${encodeURIComponent('playable step')}&state=all&per_page=100`)]);GOALS=g.filter(i=>!i.pull_request);STEPI=sp}catch(e){GOALS=[];STEPI=[]}
- const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length;
- el.innerHTML='<h2>'+esc(p.target||'Current target')+'</h2><p class="pg">'+esc(p.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+(st.some(x=>x.issue)?' · tap a step for its goals':'')+'</p><ol>'+st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"'+(x.issue?' data-step="'+i+'" tabindex="0" role="button"':'')+'><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</div><span class="ps">'+(x.issue&&isFast(x.issue)?'<span class="fastp">⚡ Fast</span> ':'')+(x.status==='good'?'Good':x.status==='now'?'We are here':'Next')+(x.issue?subCount(x.issue):'')+'</span></li>').join('')+'</ol>'+goalsHtml();el.hidden=false}catch(e){el.hidden=true}}
+ let k0=0;
+ el.innerHTML=plans.map(q=>{const st=q.steps,from=k0;k0+=st.length;const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length,bt=st.filter(x=>x.status==='built').length;
+  return '<h2>'+esc(q.target||'Current target')+'</h2><p class="pg">'+esc(q.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+(bt?' · '+bt+' waiting for your verdict':'')+(st.some(x=>x.issue)?' · tap a step for its goals':'')+'</p>'+(()=>{const li=st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"'+(x.issue?' data-step="'+(from+i)+'" tabindex="0" role="button"':'')+'><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+(Array.isArray(x.tickets)&&x.tickets.length?'<small>'+x.tickets.map(n=>`<a href="https://github.com/${Lab.APP}/issues/${+n}" target="_blank" rel="noopener">#${+n}</a>`).join(' · ')+'</small>':'')+'</div><span class="ps">'+(x.issue&&isFast(x.issue)?'<span class="fastp">⚡ Fast</span> ':'')+stepWord(x)+(x.issue?subCount(x.issue):'')+'</span></li>'),d=plans.length>1?Math.max(0,st.findIndex(x=>x.status!=='good')):0; /* several plans: the finished steps at the start fold away */
+   return (d>1?'<details><summary>✓ '+d+' steps done</summary><ol>'+li.slice(0,d).join('')+'</ol></details>':'')+'<ol>'+li.slice(d>1?d:0).join('')+'</ol>'})()}).join('')+goalsHtml();el.hidden=false}catch(e){el.hidden=true}}
 async function openStep(k,edit){
  const x=PLAN.steps[k],d=$('stepDlg'),b=$('stepBody');if(!d.open)d.showModal();
- b.innerHTML=`<button type="button" class="x" data-sclose>✕</button><h3>Step ${k+1} · ${esc(x.title)}</h3><p class="note">Loading…</p>`;
+ b.innerHTML=`<button type="button" class="x" data-sclose>✕</button><h3>Step ${x.n} · ${esc(x.title)}</h3><p class="note">Loading…</p>`;
  try{
   const [is,ws]=await Promise.all([Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}`),Lab.gh(`/repos/${Lab.APP}/issues?labels=work&state=all&per_page=100`)]);
   const mine=ws.filter(w=>!w.pull_request&&new RegExp('#'+x.issue+'\\b').test(w.body||''));
   const stOf=w=>w.state==='closed'?'Done':((w.labels||[]).map(l=>l.name).find(l=>l.startsWith('status: '))||'status: backlog').slice(8);
   const g=secOf(is.body,'Goals'),dt=secOf(is.body,'Details');
-  let h=`<button type="button" class="x" data-sclose>✕</button><h3>Step ${k+1} · ${esc(x.title)}</h3><p class="note">${x.status==='good'?'Good':x.status==='now'?'We are here':'Next'} · <a href="${esc(is.html_url)}" target="_blank" rel="noopener">on GitHub</a></p>`;
+  let h=`<button type="button" class="x" data-sclose>✕</button><h3>Step ${x.n} · ${esc(x.title)}</h3><p class="note">${stepWord(x)} · <a href="${esc(is.html_url)}" target="_blank" rel="noopener">on GitHub</a></p>`;
   if(edit){
    h+=`<h4>Goals</h4><textarea id="sGoals" placeholder="- [ ] one goal per line">${esc(g)}</textarea><h4>Details</h4><textarea id="sDet">${esc(dt)}</textarea><div class="row"><button type="button" class="pri" data-ssave="${k}">Save</button><button type="button" data-sopen="${k}">Cancel</button></div>`;
   }else{
@@ -480,7 +490,7 @@ document.addEventListener('click',async e=>{
    await Lab.gh(`/repos/${Lab.APP}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:(on?'⚡ **Fast** on: work for this goal goes to the fast lane.':'Fast off: work for this goal goes into sprints again.')+gmark({act:on?'fast':'unfast'})})});});return}
 },true);
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#planSec [data-goal]')){e.preventDefault();openGoal(+e.target.dataset.goal)}});
-async function saveStep(k,body){const x=PLAN.steps[k];await Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}`,{method:'PATCH',body:JSON.stringify({body})});await Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}/comments`,{method:'POST',body:JSON.stringify({body:`✏️ André changed the goals or details of this step in the Lab.\n\n<!-- lab-step ${JSON.stringify({step:k+1})} -->`})});}
+async function saveStep(k,body){const x=PLAN.steps[k];await Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}`,{method:'PATCH',body:JSON.stringify({body})});await Lab.gh(`/repos/${Lab.APP}/issues/${x.issue}/comments`,{method:'POST',body:JSON.stringify({body:`✏️ André changed the goals or details of this step in the Lab.\n\n<!-- lab-step ${JSON.stringify({step:x.n})} -->`})});}
 document.addEventListener('click',async e=>{
  const li=e.target.closest('#planSec li[data-step]');if(li){openStep(+li.dataset.step);return}
  if(e.target.closest('[data-sclose]')){$('stepDlg').close();return}
