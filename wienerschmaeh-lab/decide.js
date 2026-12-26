@@ -11,6 +11,9 @@
    removes the draft comment and clears the browser draft. The comment ends with <!-- lab-decision {json} -->
    for the role threads to parse. Format: see WienerSchmaeh team/decision-comments.md.
 
+   Two devices: a draft remembers which issue draft it started from (synced). If both sides changed since then,
+   nothing is overwritten: the end block lists what differs, and Save draft and Decision made wait until one is chosen.
+
    Discuss: every point also has "💬 Discuss". It copies a start prompt (the point, André's comment, everything
    already judged on the page, the owning role from the issue's role: labels or data-owner) for the project chat,
    where a role thread talks it through live. That thread ends with an agreed result and posts it on the issue as
@@ -43,15 +46,19 @@ let disc={},roles=[];
 /* what the issue says: ready = checked once since the page opened; base = id of the newest "**Decision:" comment
    when this draft started (0 = none); decided = that comment; locked = issue accepted/declined and not reopened here */
 let sync={ready:false,decided:null,locked:false,unlocked:false};
+/* the issue's draft when it and this device's draft were both changed, until one of them is chosen */
+let clash=null;
 
 function key(i){return 'wienerschmaeh-draft:'+i.issue}
-function blank(i,base){return {v:1,page:i.id,issue:i.issue,base:base??null,updated:null,points:{},picks:{},answers:{},scales:{},sign:{},tune:{},overall:{v:null,c:''}}}
+function blank(i,base){return {v:1,page:i.id,issue:i.issue,base:base??null,updated:null,synced:null,points:{},picks:{},answers:{},scales:{},sign:{},tune:{},overall:{v:null,c:''}}}
 /* drafts from before D105 have no answers/scales/sign/tune yet */
 function norm(s){for(const k of ['answers','scales','sign','tune'])if(!s[k]||typeof s[k]!=='object')s[k]={};return s}
 function hasContent(s){return Object.values(s.points).some(e=>e.v||(e.c||'').trim())||Object.keys(s.picks).length||Object.values(s.answers||{}).some(a=>a.you||(a.t||'').trim())||Object.keys(s.scales||{}).length||Object.values(s.sign||{}).some(x=>x.ok!=null||(x.n||'').trim())||Object.keys(s.tune||{}).length||s.overall.v||(s.overall.c||'').trim()}
 function valid(s){return s&&s.v===1&&typeof s.points==='object'&&s.points&&typeof s.picks==='object'&&s.picks&&s.overall}
 function loadLocal(i){try{const s=JSON.parse(ls.get(key(i))||'null');if(valid(s))return norm(s)}catch(e){}return blank(i)}
-function persist(){if(!item)return;S.updated=new Date().toISOString();ls.set(key(item),JSON.stringify(S));paintSummary();status()}
+function store(){ls.set(key(item),JSON.stringify(S))}
+/* only for a change made by hand: "updated" says that this device has something the issue may not have */
+function persist(){if(!item)return;S.updated=new Date().toISOString();store();paintSummary();status()}
 const hhmm=iso=>{try{return new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
 
 /* ---------- reading the page ---------- */
@@ -109,6 +116,10 @@ const CSS=`
 .labrow button[disabled]{opacity:.5;cursor:not-allowed}
 .lablock{background:var(--accent-bg,color-mix(in srgb,var(--accent,light-dark(#8b2a1c,#d97a62)) 16%,var(--card,light-dark(#fffdf7,#221d16))));border-radius:8px;padding:8px 10px}
 .lablock button{margin-left:6px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--accent,light-dark(#8b2a1c,#d97a62));background:var(--card,light-dark(#fffdf7,#221d16));color:var(--ink,light-dark(#2b2118,#ece3d3));font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif}
+.labclash{border:2px solid var(--lab-refine);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.labclash ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
+.labclash li{border-bottom:1px solid var(--line,light-dark(#d6c9b1,#3d3428));padding-bottom:6px;overflow-wrap:anywhere}
+.labclash li span{display:block;font-size:14px}.labclash li i{font-style:normal;color:var(--muted,light-dark(#6b5d4c,#a99a84))}
 .labpt :disabled,.labfinal .labv :disabled,.labfinal textarea:disabled{opacity:.55;cursor:not-allowed}
 .labmsg{font-size:14px;margin:0;min-height:1.3em}
 .labmsg.ok{color:var(--ok,light-dark(#2f7a3a,#6cc47a))}.labmsg.bad{color:var(--lab-decline)}
@@ -185,6 +196,7 @@ function inject(d){
  <div><p class="labh"><b>Whole page</b> <span class="labsug"></span></p><div class="labv labovr" role="group" aria-label="Verdict on the whole page" style="margin-top:6px">${vButtons()}</div></div>
  <p class="labh lablock" hidden></p>
  <textarea class="labc" rows="3" aria-label="Overall comment" placeholder="Overall comment (optional): read in the context of this page"></textarea>
+ <div class="labclash" role="group" aria-label="Two different drafts" hidden></div>
  <div class="labrow"><button type="button" class="labrest" hidden></button><button type="button" class="labgoq" hidden></button><button type="button" class="labsave">Save draft</button><button type="button" class="labsend" disabled>Decision made</button></div>
  <p class="labmsg" role="status"></p>
  <p class="labh">Your choices are kept in this browser as you go. <b style="font-size:13px">Save draft</b> also keeps a copy on issue #${esc(item.issue)}, so you can carry on later or on another device. Nothing reaches the team until you press <b style="font-size:13px">Decision made</b>.</p>`;
@@ -347,7 +359,7 @@ function paintSummary(){if(!doc)return;const f=doc.querySelector('.labfinal');if
  const blockAccept=ov==='accept'&&open>0;
  const qo=qOpen();paintQSummary(qo);
  const rest=f.querySelector('.labrest');rest.hidden=!(open>0&&open<pts.length&&pts.length);rest.textContent=`✓ Accept the other ${pl(open)}`;
- const send=f.querySelector('.labsend');send.disabled=!ov||blockAccept||!!qo.length||!sync.ready||sync.locked;
+ const send=f.querySelector('.labsend');send.disabled=!ov||blockAccept||!!qo.length||!sync.ready||sync.locked||!!clash;
  const gq=f.querySelector('.labgoq');gq.hidden=!qo.length||sync.locked;gq.textContent=`↓ Go to the ${qo.length===1?'open question':'first of '+qo.length+' open questions'}`;gq.onclick=()=>goQ(0);
  send.textContent=qo.length?`${qo.length} ${qo.length===1?'question':'questions'} still to answer (tap one above to go there)`:!ov?'Decision made':blockAccept?`Accept needs a verdict on every point (${open} left)`:`Decision made: ${VERD[ov].word}`+(open?` (${pl(open)} without a verdict)`:'');
  const lk=f.querySelector('.lablock');const d=sync.decided;
@@ -356,12 +368,14 @@ function paintSummary(){if(!doc)return;const f=doc.querySelector('.labfinal');if
  const u=lk.querySelector('.labunlock');if(u)u.onclick=()=>{sync.unlocked=true;sync.locked=false;paintAll()};
  const off=!sync.ready||sync.locked;
  doc.querySelectorAll('.labpt button,.labpt textarea,.labfinal .labovr button,.labfinal textarea,.labfinal .labsave,.labfinal .labrest,.labq button,.labq textarea,.labq input,.labsign button,.labsign input,.labtune button').forEach(x=>{x.disabled=off});
+ if(clash)f.querySelector('.labsave').disabled=true;
+ paintClash(f);
 }
 const when=iso=>{try{return new Date(iso).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
 function paintAll(){pts.forEach(paintPoint);paintPicks();paintQuestions();paintSummary();status()}
 function status(t){if(!hooks.status||!item)return;
  const done=pts.filter(p=>(S.points[p.id]||{}).v).length;
- hooks.status(t||[pts.length?`${done} of ${pts.length} points`:'',S.updated?`saved ${hhmm(S.updated)}`:''].filter(Boolean).join(' · '))}
+ hooks.status(t||(clash?'two different drafts: choose one at the end of the page':'')||[pts.length?`${done} of ${pts.length} points`:'',S.updated?`saved ${hhmm(S.updated)}`:''].filter(Boolean).join(' · '))}
 function msg(t,cls){if(!doc)return;const m=doc.querySelector('.labfinal .labmsg');if(!m)return;m.textContent=t;m.className='labmsg'+(cls?' '+cls:'')}
 
 /* ---------- draft on the issue ---------- */
@@ -381,27 +395,66 @@ async function readIssue(issue){
    ds[pt]={kind:o.kind==='decided'?'decided':'iteration',result:o.result.trim().slice(0,2000),role:String(o.role||'').slice(0,60),thread:/^https:\/\//.test(o.thread||'')?String(o.thread).slice(0,300):'',at:c.created_at,id:c.id,url:c.html_url}}catch(e){}}
  return {decided,base,draft,closedBy,disc:ds,roles:rl};
 }
+/* ---------- two devices ---------- */
+/* what André put in, by a stable key, with words to show: no times, no discussion marks */
+function said(s){const o={},put=(k,label,text)=>{if(text)o[k]={label,text}};
+ const ttl=(l,id,x)=>(l.find(q=>q.id===id)||{}).title||x||id,cm=c=>(c||'').trim()?`“${c.trim()}”`:'';
+ for(const [id,e] of Object.entries(s.points||{}))put('p:'+id,ttl(pts,id,e.t),[e.v?VERD[e.v].sym+' '+VERD[e.v].word:'',cm(e.c)].filter(Boolean).join(' · '));
+ for(const [g,v] of Object.entries(s.picks||{}))put('k:'+g,g,Array.isArray(v)?[...v].sort().join(', '):v);
+ for(const [id,a] of Object.entries(s.answers||{}))put('a:'+id,ttl(qs.asks,id,a.q),a.you?'You decide':cm(a.t));
+ for(const [id,v] of Object.entries(s.scales||{}))put('s:'+id,ttl(qs.scales,id),String(v));
+ for(const [id,x] of Object.entries(s.sign||{}))put('l:'+id,ttl(qs.lines,id,x.l),[x.ok==null?'':x.ok?'✓':'✗',cm(x.n)].filter(Boolean).join(' '));
+ for(const [k,v] of Object.entries(s.tune||{}))put('t:'+k,'Tuning: '+k,Object.keys(v||{}).sort().map(x=>x+' = '+v[x]).join(', '));
+ put('o','Whole page',[s.overall.v?VERD[s.overall.v].word:'',cm(s.overall.c)].filter(Boolean).join(' · '));
+ return o}
+function differ(a,b){const x=said(a),y=said(b);return [...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>(x[k]||{}).text!==(y[k]||{}).text)
+ .map(k=>({label:(x[k]||y[k]).label,here:(x[k]||{}).text,there:(y[k]||{}).text}))}
+/* takes the issue's draft over */
+function takeDraft(ds,base){S=norm({...ds,base,synced:ds.updated||null});store()}
+/* compares this device's draft with the issue's. Returns 'same' (nothing to do), 'loaded' (only the issue's had
+   changed: taken over) or 'clash' (both changed: nothing is touched, André chooses). ask: never take over silently */
+function reconcile(r,ask){const ds=r.draft&&r.draft.state;clash=null;
+ if(!ds||!(ds.base==null||ds.base===r.base))return 'same';
+ const at=ds.updated||null;
+ if(S.synced&&S.synced===at)return 'same';
+ if(!differ(S,ds).length){S.synced=S.updated=at;store();return 'same'}
+ if(!ask&&(!S.updated||!hasContent(S)||(S.synced&&S.synced===S.updated))){takeDraft(ds,r.base);return 'loaded'}
+ clash={ds:norm(ds),base:r.base};return 'clash'}
+function paintClash(f){const w=f.querySelector('.labclash');w.hidden=!clash;if(!clash){w.innerHTML='';return}
+ const all=t=>t?esc(t):'nothing';
+ w.innerHTML=`<p class="labh"><b>Two different drafts of this page</b><br>One is on this device${S.updated?` (${esc(when(S.updated))})`:''}, one was saved from another device or tab${clash.ds.updated?` (${esc(when(clash.ds.updated))})`:''}. Nothing is saved or sent until you choose. Here they differ:</p>
+ <ul>${differ(S,clash.ds).map(d=>`<li><b>${esc(d.label)}</b><span><i>This device:</i> ${all(d.here)}</span><span><i>The other:</i> ${all(d.there)}</span></li>`).join('')||'<li>Nothing any more.</li>'}</ul>
+ <div class="labrow"><button type="button" data-keep="here">Keep this device's</button><button type="button" data-keep="there">Take the other one</button></div>`;
+ w.querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{const c=clash;if(!c)return;clash=null;
+  if(b.dataset.keep==='there'){takeDraft(c.ds,c.base);takeDisc({disc,roles})}else{S.synced=c.ds.updated||null;persist()}
+  paintAll();msg(b.dataset.keep==='there'?'The other draft is on the page now.':'This device\'s draft stays. Save draft puts it on the issue.','ok')})}
+function showClash(){paintAll();msg('Nothing was saved or sent: another device has a different draft. Please choose one above.','bad');
+ const w=doc&&doc.querySelector('.labclash');if(w)w.scrollIntoView({behavior:'smooth',block:'center'})}
+
 /* Before writing to the issue: has a decision been sent since this draft started (e.g. from another device)?
    Then nothing is posted, the stale draft is dropped and the page locks. */
 async function stillCurrent(it){
  const r=await readIssue(it.issue);if(item!==it)return false;
  if(S.base==null)S.base=r.base;
  if(r.base!==S.base){sync.decided=r.decided;sync.locked=!!r.closedBy;sync.unlocked=false;
-  ls.set(key(it),null);S=blank(it,r.base);disc=r.disc;
+  ls.set(key(it),null);S=blank(it,r.base);clash=null;disc=r.disc;
   if(r.draft)try{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${r.draft.id}`,{method:'DELETE'})}catch(e){}
   paintAll();msg(`Nothing sent: a decision (${r.decided?r.decided.word+', '+when(r.decided.at):'?'}) was already made, probably on another device. Your old draft was cleared.`,'bad');return false}
+ if(reconcile(r,true)==='clash'){showClash();return false}
  return r;
 }
 async function saveToIssue(){
- const it=item;if(!it||!sync.ready||sync.locked)return;persist();msg('Saving the draft to the issue…');
+ const it=item;if(!it||!sync.ready||sync.locked||clash)return;store();msg('Saving the draft to the issue…');
  let r;try{r=await stillCurrent(it)}catch(e){r=null;msg(`Kept in this browser, but could not reach the issue (${e.message}).`,'bad');return}
- if(!r)return;persist();
+ if(!r)return;
+ if(!S.updated)S.updated=new Date().toISOString();
+ const sent={...S,synced:S.updated};
  const done=pts.filter(p=>(S.points[p.id]||{}).v).length;
- const body=`📝 **Draft, not a decision yet.** ${Lab.DIRECTOR} is still working through this page; nothing to act on until a "**Decision: …**" comment follows.\n\n${pts.length?`${done} of ${pts.length} points have a verdict so far. `:''}Saved ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC.\n\n<!-- lab-draft ${hidden(S)} -->\n<sub>Saved from the ${Lab.HUB.name} · this comment is replaced on the next save and removed when the decision is sent</sub>`;
+ const body=`📝 **Draft, not a decision yet.** ${Lab.DIRECTOR} is still working through this page; nothing to act on until a "**Decision: …**" comment follows.\n\n${pts.length?`${done} of ${pts.length} points have a verdict so far. `:''}Saved ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC.\n\n<!-- lab-draft ${hidden(sent)} -->\n<sub>Saved from the ${Lab.HUB.name} · this comment is replaced on the next save and removed when the decision is sent</sub>`;
  try{const ex=r.draft;
   if(ex)await Lab.gh(`/repos/${Lab.APP}/issues/comments/${ex.id}`,{method:'PATCH',body:JSON.stringify({body})});
   else await Lab.gh(`/repos/${Lab.APP}/issues/${it.issue}/comments`,{method:'POST',body:JSON.stringify({body})});
-  if(item===it){msg(`Draft saved here and on issue #${it.issue} (${hhmm(new Date().toISOString())}).`,'ok');status()}}
+  if(item===it){S.synced=sent.updated;store();msg(`Draft saved here and on issue #${it.issue} (${hhmm(new Date().toISOString())}).`,'ok');status()}}
  catch(e){if(item===it)msg(`Kept in this browser, but not on the issue (${e.message}).`+(e.code===403||e.code===404?' Your key needs Issues: read and write.':''),'bad')}
 }
 
@@ -433,7 +486,7 @@ function compose(v){
 }
 let sending=false;
 async function send(){
- const it=item;const v=overall();if(!it||!v||sending||!sync.ready||sync.locked){if(it&&!v)msg('Choose Accept, Refine or Decline for the whole page first.','bad');return}
+ const it=item;const v=overall();if(!it||!v||sending||!sync.ready||sync.locked||clash){if(it&&!v)msg('Choose Accept, Refine or Decline for the whole page first.','bad');return}
  if(v==='accept'&&openPoints().length){msg('Accept closes the issue: give every point a verdict first.','bad');return}
  const qo=qOpen();if(qo.length){msg(`First: ${qo.map(q=>q.what).join('; ')}.`,'bad');return}
  const b=doc.querySelector('.labfinal .labsend');b.disabled=true;sending=true;msg('Sending…');
@@ -444,7 +497,7 @@ async function send(){
  ls.set(key(it),null);
  let after=null;try{after=await readIssue(it.issue)}catch(e){}
  sending=false;if(item!==it)return;
- S=blank(it,after?after.base:null);disc=after?after.disc:{};sync.decided=after&&after.decided;sync.locked=!!(after&&after.closedBy);sync.unlocked=false;paintAll();msg(`Sent: ${res.word}. Posted to issue #${it.issue}; the team picks it up from there.`,'ok');
+ S=blank(it,after?after.base:null);clash=null;disc=after?after.disc:{};sync.decided=after&&after.decided;sync.locked=!!(after&&after.closedBy);sync.unlocked=false;paintAll();msg(`Sent: ${res.word}. Posted to issue #${it.issue}; the team picks it up from there.`,'ok');
  if(hooks.sent)hooks.sent(res);
 }
 
@@ -454,7 +507,7 @@ async function send(){
 function takeDisc(r){disc=r.disc||{};roles=r.roles||[];let ch=false;
  for(const p of pts.length?pts:Object.keys(disc).map(id=>({id}))){const d=disc[p.id];if(!d)continue;const e=S.points[p.id]||(S.points[p.id]={v:null,c:''});
   if(p.title)e.t=p.title;if(e.dv!==d.id){e.dv=d.id;if(!e.v)e.v=(KIND[d.kind]||KIND.iteration).v;ch=true}}
- if(ch){S.updated=new Date().toISOString();ls.set(key(item),JSON.stringify(S))}}
+ if(ch)store()} /* not a change by hand: "updated" stays, or an old draft would look newer than another device's */
 function pointText(p){const at=placeFor(p.el);let out=[];
  if(at.parent===p.el){out.push(p.el.innerText||p.el.textContent)}
  else{let n=p.el.nextElementSibling;while(n&&n!==at.before){if(!n.matches('.labpt,.labfinal,script,style'))out.push(n.innerText||n.textContent);n=n.nextElementSibling}}
@@ -495,19 +548,21 @@ async function discuss(p){if(!S||!sync.ready||sync.locked)return;const text=prom
 let lastPoll=0;
 async function refreshDisc(){const it=item;if(!it||!sync.ready||sending||Date.now()-lastPoll<20000)return;lastPoll=Date.now();
  try{const r=await readIssue(it.issue);if(item!==it||r.base!==S.base)return;
-  const before=JSON.stringify(disc);takeDisc(r);if(JSON.stringify(disc)!==before){paintAll();msg('New discussion result on the page.','ok')}}catch(e){}}
+  const before=JSON.stringify(disc),had=!!clash,w=reconcile(r);takeDisc(r);const neu=JSON.stringify(disc)!==before;
+  if(neu||w!=='same'||had)paintAll();
+  if(w==='loaded')msg('Loaded the newer draft from your other device.','ok');else if(neu)msg('New discussion result on the page.','ok')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDisc()});
 
 /* ---------- the Lab calls these ---------- */
 window.LabDecide={
  /* a decision page was opened: load the browser draft, then check the issue for a newer one */
- open(i,h){item=i;hooks=h||{};S=loadLocal(i);doc=null;pts=[];disc={};roles=[];sync={ready:false,decided:null,locked:false,unlocked:false};status();
+ open(i,h){item=i;hooks=h||{};S=loadLocal(i);clash=null;doc=null;pts=[];disc={};roles=[];sync={ready:false,decided:null,locked:false,unlocked:false};status();
   readIssue(i.issue).then(async r=>{if(item!==i)return;let note='';
    if(S.base==null&&!S.updated)S.base=r.base;
    if(S.base!=null&&S.base!==r.base){if(hasContent(S))note=`a decision was sent on ${when(r.decided&&r.decided.at)}, so your older draft in this browser was cleared`;S=blank(i,r.base);ls.set(key(i),null)}
    if(S.base==null)S.base=r.base;
    const ds=r.draft&&r.draft.state;
-   if(ds&&(ds.base==null||ds.base===r.base)){if((ds.updated||'')>(S.updated||'')){S=norm({...ds,base:r.base});ls.set(key(i),JSON.stringify(S));note=note||'draft loaded from the issue'}}
+   if(ds&&(ds.base==null||ds.base===r.base)){if(reconcile(r)==='loaded')note=note||'draft loaded from the issue'}
    else if(r.draft){try{await Lab.gh(`/repos/${Lab.APP}/issues/comments/${r.draft.id}`,{method:'DELETE'})}catch(e){}}
    takeDisc(r);
    sync={ready:true,decided:r.decided,locked:!!r.closedBy&&!hasContent(S),unlocked:false};
@@ -515,7 +570,7 @@ window.LabDecide={
   .catch(e=>{if(item!==i)return;sync.ready=true;paintAll();msg(`Could not check the issue (${e.message}); working from this browser only.`,'bad')})},
  /* the page finished loading in the frame (again after a new version): add the controls */
  attach(d){if(!item||!d||!d.body)return;try{inject(d)}catch(e){console.error('LabDecide',e)}},
- close(){item=null;doc=null;pts=[];S=null;disc={};roles=[]},
+ close(){item=null;doc=null;pts=[];S=null;clash=null;disc={};roles=[]},
  /* a page script may still post lab:pick (older pages); treat it like a tap */
  pick(g,v){if(!S)return;S.picks[String(g).trim().slice(0,80)||'Option']=String(v).trim().slice(0,200);paintPicks();persist()},
  jump(){if(!doc)return;const f=doc.getElementById('lab-final');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})},
