@@ -795,7 +795,7 @@ async function loadFeed(){
   feed=out.sort((a,b)=>a.at<b.at?1:-1);await loadOK();drawFeed();draw();drawRoom();
  }catch(e){/* no access or no data: keep the Lab as it was */}
 }
-/* Needs you (D045 point 1): decisions waiting for you plus every open "needs André" (wait) line, oldest first.
+/* Needs you (D045 point 1): decisions waiting for you plus every open "needs André" (wait) line, newest first (André 2026-12-29: no page hidden behind "+ more").
    A wait that points to an open decision is that decision's row; a wait clears as before (waitCleared). */
 let needAll=false;
 const NEED_SHOW=6;
@@ -823,9 +823,9 @@ function needRows(){
   rows.push({k:'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ask">Answer</span><span class="tt">${esc(dn(u.line||''))}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
  okBy.forEach(r=>{const sent=okSentFor(r);if(sent&&sent.kind==='not-yet'&&sent.at>r.u.at)return;   // "Not yet": back with the thread until it asks again
   rows.push({k:sent?'sent':'ok',at:r.at,html:okRow(r,sent,okBy.size===1)})});
- // a merge OK is one quick tap and goes stale within minutes, so OK rows lead (D045 keeps the rest oldest first);
+ // a merge OK is one quick tap and goes stale within minutes, so OK rows lead then the rest newest first (André 2026-12-29, was oldest first under D045);
  // otherwise they sank below the first six behind "+ more"
- return rows.sort((a,b)=>((b.k==='ok')-(a.k==='ok'))||(a.at<b.at?-1:a.at>b.at?1:0));
+ return rows.sort((a,b)=>((b.k==='ok')-(a.k==='ok'))||(a.at>b.at?-1:a.at<b.at?1:0));
 }
 function drawNeed(){
  const all=needRows(),rows=all.filter(r=>r.k!=='sent').concat(all.filter(r=>r.k==='sent')),n=rows.length-all.filter(r=>r.k==='sent').length,dec=rows.filter(r=>r.k==='decide').length;
