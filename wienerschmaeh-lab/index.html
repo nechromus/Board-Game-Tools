@@ -525,10 +525,27 @@ async function open(){
 /* Recent = decided, closed or touched in the last 3 days; older decisions sit behind "+ older" and load their details on demand */
 const RECENT_MS=3*864e5,DKEY='wienerschmaeh-decat';let olderOpen=false;
 const isRecent=s=>!s||Date.now()-new Date(s.decidedAt||s.updated_at||s.closed_at||0)<RECENT_MS;
+/* André 2026-12-29 ("Ok" to fewer requests): the decision issues come in list pages, not one request each (237 a pass
+   used up his hourly limit). The states are kept in this browser; a pass asks only for what changed since the newest
+   one it knows (one request, free as long as nothing changed: its ETag stays the same). Pages whose issue has no
+   "decision" label are still read one by one. */
+const SKEY='wienerschmaeh-states';
+const slimIssue=s=>({number:s.number,state:s.state,title:s.title,labels:(s.labels||[]).map(l=>({name:l.name})),
+ updated_at:s.updated_at,created_at:s.created_at,closed_at:s.closed_at,comments:s.comments});
+async function decisionIssues(since){const out=[];
+ for(let p=1;p<=20;p++){const a=await Lab.gh(`/repos/${Lab.APP}/issues?labels=decision&state=all&per_page=100&page=${p}${since?'&since='+encodeURIComponent(since):''}`);
+  out.push(...(a||[]).filter(x=>!x.pull_request));if(!a||a.length<100)break}
+ return out}
 async function loadStates(){
- const dec=items.filter(i=>i.kind==='decision'&&i.issue);
- await Promise.all(dec.map(async i=>{try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`),o=states[i.issue];
-  if(o&&o.detailed&&o.updated_at===s.updated_at)Object.assign(s,{decidedAt:o.decidedAt,newVersion:o.newVersion,detailed:true});states[i.issue]=s}catch(e){}}));
+ const dec=items.filter(i=>i.kind==='decision'&&i.issue),c=jget(SKEY),m=(c.m&&typeof c.m==='object')?{...c.m}:{};
+ const newest=Object.values(m).filter(x=>!x.nl).reduce((a,x)=>x.updated_at>a?x.updated_at:a,'');
+ let listed=false;
+ try{(await decisionIssues(newest)).forEach(s=>{m[s.number]=slimIssue(s)});listed=true}catch(e){}
+ await Promise.all(dec.filter(i=>!m[i.issue]||m[i.issue].nl||!listed).map(async i=>{
+  try{const s=await Lab.gh(`/repos/${Lab.APP}/issues/${i.issue}`);m[i.issue]={...slimIssue(s),...((s.labels||[]).some(l=>l.name==='decision')?{}:{nl:1})}}catch(e){}}));
+ jset(SKEY,{m});
+ dec.forEach(i=>{const s=m[i.issue];if(!s)return;const n={...s},o=states[i.issue];delete n.nl;
+  if(o&&o.detailed&&o.updated_at===n.updated_at)Object.assign(n,{decidedAt:o.decidedAt,newVersion:o.newVersion,detailed:true});states[i.issue]=n});
  draw();await loadDetails();
 }
 async function loadDetails(){
