@@ -83,9 +83,7 @@
   async function decide(issue,verdict,comment){
     const v=VERDICT[verdict]; if(!v) throw new Error('Unknown verdict');
     const cur=await gh(`/repos/${APP}/issues/${issue}`);
-    const c=await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
-    const page=/^D\d+/.exec(cur.title||'');
-    ring(`${page?page[0]:'#'+issue}: decision made · ${(c&&c.html_url)||cur.html_url}`);
+    await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
     const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
     await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});
     return v;
@@ -93,7 +91,8 @@
   /* the private project profile (project.json in the repo): packages, shelves, roles, modules. null when there is none */
   let prof=null;
   function profile(){if(!prof)prof=ghRaw('project.json').then(t=>JSON.parse(t)).catch(()=>null);return prof}
-  /* The bell (André, 2026-12-26): one line on the project's inbox pull request wakes the Claude thread that watches it, so
+  /* Decisions and sent comments ring from GitHub itself (WienerSchmaeh .github/workflows/lab-bell.yml); playtests ring here.
+     The bell (André, 2026-12-26): one line on the project's inbox pull request wakes the Claude thread that watches it, so
      nothing has to poll. Never merge or close that pull request. A ring that fails never fails the send it follows. */
   const INBOX=HUB.inbox!=null?HUB.inbox:APP==='nechromus/WienerSchmaeh'?2724:0;
   /* A ring is written down before it is sent and stays until GitHub took it: a Lab left at once, a lost connection or a
