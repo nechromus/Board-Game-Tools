@@ -82,12 +82,12 @@
                  refine:{label:'decision: refine',word:'Refine',close:false}};
   async function decide(issue,verdict,comment){
     const v=VERDICT[verdict]; if(!v) throw new Error('Unknown verdict');
-    const c=await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
     const cur=await gh(`/repos/${APP}/issues/${issue}`);
-    const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
-    await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});
+    const c=await gh(`/repos/${APP}/issues/${issue}/comments`,{method:'POST',body:JSON.stringify({body:`**Decision: ${v.word}**\n\n${(comment||'').trim()||'_(no comment)_'}\n\n<sub>Sent from the ${HUB.name}</sub>`})});
     const page=/^D\d+/.exec(cur.title||'');
     ring(`${page?page[0]:'#'+issue}: decision made · ${(c&&c.html_url)||cur.html_url}`);
+    const keep=(cur.labels||[]).map(l=>l.name).filter(n=>!n.startsWith('decision: '));
+    await gh(`/repos/${APP}/issues/${issue}`,{method:'PATCH',body:JSON.stringify({labels:[...keep,v.label],state:v.close?'closed':'open'})});
     return v;
   }
   /* the private project profile (project.json in the repo): packages, shelves, roles, modules. null when there is none */
@@ -96,8 +96,28 @@
   /* The bell (André, 2026-12-26): one line on the project's inbox pull request wakes the Claude thread that watches it, so
      nothing has to poll. Never merge or close that pull request. A ring that fails never fails the send it follows. */
   const INBOX=HUB.inbox!=null?HUB.inbox:APP==='nechromus/WienerSchmaeh'?2724:0;
+  /* A ring is written down before it is sent and stays until GitHub took it: a Lab left at once, a lost connection or a
+     refused request only delays it. It goes again when the Lab is next opened or shown, saying why it is late. */
+  const RINGS='wienerschmaeh-lab-rings',ringing=new Set();
+  const rings=()=>{try{const q=JSON.parse(ls0.get(RINGS)||'[]');return Array.isArray(q)?q:[]}catch(e){return []}};
+  const keepRings=q=>ls0.set(RINGS,q.length?JSON.stringify(q):null);
+  async function postRing(r,late){
+    if(ringing.has(r.id))return;ringing.add(r.id);
+    const body=r.line+(late?` · sent late (first try: ${r.err||'no answer, the Lab was left'})`:'');
+    try{await gh(`/repos/${APP}/issues/${INBOX}/comments`,{method:'POST',keepalive:!late,signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined,body:JSON.stringify({body})});
+      keepRings(rings().filter(x=>x.id!==r.id))}
+    catch(e){keepRings(rings().map(x=>x.id===r.id?{...x,err:x.err||String(e.message||e)}:x));
+      if(!late)setTimeout(ringLate,5000)} // one more go while the page is still here
+    finally{ringing.delete(r.id)}
+  }
   function ring(line){if(!INBOX)return Promise.resolve();
-    return gh(`/repos/${APP}/issues/${INBOX}/comments`,{method:'POST',body:JSON.stringify({body:line})}).then(()=>{}).catch(()=>{})}
+    const r={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),at:Date.now(),line};
+    keepRings([...rings(),r].slice(-20));
+    return postRing(r,false)}
+  async function ringLate(){if(!INBOX||!ls.get(KEY))return;
+    for(const r of rings())await postRing(r,true)}
+  if(INBOX&&typeof document!=='undefined'){ringLate();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)ringLate()});addEventListener('online',ringLate)}
   /* a module is on when the profile (or LAB_HUB) lists it; with no list at all, everything is on */
   let mods=HUB.modules;
   const has=m=>!mods||mods.includes(m);
