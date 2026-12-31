@@ -104,7 +104,7 @@
   async function postRing(r,late){
     if(ringing.has(r.id))return;ringing.add(r.id);
     const body=r.line+(late?` · sent late (first try: ${r.err||'no answer, the Lab was left'})`:'');
-    try{await gh(`/repos/${APP}/issues/${INBOX}/comments`,{method:'POST',keepalive:!late,body:JSON.stringify({body})});
+    try{await gh(`/repos/${APP}/issues/${INBOX}/comments`,{method:'POST',keepalive:!late,signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined,body:JSON.stringify({body})});
       keepRings(rings().filter(x=>x.id!==r.id))}
     catch(e){keepRings(rings().map(x=>x.id===r.id?{...x,err:x.err||String(e.message||e)}:x));
       if(!late)setTimeout(ringLate,5000)} // one more go while the page is still here
@@ -115,8 +115,7 @@
     keepRings([...rings(),r].slice(-20));
     return postRing(r,false)}
   async function ringLate(){if(!INBOX||!ls.get(KEY))return;
-    const q=rings().filter(x=>Date.now()-x.at<3*864e5);keepRings(q);
-    for(const r of q)await postRing(r,true)}
+    for(const r of rings())await postRing(r,true)}
   if(INBOX&&typeof document!=='undefined'){ringLate();
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)ringLate()});addEventListener('online',ringLate)}
   /* a module is on when the profile (or LAB_HUB) lists it; with no list at all, everything is on */
