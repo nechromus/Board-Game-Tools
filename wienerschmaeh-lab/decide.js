@@ -552,6 +552,9 @@ async function refreshDisc(){const it=item;if(!it||!sync.ready||sending||Date.no
   if(neu||w!=='same'||had)paintAll();
   if(w==='loaded')msg('Loaded the newer draft from your other device.','ok');else if(neu)msg('New discussion result on the page.','ok')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDisc()});
+/* the page may stay open in front of him during the talk (iPad side by side): while a discussion waits for its result, look every 30 s */
+const waiting=()=>!!S&&pts.some(p=>{const e=S.points[p.id],r=disc[p.id];return e&&e.ask&&!(r&&r.at>e.ask)});
+setInterval(()=>{if(!document.hidden&&waiting())refreshDisc()},30000);
 
 /* ---------- the Lab calls these ---------- */
 window.LabDecide={
