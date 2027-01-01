@@ -35,10 +35,11 @@ project's private `project.json`.
 | Packages (title, lead) | `project.json` → `packages` |
 | App shelves | `project.json` → `hub.shelves` (key → title; `work` and `docs` are not app shelves) |
 | Modules shown | `project.json` → `hub.modules`, else this config's `modules`, else all |
+| Tabs shown | `project.json` → `hub.tabs` (e.g. `["need","apps","docs"]`), else all six; what sits on a tab left out moves to Apps |
 | Catalogue, pages, decisions | `lab/lab.json` and `lab/<id>/` in the private repo, as before |
 
 Modules the hub knows today: `since-last-visit`, `in-the-works`, `room` (packages and ▶ Start), `work-status`
-(the latest line and its pin), `comments` and `time-machine` (their pins), `review`, `apps`, `ideas`, `play`. Needs you, Docs and the decision pages are the core and always on.
+(the latest line and its pin), `comments` and `time-machine` (their pins), `review`, `ok` (merge OK buttons), `apps`, `ideas`, `play`. Needs you, Docs and the decision pages are the core and always on.
 
 In a script: `Lab.HUB` (the config), `Lab.APP` (repo), `Lab.DIRECTOR`, `Lab.profile()` (project.json, cached) and `Lab.has(module)`.
 

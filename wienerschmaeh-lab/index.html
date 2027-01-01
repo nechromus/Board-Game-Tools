@@ -211,13 +211,13 @@ img.bad{min-height:0;padding:10px;color:var(--bad);font-size:13px;background:non
 .latest{font-size:13.5px;color:var(--muted);margin-top:16px}.latest a{color:var(--accent);font-weight:600;text-decoration:none}
 /* D077 (#813): six tabs on every width. From 900 px a sticky strip under the header, below it the bottom bar with icons. */
 .tabbar{display:flex;gap:2px;position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -16px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
-.tabbar button{flex:none;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:0;background:none;min-height:48px;padding:0 14px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabbar button[hidden]{display:none!important}.tabbar button{flex:none;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:0;background:none;min-height:48px;padding:0 14px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabbar button[aria-selected=true]{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
 .tabbar .ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;font-weight:700;line-height:18px}
 @media(min-width:900px){.tabbar .ti{display:none}}
 @media(max-width:899px){main{padding-bottom:96px}
- .tabbar{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:0 0 env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(6,1fr);gap:0;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;overflow:visible}
+ .tabbar{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:0 0 env(safe-area-inset-bottom);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;overflow:visible}
  .tabbar button{flex-direction:column;justify-content:center;gap:2px;min-height:58px;padding:4px 0 6px;font-size:12px;border-bottom:0;margin:0;position:relative}
  .tabbar button[aria-selected=true]{box-shadow:inset 0 3px var(--accent)}
  .tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -226,7 +226,7 @@ main[data-tab=need] [data-tabs]:not([data-tabs~=need]),main[data-tab=work] [data
 [data-module].modoff{display:none!important}
 main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data-tabs]:not([data-tabs~=docs]),main[data-tab=ideas] [data-tabs]:not([data-tabs~=ideas]){display:none!important}
 .hh .playb{margin-left:auto}
-@media(max-width:599px){.hh h1{font-size:25px;flex:1}.hh .menu{order:1}.hh .playb{order:2;margin-left:0}.hh #toIdea{order:3}.hh .sum{order:4;flex:1 1 auto}.recent .app{flex:0 0 calc(25% - 8px)}}
+@media(max-width:599px){.hh h1{font-size:25px;flex:1 0 100%}.hh .menu{order:1}.hh .playb{order:2;margin-left:0}.hh #toIdea{order:3}.hh .sum{order:4;flex:1 1 auto}.recent .app{flex:0 0 calc(25% - 8px)}}
 .playb{background:#2f5d3a;border-color:#2f5d3a;color:#fff;text-decoration:none;font-weight:600}
 .playb:has(.pbuild){flex-direction:column;justify-content:center;gap:1px;line-height:1.1}
 .playb .pbuild{display:block;font:400 10px/1.1 ui-monospace,Menlo,monospace;opacity:.85}
@@ -287,7 +287,7 @@ a.si:hover .st{text-decoration:underline}
 .plan li.todo{opacity:.8}.plan li small a{color:inherit}
 .plan details{margin:0 0 6px}.plan summary{cursor:pointer;padding:8px 10px;color:var(--ok);font-weight:600;min-height:44px;display:flex;align-items:center}.plan summary::after{content:"▸";margin-left:8px}.plan [open]>summary::after{content:"▾"}
 @media(max-width:600px){.plan li.built .ps{max-width:7.5em}}
-.plan ol+h2{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.plan ol+.pdone{margin-top:14px}.plan .pdone+h2,.plan ol+h2{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
 .plan li[data-step]{cursor:pointer}.plan li[data-step]:hover{border-color:var(--accent)}
 #stepDlg{border:1px solid var(--line);border-radius:14px;background:var(--raise);color:var(--ink);padding:0;width:min(680px,96vw);max-height:90vh}
 #stepDlg::backdrop{background:#0007}
@@ -326,7 +326,7 @@ a.si:hover .st{text-decoration:underline}
 <main id="lab" hidden data-tab="need">
  <header class="hh"><h1 class="hubname">Wiener Schmäh Lab</h1><span class="sum" id="hsum"></span><a class="btn hb playb" id="play" data-module="play" hidden target="_blank" rel="noopener">▶ Play</a><button class="hb" id="amode" type="button" hidden aria-pressed="true" title="How tools open while the Lab runs from the home screen"></button><button class="hb" id="toIdea" data-module="ideas" type="button">+ Idea</button>
   <details class="menu" id="menu"><summary aria-label="Menu">☰</summary><div class="mpanel"><div class="checks" id="checks"></div><button id="homeLab" type="button">⤓ Put the Lab on the home screen</button><button id="forget" type="button">Lock (forget key)</button></div></details></header>
- <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-module="review" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-module="apps" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-module="ideas" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
+ <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="need" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="bell"></svg><span class="tl">Needs you</span><span class="tb" id="tbNeed" hidden></span></button><button type="button" role="tab" data-go="work" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="gear"></svg><span class="tl">Work</span></button><button type="button" role="tab" data-module="review" data-go="review" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="check"></svg><span class="tl">Review</span><span class="tb" id="tbRev" hidden></span></button><button type="button" role="tab" data-module="apps" data-go="apps" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="grid"></svg><span class="tl">Apps</span><span class="tb" id="tbApps" hidden></span></button><button type="button" role="tab" data-go="docs" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="book"></svg><span class="tl">Docs</span></button><button type="button" role="tab" data-module="ideas" data-go="ideas" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true" data-g="idea"></svg><span class="tl">Ideas</span></button></nav>
  <div class="errbar" id="errbar" hidden></div>
  <section class="plan" id="planSec" data-tabs="need" hidden aria-label="Current target"></section>
  <dialog id="stepDlg"><div class="sd" id="stepBody"></div></dialog>
@@ -419,8 +419,9 @@ async function loadPlan(){const el=$('planSec');try{const p=JSON.parse(await Lab
  try{const [g,sp]=await Promise.all([Lab.gh(`/repos/${Lab.APP}/issues?labels=goal&state=open&per_page=100`),Lab.gh(`/repos/${Lab.APP}/issues?labels=${encodeURIComponent('playable step')}&state=all&per_page=100`)]);GOALS=g.filter(i=>!i.pull_request);STEPI=sp}catch(e){GOALS=[];STEPI=[]}
  let k0=0;
  el.innerHTML=plans.map(q=>{const st=q.steps,from=k0;k0+=st.length;const cur=st.findIndex(x=>x.status==='now'),gd=st.filter(x=>x.status==='good').length,bt=st.filter(x=>x.status==='built').length;
-  return '<h2>'+esc(q.target||'Current target')+'</h2><p class="pg">'+esc(q.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+(bt?' · '+bt+' waiting for your verdict':'')+(st.some(x=>x.issue)?' · tap a step for its goals':'')+'</p>'+(()=>{const li=st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"'+(x.issue?' data-step="'+(from+i)+'" tabindex="0" role="button"':'')+'><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+(Array.isArray(x.tickets)&&x.tickets.length?'<small>'+x.tickets.map(n=>`<a href="https://github.com/${Lab.APP}/issues/${+n}" target="_blank" rel="noopener">#${+n}</a>`).join(' · ')+'</small>':'')+'</div><span class="ps">'+(x.issue&&isFast(x.issue)?'<span class="fastp">⚡ Fast</span> ':'')+stepWord(x)+(x.issue?subCount(x.issue):'')+'</span></li>'),d=plans.length>1?Math.max(0,st.findIndex(x=>x.status!=='good')):0; /* several plans: the finished steps at the start fold away */
-   return (d>1?'<details><summary>✓ '+d+' steps done</summary><ol>'+li.slice(0,d).join('')+'</ol></details>':'')+'<ol>'+li.slice(d>1?d:0).join('')+'</ol>'})()}).join('')+goalsHtml();el.hidden=false}catch(e){el.hidden=true}}
+  const all=st.length>1&&gd===st.length,name=esc(q.target||'Current target');   // a finished plan is one line, a tap opens it
+  return (all?'<details class="pdone"><summary>✓ '+name+' · all '+st.length+' steps done</summary>':'<h2>'+name+'</h2>')+'<p class="pg">'+esc(q.goal||'')+' · '+(cur>=0?'Now on step '+(cur+1)+' of '+st.length:gd===st.length?'All steps done':gd+' of '+st.length+' done')+(bt?' · '+bt+' waiting for your verdict':'')+(st.some(x=>x.issue)?' · tap a step for its goals':'')+'</p>'+(()=>{const li=st.map((x,i)=>'<li class="'+esc(x.status||'todo')+'"'+(x.issue?' data-step="'+(from+i)+'" tabindex="0" role="button"':'')+'><span class="pn">'+(x.status==='good'?'✓':i+1)+'</span><div><b>'+esc(x.title)+'</b>'+(x.done?'<small>Done when: '+esc(x.done)+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+(Array.isArray(x.tickets)&&x.tickets.length?'<small>'+x.tickets.map(n=>`<a href="https://github.com/${Lab.APP}/issues/${+n}" target="_blank" rel="noopener">#${+n}</a>`).join(' · ')+'</small>':'')+'</div><span class="ps">'+(x.issue&&isFast(x.issue)?'<span class="fastp">⚡ Fast</span> ':'')+stepWord(x)+(x.issue?subCount(x.issue):'')+'</span></li>'),d=all?0:plans.length>1?Math.max(0,st.findIndex(x=>x.status!=='good')):0; /* several plans: the finished steps at the start fold away */
+   return (d>1?'<details><summary>✓ '+d+' steps done</summary><ol>'+li.slice(0,d).join('')+'</ol></details>':'')+'<ol>'+li.slice(d>1?d:0).join('')+'</ol>'})()+(all?'</details>':'')}).join('')+goalsHtml();el.hidden=false}catch(e){el.hidden=true}}
 async function openStep(k,edit){
  const x=PLAN.steps[k],d=$('stepDlg'),b=$('stepBody');if(!d.open)d.showModal();
  b.innerHTML=`<button type="button" class="x" data-sclose>✕</button><h3>Step ${x.n} · ${esc(x.title)}</h3><p class="note">Loading…</p>`;
@@ -506,10 +507,14 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#planSec li[data-step]')){e.preventDefault();openStep(+e.target.dataset.step)}});
 $('stepDlg')&&$('stepDlg').addEventListener('click',e=>{if(e.target.id==='stepDlg')e.target.close()});
+/* "retired" in lab.json: off every shelf and list, but a link to it (an older decision page, a tool) still opens it */
+let retired=[];
+function setItems(j){const a=j.items||[];items=a.filter(i=>!i.retired);retired=a.filter(i=>i.retired)}
+const pageItem=id=>items.find(x=>x.id===id)||retired.find(x=>x.id===id);
 async function open(){
  if(!Lab.key()){locked('');return}
  const prof=applyProfile();   // in parallel with the catalogue
- try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=(j.items||[]).filter(i=>!i.retired);setPlay(j)}
+ try{const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);setItems(j);setPlay(j)}
  catch(e){locked(e.code==='nokey'?'':e.code==='ratelimit'?e.message+'. It opens by itself then.':'This key does not open the Lab ('+e.message+').');
   if(e.code==='ratelimit'&&e.reset)setTimeout(()=>{if(!$('lock').hidden)open()},Math.max(5e3,e.reset-Date.now()+5e3));return}
  $('lock').hidden=true;$('lab').hidden=false;
@@ -615,7 +620,7 @@ function roomOf(pk){
  return {pk,working,waits,decs,next,ready,requested:iss.filter(lab('start: requested'))};
 }
 function drawRoom(){
- if(!openNums){return}
+ if(!openNums||!(Lab.has('room')||Lab.has('in-the-works'))){return}
  drawMsFilter();
  const rs=PKGS.map(roomOf),free=rs.filter(r=>!r.working.length);
  $('roomSec').hidden=false;
@@ -775,7 +780,7 @@ async function applyProfile(){
  const p=await Lab.profile();
  document.querySelectorAll('.hubname').forEach(e=>e.textContent=Lab.HUB.name);document.querySelectorAll('.hubrepo').forEach(e=>e.textContent=Lab.APP.split('/')[1]);
  if(document.title!==Lab.HUB.name)document.title=Lab.HUB.name;
- if(p){setPkgs(p.packages);if(p.hub&&p.hub.shelves)LabApps.setShelves(p.hub.shelves)}
+ if(p){setPkgs(p.packages);if(p.hub&&p.hub.shelves)LabApps.setShelves(p.hub.shelves);if(p.hub)applyTabs(p.hub.tabs)}
  applyModules();
 }
 function pkgOf(u){
@@ -835,7 +840,7 @@ function needRows(){
  openWaits().forEach(u=>{
   if((u.issues||[]).some(n=>{const it=items.find(x=>x.kind==='decision'&&+x.issue===+n);return it&&stateOf(it).cls==='open'}))return;   // already a Decide row
   const prs=[...[...waitPRs(u)].filter(n=>openPRs.some(p=>p.number===n)).map(n=>({repo:Lab.APP,n})),...[...bgtPRs(u)].filter(n=>!bgtPR[n]||bgtPR[n].state!=='closed').map(n=>({repo:BGT,n}))];
-  if(prs.length){prs.forEach(r=>{const k=r.repo+'#'+r.n,o=okBy.get(k);if(!o||u.at>o.u.at)okBy.set(k,{...r,u,at:o&&o.at<u.at?o.at:u.at})});return}
+  if(prs.length&&Lab.has('ok')){prs.forEach(r=>{const k=r.repo+'#'+r.n,o=okBy.get(k);if(!o||u.at>o.u.at)okBy.set(k,{...r,u,at:o&&o.at<u.at?o.at:u.at})});return}
   const g=waitGo(u);
   rows.push({k:'ask',at:u.at,html:`<a class="nr" ${g||''}><span class="k ask">Answer</span><span class="tt">${esc(dn(u.line||''))}${isNewSince(u.at)?'<span class="fl new">new</span>':''}<small>${esc(pkgOf(u)[1])} · ${esc(u.thread)}</small></span><span class="go">›</span></a>`})});
  okBy.forEach(r=>{const sent=okSentFor(r);if(sent&&sent.kind==='not-yet'&&sent.at>r.u.at)return;   // "Not yet": back with the thread until it asks again
@@ -906,6 +911,7 @@ function okRow(r,sent,solo){
 function okTarget(r){if(r.repo!==BGT)return r.n;const t=(r.u.issues||[]).map(Number).find(n=>!openPRs.some(p=>p.number===n));return t||workIssue}
 let workIssue=null;
 async function loadOK(){
+ if(!Lab.has('ok'))return;
  const ws=openWaits(),need=new Set();
  ws.forEach(u=>bgtPRs(u).forEach(n=>{if(!bgtPR[n]||bgtPR[n].state!=='closed')need.add(n)}));
  // the hub repo is public: read its PRs without the key (the key may only open the private repo)
@@ -947,7 +953,7 @@ $('need').onclick=async e=>{
    tap Mark as seen, so a reload never loses anything; the first visit on a device shows the last 24 hours. ---- */
 const LVKEY='wienerschmaeh-lastvisit';let sinceCmp=null,sinceVerd={},sinceData=null,sinceOpen=new Set(),sinceAll=new Set(),sinceUndo=null,sinceBusy=false;const firstT=Date.now()-864e5;
 function sinceBase(){try{const v=localStorage.getItem(LVKEY);const t=v?new Date(v).getTime():NaN;if(t>0)return{t,first:false}}catch(e){}return{t:firstT,first:true}}
-const isNewSince=iso=>!!iso&&new Date(iso).getTime()>sinceBase().t;
+const isNewSince=iso=>Lab.has('since-last-visit')&&!!iso&&new Date(iso).getTime()>sinceBase().t;
 const OTHER=['','Other',[]];
 function pkgOfLabels(ls){return pkgByLabel(pkgLabelOf(ls))}
 function pkgOfNumAll(n,extra){n=+n;const i=(extra&&extra[n])||openIssues.find(x=>x.number===n)||states[n];return (i&&pkgOfLabels(i.labels))||pkgOfNum[n]||null}
@@ -963,6 +969,9 @@ async function baseCommit(t){
  return u&&u[0]&&head?{base:u[0].sha,head}:null;
 }
 async function loadSince(){
+ if(!Lab.has('since-last-visit')){   // the panel is off: only the unread answers to your comments are still counted
+  if(items.length&&Lab.has('comments'))try{await LabComments.answersSince(Date.now());cUnread=LabComments.unread();drawPins();drawApps();syncBadges()}catch(e){}
+  return}
  if(sinceBusy||!items.length)return;sinceBusy=true;
  try{
   const T=sinceBase().t,iso=new Date(T).toISOString(),at=new Date().toISOString(),out=[];
@@ -1209,14 +1218,16 @@ function libRows(){
 }
 let cUnread=0;
 const PINMODS=['work-status','comments','time-machine'];   // a pin that is a module shows only when the module is on (#881 review)
+const workItems=()=>items.filter(i=>i.shelf==='work'||['m1-path','work-status'].includes(i.id)).filter((i,k,a)=>a.indexOf(i)===k).filter(i=>!PINMODS.includes(i.id)||Lab.has(i.id));
 function drawPins(){
- const ws=items.filter(i=>i.shelf==='work'||['m1-path','work-status'].includes(i.id)).filter((i,k,a)=>a.indexOf(i)===k).filter(i=>!PINMODS.includes(i.id)||Lab.has(i.id));
+ const ws=workItems();
  $('pins').innerHTML=ws.map(i=>`<a class="pin" href="#${esc(i.id)}"><span class="pic" style="background:${LabApps.COLOR.work}">${LabApps.svg(i.icon)}${i.id==='comments'&&cUnread?'<i class="adot"></i>':''}</span><span>${esc(LabApps.name(i))}</span><small>${i.id==='comments'&&cUnread?esc(cUnread+' new answer'+(cUnread>1?'s':'')):esc(i.status||'')}</small></a>`).join('');
 }
 function drawApps(){
  const gs=LabApps.groups(items),all=gs.flatMap(g=>g.list);
  const rec=jlist(RKEY).map(id=>all.find(i=>i.id===id)).filter(Boolean).slice(0,4);
  $('apps').innerHTML=(rec.length?`<h2>Opened lately</h2><div class="recent">${rec.map(i=>LabApps.tile(i)).join('')}</div>`:'')+
+  (MERGED.has('work')?`<h2 class="agrp"><i style="background:${LabApps.COLOR.work}"></i>Work</h2><div class="apps">${workItems().map(i=>LabApps.tile(i,{dot:i.id==='comments'&&cUnread>0})).join('')}</div>`:'')+
   gs.map(g=>`<h2 class="agrp"><i style="background:${g.c}"></i>${esc(g.l)}</h2><div class="apps">${g.list.map(i=>LabApps.tile(i)).join('')}</div>`).join('');
 }
 function drawShelf(){
@@ -1242,9 +1253,18 @@ $('lq').addEventListener('input',()=>{lq=$('lq').value;draw()});
 $('lpk').onchange=()=>{lpk=$('lpk').value;draw()};
 /* the six tabs (D077 point 2). Opening tab: Needs you when the last count said something waits, else the tab used last;
    #tab=<name> opens one directly (#<id> opens a page). ← Lab keeps the tab you came from. */
-const TABS=['need','work','review','apps','docs','ideas'],TKEY='ws-lab-tab',NKEY='ws-lab-needn';
+let TABS=['need','work','review','apps','docs','ideas'];const TKEY='ws-lab-tab',NKEY='ws-lab-needn';
 document.querySelectorAll('#tabbar svg[data-g]').forEach(s=>{s.innerHTML=LabApps.G[s.dataset.g]||''});
-function setTab(t,keep){if(!TABS.includes(t))t='need';$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));
+/* project.json hub.tabs: the tabs this project shows. What lived on a tab it leaves out moves to Apps, and old #tab= links follow
+   (WienerSchmaeh, André 2027-01-01: Needs you, Apps, Docs). With no list all six show. */
+const MERGED=new Set();
+function applyTabs(l){if(!Array.isArray(l)||!l.includes('need')||!l.includes('apps'))return;
+ TABS.filter(t=>!l.includes(t)).forEach(t=>MERGED.add(t));TABS=TABS.filter(t=>l.includes(t));
+ document.querySelectorAll('#tabbar [data-go]').forEach(b=>{b.hidden=!TABS.includes(b.dataset.go)});
+ document.querySelectorAll('[data-tabs]').forEach(e=>{if(MERGED.has(e.dataset.tabs))e.dataset.tabs='apps'});
+ if(MERGED.has('work'))$('pinsSec').hidden=true;   // its tiles are the Work group on the Apps shelf
+ setTab($('lab').dataset.tab,true)}
+function setTab(t,keep){if(MERGED.has(t))t='apps';if(!TABS.includes(t))t='need';$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));
  if(!keep)try{localStorage.setItem(TKEY,t)}catch(e){}}
 function firstTab(){const h=location.hash.match(/^#tab=(\w+)/);if(h)return h[1];
  let n=0,last='need';try{n=+localStorage.getItem(NKEY)||0;last=localStorage.getItem(TKEY)||'need'}catch(e){}return n>0?'need':last}
@@ -1252,6 +1272,8 @@ setTab(firstTab(),true);
 $('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return;setTab(b.dataset.go);if(location.hash.startsWith('#tab='))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)};
 /* tab badges: Needs you and Review only */
 function syncBadges(){const cp=(src,dst)=>{const s=$(src),d=$(dst),h=s.hidden||!s.textContent;if(d.hidden!==h)d.hidden=h;if(d.textContent!==s.textContent)d.textContent=s.textContent};cp('needN','tbNeed');cp('revN','tbRev');
+ {const d=$('tbApps'),n=MERGED.has('work')?cUnread:0;d.hidden=!n;d.textContent=n||'';d.title=n?'New answers to your comments':''}   // the Comments app sits there
+
  if($('revNone').hidden!==!$('revSec').hidden)$('revNone').hidden=!$('revSec').hidden;try{localStorage.setItem(NKEY,$('needN').hidden?'0':$('needN').textContent)}catch(e){}}
 {const mo=new MutationObserver(syncBadges);['needN','revN','revSec'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:id!=='revSec'}))}
 /* D078 (#819): put an app on the home screen. It opens the public app page …/app/?a=<id> in a new tab with the two taps
@@ -1303,9 +1325,9 @@ function hashParts(){const h=location.hash.slice(1),q=h.indexOf('?');const id=de
 let routed='';
 async function route(keep,keepAt){
  const {id,at:at0}=hashParts(),at=keepAt||at0;if(id.startsWith('tab=')){setTab(id.slice(4));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();LabHelp.detach();return}
- if(id.startsWith('help=')){const h=items.find(x=>x.id===id.slice(5));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();LabHelp.detach();
+ if(id.startsWith('help=')){const h=pageItem(id.slice(5));current=null;routed='';$('viewer').hidden=true;$('frame').srcdoc='';LabDecide.close();LabComments.detach();LabHelp.detach();
   if(h)LabHelp.manual(h,()=>{location.hash='tab=docs'});return}
- const i=items.find(x=>x.id===id);
+ const i=pageItem(id);
  /* a catalogue entry with "href" is a tool somewhere else on the site (TWOW: GitHub Kanban, Story Explorer): open it there */
  if(i&&i.href){history.replaceState(null,'',location.pathname+location.search);const u=new URL(i.href,Lab.HUB.url).href;const w=window.open(u,'_blank');if(w)w.opener=null;else location.href=u;return}
  if(!keep&&i&&current===i&&routed===id&&!$('viewer').hidden){if(at)LabComments.restore(at);return}   // same page, another spot
@@ -1347,7 +1369,7 @@ async function checkUpdates(){
  try{const sig=await selfSignature();if(selfSig&&sig!==selfSig){{const st=current&&!$('viewer').hidden?await LabComments.here():{};offer('self','A new version of the Lab is available.'+(current&&!$('viewer').hidden?' The page reopens where you are.':'')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{await stayHere();location.reload()})};return}selfSig=selfSig||sig}catch(e){}
  if(!Lab.key()||!items.length)return;
  const cat=await remoteSha('lab/lab.json');
- if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);items=(j.items||[]).filter(i=>!i.retired);setPlay(j);await loadStates();draw();route(true,st.at)});return}
+ if(cat&&seen['lab/lab.json']&&cat!==seen['lab/lab.json']){offer('cat','The Lab catalogue has changed.',async()=>{const st=await LabComments.here();const t=await Lab.ghRaw('lab/lab.json');seen['lab/lab.json']=await blobSha(t);const j=JSON.parse(t);setItems(j);setPlay(j);await loadStates();draw();route(true,st.at)});return}
  if(current&&!$('viewer').hidden){const f=pageFile(current);const sh=await remoteSha(f);
   if(sh&&seen[f]&&sh!==seen[f]){const st=await LabComments.here();
    offer('page:'+f,'A new version of this page is available. It reopens where you are'+(current.kind==='decision'?', and your verdicts and comments are kept.':'.')+(st.unsaved?` You'd lose ${st.unsaved}: finish it first, or tap Later.`:''),async()=>{const s2=await LabComments.here();await route(true,s2.at)})}}
@@ -1363,7 +1385,7 @@ $('back').onclick=()=>{location.hash='';draw()};
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
 $('forget').onclick=()=>{LabComments.detach();LabHelp.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
-LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>items.some(i=>i.id===id)});
+LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>!!pageItem(id)});
 {let y=0;const v=$('viewer');addEventListener('scroll',()=>{if(v.hidden)y=scrollY},{passive:true});new MutationObserver(()=>{if(v.hidden)requestAnimationFrame(()=>scrollTo(0,y))}).observe(v,{attributes:true,attributeFilter:['hidden']})} // the Lab keeps its scroll place behind an open page
 LabComments.mount($('viewer').querySelector('header'),$('viewer'));
 /* ? help (D088, WS #971): beside 💬 in the viewer bar; the Tool manuals shelf opens a manual on its own (#help=<id>) */
