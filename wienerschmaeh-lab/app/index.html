@@ -32,6 +32,8 @@ details{text-align:left;width:100%;font-size:14px}details summary{cursor:pointer
 /* not position:fixed (WS PT-1213-2044, WebKit bug 297779: iPad Safari leaves a fixed layer out of place after the keyboard closes) */
 html:has(#app:not([hidden])),body:has(>#app:not([hidden])){overflow:hidden}
 #app{position:relative;height:100dvh;height:var(--vis,100dvh);display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#000}
+/* a solid strip under the status bar: iPadOS 26 and later otherwise blur the top of the page there, and the tool's first row with it (WienerSchmaeh goal map, 2027-01-02). Not proven on a real iPad yet. */
+#topstrip{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000;z-index:1;pointer-events:none}body:has(>#app[hidden]) #topstrip{display:none}
 #frame{flex:1;min-height:0;border:0;width:100%;height:100%;background:#000}
 /* bottom left: the tools keep their own bars at the top */
 #corner{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:15;width:44px;height:44px}
@@ -57,6 +59,7 @@ body.pt:has(#update:not([hidden])) :is(#corner,#cfab){margin-top:56px} /* pills 
 @keyframes bob{50%{transform:translateY(8px)}}
 [hidden]{display:none!important}
 </style></head><body>
+<div id="topstrip" aria-hidden="true"></div>
 <section class="key" id="lock" hidden>
  <span class="ic" id="kic"></span><h1 id="kname">WS Lab</h1>
  <p id="kwhy">This app has no GitHub key yet. Home-screen apps on the iPad keep their own storage, so each one asks once.</p>
