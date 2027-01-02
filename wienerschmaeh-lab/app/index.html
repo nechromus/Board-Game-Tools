@@ -73,7 +73,7 @@ body.pt:has(#update:not([hidden])) :is(#corner,#cfab){margin-top:56px} /* pills 
  </ol><p>The key stays on this device, in this app only, and is sent only to api.github.com. It is never in a URL, a link or a repo.</p></details>
 </section>
 <script>/* iOS/iPadOS 26-27 Home Screen apps: the page is laid out taller (html clientHeight, dvh) than the part shown (innerHeight); the system paints the rest in the page colour, out of reach (WebKit 301994). Size the app to the shown part (PT-1222-1144: 802 of 834). */(()=>{const d=document.documentElement,s=()=>d.style.setProperty("--vis",(visualViewport?visualViewport.height:innerHeight)+"px");s();addEventListener("resize",s);addEventListener("pageshow",s);visualViewport&&visualViewport.addEventListener("resize",s)})();</script>
-<div id="app" hidden><div id="update" hidden role="status"><span id="utext">A new version is available.</span><button class="primary" id="ugo" type="button">Reload</button><button id="ulater" type="button">Later</button></div><iframe id="frame" title="Lab app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe></div>
+<div id="app" hidden><div id="update" hidden role="status"><span id="utext">A new version is available.</span><button class="primary" id="ugo" type="button">Reload</button><button id="ulater" type="button">Later</button></div><iframe id="frame" title="Lab app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-top-navigation-by-user-activation"></iframe></div>
 <details id="corner" hidden><summary aria-label="Menu">☰</summary><div class="mp">
  <button type="button" id="reload">↻ Reload / update</button>
  <a class="btn" id="tolab" href="../">⌂ Open the Lab</a>

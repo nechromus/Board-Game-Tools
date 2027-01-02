@@ -130,6 +130,15 @@ a.tag.up{text-decoration:none;cursor:pointer}
 .errbar{background:var(--bad);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;margin:6px 0}
 .cnt{display:inline-block;background:var(--accent);color:light-dark(#fff,#17140f);border-radius:9px;padding:0 7px;font-size:12px;letter-spacing:0;margin-left:4px;vertical-align:1px}
 .need{display:grid;gap:6px}
+/* a catalogue item with "on_need": true stands right on this tab, below what is open (WienerSchmaeh: the goal map, André 2027-01-02).
+   With nothing open the top is one line; on a wide screen the rows stand side by side. */
+.bign #needSec h2{margin-top:14px}.bign #need .none{border:0;background:none;padding:0 0 4px}.bign #needSec:has(.none) h2{display:none}.bign #needSec:has(.none){padding-top:10px}
+@media(min-width:900px){.bign .need{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}}
+#bigSec{position:relative;left:50%;transform:translateX(-50%);width:min(calc(100vw - 32px),1700px);margin-top:10px}
+#bigSec iframe{display:block;width:100%;height:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);scroll-margin:56px 0 12px}
+#bigBox{height:70vh;min-height:420px}#bigMsg{display:grid;place-items:center;height:100%;border:1px dashed var(--line);border-radius:12px;color:var(--muted);padding:20px;text-align:center}
+main.bign[data-tab=need]{padding-bottom:16px}
+@media(max-width:899px){#bigSec iframe{scroll-margin:8px 0 calc(68px + env(safe-area-inset-bottom))}#bigSec{width:calc(100vw - 16px)}main.bign[data-tab=need]{padding-bottom:calc(74px + env(safe-area-inset-bottom))}}
 .nr{display:grid;grid-template-columns:72px minmax(0,1fr) 14px;gap:10px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:inherit;text-decoration:none}
 .nr:hover{border-color:var(--accent)}
 .nr .k{font-size:12px;font-weight:600;text-align:center;border-radius:6px;padding:3px 0;color:light-dark(#fff,#17140f);background:var(--accent)}.nr .k.ok{background:var(--blue)}.nr .k.ask{background:var(--warn)}
@@ -332,6 +341,7 @@ a.si:hover .st{text-decoration:underline}
  <dialog id="stepDlg"><div class="sd" id="stepBody"></div></dialog>
  <section id="needSec" data-tabs="need"><h2>Needs you <span class="cnt" id="needN" hidden></span></h2><div class="need" id="need"><div class="none">Loading…</div></div>
     <button class="more" id="moreNeed" type="button" hidden><span class="plus">+</span><span id="moreNTxt"></span></button></section>
+ <section id="bigSec" data-tabs="need" hidden><div id="bigBox"><div id="bigMsg" role="status"></div></div></section>
  <section id="pinsSec" data-tabs="work"><div class="pins" id="pins"></div></section>
  <section id="sinceSec" data-module="since-last-visit" data-tabs="work" hidden><div class="fbar"><h2>Since your last visit <span class="cnt" id="sinceN" hidden></span></h2><span class="note" id="sinceWhen"></span></div>
   <div class="since" id="since"></div>
@@ -357,7 +367,7 @@ a.si:hover .st{text-decoration:underline}
 <div id="viewer" hidden>
  <header><button id="back" type="button">← Lab</button><b id="vtitle"></b><span class="note" id="vstate"></span>
   <span id="dbar" hidden><span id="dstate"></span><button id="dsave" type="button">Save draft</button><button class="primary" id="djump" type="button">Your decision ↓</button></span></header>
- <div class="vbody"><iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+ <div class="vbody"><iframe id="frame" title="Lab page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-top-navigation-by-user-activation"></iframe>
  </div>
 </div>
 
@@ -523,7 +533,7 @@ async function open(){
  await prof;
  // everything starts at once: the cards draw as soon as the decision issues are in, the rest fills in as it arrives
  const fp=loadFeed(),vp=loadVersions();if(Lab.has('ideas'))loadIdeas();LabZoom.attach(document,{tap:true});LabReview.init({esc,when,toast,pkgOfLabels});if(Lab.has('review'))LabReview.load();
- await loadStates();route();Promise.all([fp,vp]).then(loadSince);
+ await loadStates();route();bigOn=true;bigShow();Promise.all([fp,vp]).then(loadSince);
  const res=await Lab.checks();$('checks').innerHTML=Object.entries(NEED).map(([k,l])=>`<span class="chk ${res[k]===true?'ok':'no'}">${esc(l)}</span>`).join('');
  const bad=Object.entries(NEED).filter(([k])=>res[k]!==true).map(([,l])=>l);$('errbar').hidden=!bad.length;
  $('errbar').textContent=bad.length?`Your key can't reach: ${bad.join(', ')}. Open ☰ to lock and enter another key.`:'';
@@ -1254,6 +1264,7 @@ $('lq').addEventListener('input',()=>{lq=$('lq').value;draw()});
 $('lpk').onchange=()=>{lpk=$('lpk').value;draw()};
 /* the six tabs (D077 point 2). Opening tab: Needs you when the last count said something waits, else the tab used last;
    #tab=<name> opens one directly (#<id> opens a page). ← Lab keeps the tab you came from. */
+let bigOn=false;   // from the moment the first tab has drawn what is open
 let TABS=['need','work','review','apps','docs','ideas'];const TKEY='ws-lab-tab',NKEY='ws-lab-needn';
 document.querySelectorAll('#tabbar svg[data-g]').forEach(s=>{s.innerHTML=LabApps.G[s.dataset.g]||''});
 /* project.json hub.tabs: the tabs this project shows. What lived on a tab it leaves out moves to Apps, and old #tab= links follow
@@ -1266,11 +1277,28 @@ function applyTabs(l){if(!Array.isArray(l)||!l.includes('need')||!l.includes('ap
  if(MERGED.has('work'))$('pinsSec').hidden=true;   // its tiles are the Work group on the Apps shelf
  setTab($('lab').dataset.tab,true)}
 function setTab(t,keep){if(MERGED.has(t))t='apps';if(!TABS.includes(t))t='need';$('lab').dataset.tab=t;document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));
- if(!keep)try{localStorage.setItem(TKEY,t)}catch(e){}}
+ if(!keep)try{localStorage.setItem(TKEY,t)}catch(e){}if(bigOn)bigShow()}
 function firstTab(){const h=location.hash.match(/^#tab=(\w+)/);if(h)return h[1];
  let n=0,last='need';try{n=+localStorage.getItem(NKEY)||0;last=localStorage.getItem(TKEY)||'need'}catch(e){}return n>0?'need':last}
 setTab(firstTab(),true);
 $('tabbar').onclick=e=>{const b=e.target.closest('button[data-go]');if(!b)return;setTab(b.dataset.go);if(location.hash.startsWith('#tab='))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)};
+/* the page that stands on the first tab: loaded once what needs him is drawn, so it never holds that up. It fills the screen below the list. */
+let bigFrame=null,bigAt='',bigT=0;
+function bigItem(){return items.find(i=>i.on_need&&i.kind!=='decision'&&!i.href)||null}
+function bigSize(){const s=$('bigSec');if(s.hidden||!s.offsetParent)return;const top=s.getBoundingClientRect().top+scrollY,low=$('tabbar').getBoundingClientRect(),bar=getComputedStyle($('tabbar')).position==='fixed'?low.height:0,
+  /* on the phone one pull on the list brings the whole map up */h=Math.max(innerWidth<700?innerHeight-bar-110:innerHeight<800?430:520,Math.floor(innerHeight-top-bar-16))+'px';if($('bigBox').style.height!==h)$('bigBox').style.height=h}
+async function bigShow(){const i=bigItem();$('lab').classList.toggle('bign',!!i);$('bigSec').hidden=!i;if(!i||!$('viewer').hidden||$('lab').dataset.tab!=='need')return;bigSize();
+ if(bigFrame){if(bigAt==='loading')return;const f=bigFrame,w=f.contentWindow;
+  /* back after a while: a newer version of the page replaces it, unless something is being edited there; else it reads its data again */
+  if(Date.now()-bigT>10*6e4)try{bigT=Date.now();const html=await Lab.ghRaw(pageFile(i));if(f!==bigFrame)return;if(html!==bigAt&&!f.contentDocument.body.classList.contains('ed')){bigAt=html;f.srcdoc=html;return}}catch(e){}
+  try{if(w.LabAgain)w.LabAgain()}catch(e){}return}
+ const f=bigFrame=document.createElement('iframe'),msg=$('bigMsg');f.title=i.title;f.dataset.embed='1';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-top-navigation-by-user-activation');
+ msg.hidden=false;msg.textContent=`Loading the ${i.title}…`;bigAt='loading';
+ try{const html=await Lab.ghRaw(pageFile(i));if(bigFrame!==f)return;f.onload=()=>anchors(f.contentDocument);f.srcdoc=html;$('bigBox').append(f);msg.hidden=true;bigAt=html;bigT=Date.now()}
+ catch(e){if(bigFrame!==f)return;bigFrame=null;bigAt='';msg.innerHTML=`<span>The ${esc(i.title)} could not be loaded (${esc(e.message)}). <button type="button" id="bigTry">Try again</button></span>`;$('bigTry').onclick=bigShow}}
+function bigDrop(){if(bigFrame)bigFrame.remove();bigFrame=null;bigAt=''}
+addEventListener('resize',()=>bigSize());
+new ResizeObserver(()=>bigSize()).observe($('needSec'));
 /* tab badges: Needs you and Review only */
 function syncBadges(){const cp=(src,dst)=>{const s=$(src),d=$(dst),h=s.hidden||!s.textContent;if(d.hidden!==h)d.hidden=h;if(d.textContent!==s.textContent)d.textContent=s.textContent};cp('needN','tbNeed');cp('revN','tbRev');
  {const d=$('tbApps'),n=MERGED.has('work')?cUnread:0;d.hidden=!n;d.textContent=n||'';d.title=n?'New answers to your comments':''}   // the Comments app sits there
@@ -1385,9 +1413,10 @@ selfSignature().then(s=>{selfSig=s}).catch(()=>{});
 addEventListener('hashchange'
 ,()=>{if(Lab.key()&&items.length)route()});
 $('back').onclick=()=>{location.hash='';draw()};
+new MutationObserver(()=>{if(bigOn&&$('viewer').hidden)bigShow()}).observe($('viewer'),{attributes:true,attributeFilter:['hidden']});
 $('save').onclick=()=>{const v=$('tok').value.trim();if(!v)return;Lab.setKey(v);$('tok').value='';open()};
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
-$('forget').onclick=()=>{LabComments.detach();LabHelp.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
+$('forget').onclick=()=>{bigOn=false;bigDrop();$('bigSec').hidden=true;LabComments.detach();LabHelp.detach();Lab.setKey(null);$('menu').open=false;items=[];states={};ideas=[];ireact={};ideasLoaded=false;$('ilist').innerHTML='';['need','llist','pins','ltabs','room','since','apps','shelf'].forEach(x=>$(x).innerHTML='');sinceData=null;$('sinceSec').hidden=true;$('frame').srcdoc='';location.hash='';locked('')};
 LabComments.init({toast,go:b=>{location.hash=String(b||'').replace(/^#/,'')},versionOf:i=>i?{sha:seen[pageFile(i)]||'',v:vers[i.id]&&vers[i.id].v}:{},hasApp:id=>!!pageItem(id)});
 {let y=0;const v=$('viewer');addEventListener('scroll',()=>{if(v.hidden)y=scrollY},{passive:true});new MutationObserver(()=>{if(v.hidden)requestAnimationFrame(()=>scrollTo(0,y))}).observe(v,{attributes:true,attributeFilter:['hidden']})} // the Lab keeps its scroll place behind an open page
 LabComments.mount($('viewer').querySelector('header'),$('viewer'));
