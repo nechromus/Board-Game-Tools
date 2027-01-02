@@ -87,14 +87,16 @@ function described(p){const d=(p||{}).description;if(!d)return '';const a=x=>Arr
 function html(d,id){
  const x=d.L[id],p=x.place,c=(p||{}).card||{},heist=x.play==='heist';
  const ins=d.edges.filter(e=>e.to===id),outs=d.edges.filter(e=>e.from===id),todo=d.todo.filter(s=>s.scene===id),used=new Set(d.edges.map(e=>e.id));
- const here=((p||{}).needs||[]).filter(n=>n.kind!=='secret'&&!n.clue&&!used.has(p.id+'.'+n.id)),secret=((p||{}).needs||[]).filter(n=>n.kind==='secret');
+ const isSecret=n=>(n.kind==='place'?n.is:n.kind)==='secret',mine=((p||{}).needs||[]).filter(n=>!isSecret(n)&&!n.clue&&!used.has(p.id+'.'+n.id)),secret=((p||{}).needs||[]).filter(isSecret);
+ // a need of kind "place" is something the map must hold; "is" says what it is there (entrance, guard, clue, secret)
+ const here=mine.filter(n=>n.kind!=='place'),stands=mine.filter(n=>n.kind==='place'),cards=ns=>ns.map(n=>`<div class="c${idea(n.text)?' o':''}"><b>${esc(n.name||'')}</b><em>${esc(n.text)}</em></div>`).join('');
  const note=((x.columns||{}).story||{}).note,no=t=>`<p class="no">${t}</p>`;
  const b=(go,t,cl)=>`<button type="button" data-go="${esc(go)}"${cl?` class="${cl}"`:''}>${t}</button>`,enc=encodeURIComponent;
  const goal=(todo[0]||{}).goal,hidden=[c.secret&&para(c.secret),...secret.map(n=>`<p><b>${esc(n.name||'')}</b><br>${esc(n.text)}</p>`),
   ...((p||{}).clues||[]).map(q=>`<p><b>${esc(q.who||'Somebody')}:</b> “${esc(q.words||'')}”<br><em>${esc({true:'True',wrong:'Wrong',old:'No longer true'}[q.truth]||q.truth||'')}${q.now?'. '+esc(q.now):''}</em></p>`)].filter(Boolean);
  return `<div class="bt">${x.start?b('playground-v2?at=play:'+x.start,'▶ Play it','p'):''}${x.map?b('map-workshop?at='+enc('map='+x.map),'Map workshop'):''}${b('story-explorer?at='+enc('n:L:'+id),'Story explorer')}${goal?b('goal-map?at='+enc(JSON.stringify({ver:'A',pick:[],open:[...new Set(todo.map(s=>s.goal))]})),'Goal map'):''}${b('levels?at='+enc(id),'Level browser')}${decisions(x,p).map(n=>`<button type="button" data-dec="${n}">${n}${d.names[n]?' · '+esc(d.names[n].t):''}</button>`).join('')}</div>
  <div class="g"><div>${sec('What you bring',ins.map(e=>card(d,e,'in')).join('')||no('No clue leads here yet.'))}</div>
- <div class="mid">${sec('What it is about',para(c.why)||(note?para(note):'')+no('The story card is not written yet.'))}${heist?`<section data-plan>${x.map?'':no('There is no map yet.')}</section>`:''}${sec('Who is there',para(c.who)||no('Not written yet.'))}${sec('When it plays',para(c.tonight))}${sec(heist?'The place':'Where it is',para(c.means))}${sec(heist?'What counts in there':'What counts here',here.map(n=>`<div class="c${idea(n.text)?' o':''}"><b>${esc(n.name||'')}</b><em>${esc(n.text)}</em></div>`).join(''))}</div>
+ <div class="mid">${sec('What it is about',para(c.why)||(note?para(note):'')+no('The story card is not written yet.'))}${heist?`<section data-plan>${x.map?'':no('There is no map yet.')}</section>`:''}${sec('Who is there',para(c.who)||no('Not written yet.'))}${sec('When it plays',para(c.tonight))}${sec(heist?'The place':'Where it is',para(c.means))}${sec(heist?'What counts in there':'What counts here',cards(here))}${sec('What stands there',cards(stands))}</div>
  <div>${sec('What you take away',outs.map(e=>card(d,e,'out')).join('')||no('No clue leads on from here yet.'))}${sec('What is still to do',todo.map(s=>`<div class="s${s.state==='you'?' you':''}"><span>${esc(s.name)}</span><em>${esc(STATE[s.state]||s.state)}</em></div>`).join('')||no(d.goals?'Nothing on the goal map points here.':'The goal map could not be read.'))}${hidden.length?`<details><summary>The secret (tap to read)</summary>${hidden.join('')}</details>`:''}</div></div>${described(p)}`}
 
 /* ---- the overlay ---- */
