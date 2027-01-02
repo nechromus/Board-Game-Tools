@@ -250,6 +250,16 @@ main[data-tab=apps] [data-tabs]:not([data-tabs~=apps]),main[data-tab=docs] [data
 .adot{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
 .recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.recent .app{flex:0 0 88px}
 .agrp{display:flex;align-items:center;gap:8px}.agrp i{width:10px;height:10px;border-radius:3px}
+/* smaller and lighter, so that more fits on the screen (André, 2027-01-02): title row, tabs and the list on the first tab.
+   .hb and the tabs look small and keep a taller touch area (::after). */
+main{padding-top:10px}.hh{margin-bottom:0;gap:6px 8px}.hh h1{font-size:23px}.hh .sum{font-size:13px}
+.hb,.menu>summary{min-height:30px;padding:0 10px;font-size:13px;font-weight:500;position:relative}.menu>summary{min-width:36px}.hb::after,.menu>summary::after{content:"";position:absolute;inset:-7px -3px}.mpanel{top:36px}
+.playb{font-weight:600}.playb:has(.pbuild){flex-direction:row;gap:7px}.playb .pbuild{font-size:10.5px}
+.nr{padding:5px 10px;gap:9px;grid-template-columns:58px minmax(0,1fr) 12px;border-radius:8px;font-size:14px}.nr.okr{grid-template-columns:58px minmax(0,1fr)}.nr .k{font-size:11.5px;font-weight:500;padding:2px 0}.nr .tt{line-height:1.3}.nr .tt b{font-weight:600}.nr small{font-size:12px}.nr:not(.okr) small{display:inline;margin-left:8px}
+#needSec h2{font-size:12.5px;font-weight:500;margin:10px 0 5px}.cnt{font-size:11px;padding:0 6px}.bign #needSec h2{margin-top:8px}#bigSec{margin-top:8px}
+@media(min-width:900px){.tabbar button{min-height:36px;padding:0 12px;font-size:14px;font-weight:400;border-bottom-width:2px}.tabbar button[aria-selected=true]{font-weight:500}.tb{font-size:11px;font-weight:600;padding:0 6px;line-height:16px}}
+@media(max-width:899px){.tabbar button{min-height:50px;padding:3px 0 4px;font-size:11.5px;font-weight:400}.tabbar button[aria-selected=true]{font-weight:600}.nr{min-height:40px}}
+@media(max-width:599px){.hh h1{font-size:21px}}
 @media(max-width:599px){.apps{grid-template-columns:repeat(4,1fr);gap:14px 4px}.app .ic{width:54px;height:54px;border-radius:14px}.app .gl{width:28px;height:28px}.app .an{font-size:12px}}
 /* D078 (#819): long-press menu on an app or cover */
 .app,.cover{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
