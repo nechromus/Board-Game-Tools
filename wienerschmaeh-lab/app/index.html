@@ -86,6 +86,7 @@ body.pt:has(#update:not([hidden])) :is(#corner,#cfab){margin-top:56px} /* pills 
 <script src="../comments.js"></script>
 <script src="../help.js"></script>
 <script src="../refs.js"></script>
+<script src="../scene.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -129,9 +130,11 @@ async function start(){
  catch(e){locked('Could not load the app ('+e.message+').')}
 }
 /* comments (D080): 💬 lives in the ☰ menu; Take me there stays here for this app, else opens the Lab */
-LabComments.init({toast,go:b=>{const s=String(b||'');const m=s.match(/^#?([^?]+)\?at=(.*)$/);
+const goLab=b=>{const s=String(b||'');const m=s.match(/^#?([^?]+)\?at=(.*)$/);
   if(m&&m[1]===A){$('corner').open=false;LabComments.restore(decodeURIComponent(m[2]));return}
-  location.href='../'+(s.startsWith('#')?s:'#'+s)},versionOf:()=>({sha:seenSha}),hasApp:()=>false});
+  location.href='../'+(s.startsWith('#')?s:'#'+s)};
+LabScene.init({go:goLab});
+LabComments.init({toast,go:goLab,versionOf:()=>({sha:seenSha}),hasApp:()=>false});
 LabComments.mount($('cfab'),document.body);
 /* ? help (D088, WS #971): joins 💬 in the pill row, so Lab.pillsWidth() below counts it too */
 LabHelp.init({toast,barBottom:'calc(64px + env(safe-area-inset-bottom))',go:b=>{location.href='../'+(String(b).startsWith('#')?b:'#'+b)},top:12});
