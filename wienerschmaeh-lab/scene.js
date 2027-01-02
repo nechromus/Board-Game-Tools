@@ -22,7 +22,7 @@ position:fixed;inset:0;z-index:2147481000;background:rgba(10,8,6,.55);display:fl
 .labscene header{all:unset;display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
 .labscene header>div{flex:1;min-width:0}
 .labscene h1{font:400 26px/1.1 "IM Fell English SC",Georgia,serif;margin:0;color:inherit;overflow-wrap:anywhere}
-.labscene header small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.labscene header div small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 .labscene h2{font:400 20px/1.2 "IM Fell English SC",Georgia,serif;margin:0 0 6px;color:var(--accent);border:0;padding:0}
 .labscene .k{flex:none;border-radius:6px;padding:3px 9px;font-weight:600;font-size:14px;color:light-dark(#fff,#17140f);background:var(--accent);text-align:center}
 .labscene .k.social{background:var(--a2)}.labscene .k.chase{background:var(--a3)}.labscene .k small{display:block;font-weight:400;font-size:11.5px;color:inherit;margin:0}
@@ -128,7 +128,7 @@ function open(id){if(!window.Lab||!Lab.key())return false;build();
  stack.push(id);history.pushState({labScene:stack.length},'');draw();return true}
 function close(){if(stack.length)leave(stack.length)}
 function head(x){const k=q('.k');k.hidden=!x;k.className='k '+(x?x.play:'');k.innerHTML=x?KIND[x.play]+(x.playOpen?'<small>suggested</small>':''):'';
- q('h1').textContent=x?x.name:'';const p=x&&x.place;q('header small').textContent=x?(p&&p.mission)||(x.par?x.par.name:''):'';q('.bk').hidden=stack.length<2}
+ q('h1').textContent=x?x.name:'';const p=x&&x.place;q('header div small').textContent=x?(p&&p.mission)||(x.par?x.par.name:''):'';q('.bk').hidden=stack.length<2}
 function draw(){const id=stack[stack.length-1],m=q('main'),now=()=>stack[stack.length-1]===id&&!ov.hidden;
  document.querySelectorAll('.labscene .big').forEach(g=>g.remove());
  ov.hidden=false;document.documentElement.style.overflow='hidden';head(D&&D.L[id]&&D.L[id].play?D.L[id]:null);m.innerHTML='<p class="msg">Loading…</p>';m.scrollTop=0;q('.x').focus({preventScroll:true});
