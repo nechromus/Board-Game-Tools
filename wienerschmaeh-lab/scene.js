@@ -22,6 +22,7 @@ position:fixed;inset:0;z-index:2147481000;background:rgba(10,8,6,.55);display:fl
 .labscene header{all:unset;display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
 .labscene header>div{flex:1;min-width:0}
 .labscene h1{font:400 26px/1.1 "IM Fell English SC",Georgia,serif;margin:0;color:inherit;overflow-wrap:anywhere}
+.labscene .does{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px}.labscene .does .c{margin:0}
 .labscene header div small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 .labscene h2{font:400 20px/1.2 "IM Fell English SC",Georgia,serif;margin:0 0 6px;color:var(--accent);border:0;padding:0}
 .labscene .k{flex:none;border-radius:6px;padding:3px 9px;font-weight:600;font-size:14px;color:light-dark(#fff,#17140f);background:var(--accent);text-align:center}
@@ -83,7 +84,9 @@ function card(d,e,dir){const name=e.name||e.text,more=e.name?e.text.replace(/^\s
 function decisions(x,p){const o=new Set();(JSON.stringify([(p||{}).sources||[],((x.columns||{}).story||{}).links||[]]).match(/D\d{3}/g)||[]).forEach(m=>o.add(m));return [...o]}
 function described(p){const d=(p||{}).description;if(!d)return '';const a=x=>Array.isArray(x)?x:[],t=x=>typeof x==='string'?para(x):a(x).map(y=>para(typeof y==='string'?y:y.text||y.name)).join('');
  const box=(h,l)=>sec(h,l.map(([b,x])=>`<div class="c"><b>${esc(b)}</b>${x.filter(Boolean).map(y=>`<em>${esc(y)}</em>`).join('')}</div>`).join(''));
- return `<div class="g" style="border-top:1px solid var(--line);padding-top:14px"><div>${box('The grounds and rooms',a(d.grounds).map(g=>[g.name,[g.what,g.matters]]))}</div><div>${sec('The place in one look',t(d.look))}${box('Ways',a(d.ways).map(w=>[`${w.from} → ${w.to}`,[w.how,w.asks]]))}${sec('What lies where',t(d.lies))}</div><div>${box('Through the night',a(d.people).map(q=>[q.who,a(q.nights).map(n=>[n.when,n.where,n.gives].filter(Boolean).join(': '))]))}${sec('Light',t(d.light))}${sec('Sound',t(d.sound))}${sec('What the pictures must show',t(d.art))}</div></div>`}
+ // what the map must do comes first: what the players do there, what the map needs for it, and who asks for that
+ const does=a(d.does).map(w=>`<div class="c"><b>${esc(w.player)}</b><em>${esc(w.needs)}</em>${w.from?`<em>${w.from.trim()==='💡'?'💡 Our suggestion':'Comes from: '+esc(w.from)}</em>`:''}</div>`).join('');
+ return `${does?`<div style="border-top:1px solid var(--line);padding-top:14px">${sec('What the map must do',`<div class="does">${does}</div>`)}</div>`:''}<div class="g" style="border-top:1px solid var(--line);padding-top:14px"><div>${sec('The place in one look',t(d.look))}${box('The grounds and rooms',a(d.grounds).map(g=>[g.name,[g.what,g.matters]]))}</div><div>${box('Ways',a(d.ways).map(w=>[`${w.from} → ${w.to}`,[w.how,w.asks]]))}${sec('What lies where',t(d.lies))}</div><div>${box('Through the night',a(d.people).map(q=>[q.who,a(q.nights).map(n=>[n.when,n.where,n.gives].filter(Boolean).join(': '))]))}${sec('Light',t(d.light))}${sec('Sound',t(d.sound))}${sec('What the pictures must show',t(d.art))}</div></div>`}
 function html(d,id){
  const x=d.L[id],p=x.place,c=(p||{}).card||{},heist=x.play==='heist';
  const ins=d.edges.filter(e=>e.to===id),outs=d.edges.filter(e=>e.from===id),todo=d.todo.filter(s=>s.scene===id),used=new Set(d.edges.map(e=>e.id));
